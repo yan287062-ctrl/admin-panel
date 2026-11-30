@@ -328,6 +328,18 @@ const getGameLogo = (gameName: string) => {
   return '/default-game.png';
 };
 
+// ==========================================
+// ✨ 3D Glassmorphism Reusable Style Tokens ✨
+// ==========================================
+const glassCard =
+  'bg-white/[0.06] backdrop-blur-2xl border border-white/20 rounded-3xl shadow-[0_20px_45px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.35)]';
+const glassSubCard =
+  'bg-white/[0.04] backdrop-blur-xl border border-white/15 rounded-2xl shadow-[0_12px_28px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.22)]';
+const glassIridescentCard =
+  'bg-gradient-to-br from-indigo-500/35 via-purple-500/20 to-amber-500/25 backdrop-blur-2xl border border-white/35 rounded-3xl shadow-[0_22px_50px_rgba(99,102,241,0.4),inset_0_1px_2px_rgba(255,255,255,0.55)]';
+const glassInput =
+  'bg-white/[0.07] border border-white/20 rounded-xl text-white placeholder-white/40 focus:border-indigo-400 focus:bg-white/[0.11] focus:ring-2 focus:ring-indigo-400/30 outline-none transition-all shadow-[inset_0_1px_1px_rgba(255,255,255,0.18)]';
+
 export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
@@ -464,14 +476,14 @@ export default function AdminPanel() {
     }
   }, [isLoggedIn]);
 
+  // 🌟 API လမ်းကြောင်း '/api/autofill' 🌟
   const approveOrderForBot = async (order: any) => {
     try {
       await supabase.from('orders').update({ status: 'approved' }).eq('id', order.id);
       fetchOrders();
       alert("⏳ Bot သို့ အော်ဒါပို့နေပါသည်... ကျေးဇူးပြု၍ ခေတ္တစောင့်ပါ။");
       
-      // 🌟 API လမ်းကြောင်းကို '/api' ဟု ပြင်ထားပြီး price ကိုပါ ထည့်သွင်းထားပါသည် 🌟
-      const response = await fetch('/api', {
+      const response = await fetch('/api/autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -664,144 +676,359 @@ export default function AdminPanel() {
     spotify: 'Spotify Premium', jumpjump: 'Jump Jump VPN', expressvpn: 'Express VPN'
   };
 
+  // ==========================================
+  // ✨ 3D GLASSMORPHISM LOGIN SCREEN ✨
+  // ==========================================
   if (!isLoggedIn) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4 bg-[#f0f2f5] font-sans">
-        <form onSubmit={handleLogin} className="w-full max-w-sm bg-white p-8 rounded-3xl shadow-xl">
-           <h1 className="text-2xl font-black text-center mb-6">Paing Gyi Admin</h1>
-           <input type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} className="w-full mb-4 px-4 py-3 rounded-xl border bg-gray-50 outline-none focus:border-indigo-500" />
-           <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} className="w-full mb-6 px-4 py-3 rounded-xl border bg-gray-50 outline-none focus:border-indigo-500" />
-           <button type="submit" className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl shadow-lg">Log In</button>
+      <main className="min-h-screen flex items-center justify-center p-4 bg-[#06060c] font-sans relative overflow-hidden text-white">
+        {/* 3D Ambient Light Orbs */}
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-600/35 blur-[130px]" />
+        <div className="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-fuchsia-600/30 blur-[130px]" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-amber-500/20 blur-[130px]" />
+
+        <form onSubmit={handleLogin} className={`w-full max-w-sm p-8 relative z-10 ${glassIridescentCard}`}>
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.5),0_10px_25px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden">
+            <img
+              src="/painggyi-logo.jpg"
+              alt="Logo"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.parentElement!.innerHTML = '<span class="text-3xl">🎮</span>';
+              }}
+            />
+          </div>
+          <h1 className="text-2xl font-black text-center tracking-wide bg-gradient-to-r from-white via-indigo-100 to-purple-200 bg-clip-text text-transparent mb-1">
+            Paing Gyi Admin
+          </h1>
+          <p className="text-center text-xs text-white/50 tracking-widest uppercase font-bold mb-6">3D Glass Control Center</p>
+
+          <input
+            type="text"
+            placeholder="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className={`w-full mb-4 px-4 py-3.5 text-sm font-semibold ${glassInput}`}
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`w-full mb-6 px-4 py-3.5 text-sm font-semibold ${glassInput}`}
+          />
+          <button
+            type="submit"
+            className="w-full py-3.5 rounded-xl font-black text-sm tracking-wider uppercase text-white bg-gradient-to-r from-indigo-500/80 via-purple-500/80 to-pink-500/70 hover:from-indigo-500 hover:to-pink-500 border border-white/35 shadow-[0_12px_30px_rgba(99,102,241,0.45),inset_0_1px_1px_rgba(255,255,255,0.5)] transition-all active:scale-[0.99]"
+          >
+            Log In
+          </button>
         </form>
       </main>
     );
   }
 
+  // ==========================================
+  // ✨ 3D GLASSMORPHISM MAIN ADMIN PANEL ✨
+  // ==========================================
   return (
-    <main className="min-h-screen bg-[#f3f4f6] font-sans flex h-screen overflow-hidden">
+    <main className="min-h-screen bg-[#06060c] text-white font-sans flex flex-col lg:flex-row h-screen overflow-hidden relative selection:bg-indigo-500/40">
       
-      {/* SIDEBAR */}
-      <div className="w-64 bg-indigo-700 text-white flex flex-col m-4 rounded-[30px] shadow-xl overflow-hidden shrink-0 z-20 relative">
-        <div className="p-8 flex items-center justify-center border-b border-indigo-600/50">
+      {/* 🌟 3D Ambient Light Orbs (Behind Glass Layers) 🌟 */}
+      <div className="pointer-events-none fixed -top-32 -left-24 w-[460px] h-[460px] rounded-full bg-indigo-600/30 blur-[140px]" />
+      <div className="pointer-events-none fixed top-[18%] right-[12%] w-[420px] h-[420px] rounded-full bg-purple-600/25 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-[-10%] left-[38%] w-[460px] h-[460px] rounded-full bg-amber-500/15 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-[15%] right-[-5%] w-[360px] h-[360px] rounded-full bg-cyan-500/15 blur-[130px]" />
+
+      {/* DESKTOP 3D GLASS SIDEBAR */}
+      <div className={`hidden lg:flex w-68 flex-col m-4 shrink-0 z-20 relative overflow-hidden ${glassCard}`}>
+        {/* Top Iridescent Specular Accent */}
+        <div className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-gradient-to-br from-indigo-400/30 to-amber-300/20 blur-2xl" />
+
+        <div className="p-7 flex items-center justify-center border-b border-white/10">
           <div className="flex flex-col items-center">
-            <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-3 shadow-md overflow-hidden">
-               <img src="/painggyi-logo.jpg" alt="Logo" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.innerHTML = '<span class="text-2xl">🎮</span>'; }} />
+            {/* 3D Glass Icon Box (Matching Reference Card Style) */}
+            <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/35 flex items-center justify-center mb-3 shadow-[inset_0_1px_2px_rgba(255,255,255,0.55),0_12px_25px_rgba(0,0,0,0.5)] overflow-hidden">
+              <img
+                src="/painggyi-logo.jpg"
+                alt="Logo"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-2xl">🎮</span>';
+                }}
+              />
             </div>
-            <h1 className="font-black text-sm tracking-widest uppercase">Paing Gyi</h1>
-            <p className="text-indigo-300 text-[10px] font-bold tracking-widest uppercase">Admin</p>
+            <h1 className="font-black text-sm tracking-widest uppercase bg-gradient-to-r from-white to-indigo-200 bg-clip-text text-transparent">
+              Paing Gyi
+            </h1>
+            <span className="mt-1 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-widest uppercase bg-white/10 border border-white/20 text-indigo-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]">
+              3D Glass Admin
+            </span>
           </div>
         </div>
 
-        <div className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-          <button onClick={() => setActiveTab('dashboard')} className={`w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'dashboard' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012-2h-2a2 2 0 01-2-2v-2z"></path></svg>
+        <div className="flex-1 px-4 py-5 space-y-2 overflow-y-auto">
+          <button
+            onClick={() => setActiveTab('dashboard')}
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'dashboard'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
             Dashboard
           </button>
           
-          <button onClick={() => {setActiveTab('orders'); setOrderPage(1);}} className={`w-full flex items-center justify-between px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'orders' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
+          <button
+            onClick={() => { setActiveTab('orders'); setOrderPage(1); }}
+            className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'orders'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
             <div className="flex items-center gap-3">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
               Orders
             </div>
-            {stats.pendingOrders > 0 && <span className="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">{stats.pendingOrders}</span>}
+            {stats.pendingOrders > 0 && (
+              <span className="bg-rose-500/80 border border-rose-300/40 text-white text-[10px] px-2 py-0.5 rounded-full shadow-[0_0_12px_rgba(244,63,94,0.6)]">
+                {stats.pendingOrders}
+              </span>
+            )}
           </button>
 
-          <button onClick={() => {setActiveTab('wallet'); setWalletPage(1);}} className={`w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'wallet' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+          <button
+            onClick={() => { setActiveTab('wallet'); setWalletPage(1); }}
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'wallet'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
             Wallet Topups
           </button>
 
-          <button onClick={() => {setActiveTab('users'); setUserPage(1);}} className={`w-full flex items-center justify-between px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'users' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
+          <button
+            onClick={() => { setActiveTab('users'); setUserPage(1); }}
+            className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'users'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
             <div className="flex items-center gap-3">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
               Users
             </div>
-            <span className="bg-indigo-500/50 text-white text-[10px] px-2 py-0.5 rounded-full">{usersList.length}</span>
+            <span className="bg-white/10 border border-white/20 text-white/90 text-[10px] px-2 py-0.5 rounded-full">
+              {usersList.length}
+            </span>
           </button>
 
-          <button onClick={() => setActiveTab('mapping')} className={`w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'mapping' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
-            Edit Prices & Bulk
+          <button
+            onClick={() => setActiveTab('mapping')}
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'mapping'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            Edit Prices &amp; Bulk
           </button>
 
-          <button onClick={() => setActiveTab('calculator')} className={`w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'calculator' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+          <button
+            onClick={() => setActiveTab('calculator')}
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'calculator'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
             Profit Calculator
           </button>
 
-          <button onClick={() => setActiveTab('announcements')} className={`w-full flex items-center gap-3 px-5 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeTab === 'announcements' ? 'bg-white text-indigo-700 shadow-md' : 'text-indigo-100 hover:bg-indigo-600/50'}`}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+          <button
+            onClick={() => setActiveTab('announcements')}
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'announcements'
+                ? 'bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-amber-500/20 text-white border border-white/35 shadow-[0_10px_25px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                : 'text-white/65 hover:text-white hover:bg-white/[0.07] border border-transparent'
+            }`}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
             Broadcast
           </button>
         </div>
 
-        <div className="p-4 mt-auto">
-          <button onClick={() => setIsLoggedIn(false)} className="w-full flex items-center gap-3 px-5 py-3 bg-indigo-800 hover:bg-indigo-900 rounded-2xl text-sm font-bold transition-colors">
-             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-             Logout
+        <div className="p-4 mt-auto border-t border-white/10">
+          <button
+            onClick={() => setIsLoggedIn(false)}
+            className="w-full flex items-center justify-center gap-2.5 px-5 py-3 bg-white/[0.08] hover:bg-rose-500/30 border border-white/20 hover:border-rose-400/40 rounded-2xl text-sm font-bold text-white/80 hover:text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            Logout
           </button>
         </div>
       </div>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
         
-        <div className="h-20 flex items-center justify-between px-8 bg-transparent shrink-0">
-           <h2 className="text-2xl font-black text-gray-800 capitalize tracking-tight">
-             {activeTab === 'mapping' ? 'Edit Game Prices & Bulk' : activeTab === 'announcements' ? 'Broadcast Message' : activeTab === 'calculator' ? 'Profit Calculator' : activeTab}
-           </h2>
-           <div className="flex items-center gap-4">
-              <button className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-400 hover:text-indigo-600 transition-colors">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-              </button>
-              <div className="h-10 w-10 bg-indigo-200 rounded-full flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
-                <span className="text-indigo-700 font-black text-sm">AD</span>
-              </div>
-           </div>
+        {/* TOP HEADER */}
+        <div className="h-20 flex items-center justify-between px-5 lg:px-8 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="lg:hidden w-10 h-10 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]">
+              <img src="/painggyi-logo.jpg" alt="Logo" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.innerHTML = '<span>🎮</span>'; }} />
+            </div>
+            <div>
+              <h2 className="text-xl lg:text-2xl font-black capitalize tracking-tight bg-gradient-to-r from-white via-white to-indigo-200 bg-clip-text text-transparent">
+                {activeTab === 'mapping' ? 'Edit Game Prices & Bulk' : activeTab === 'announcements' ? 'Broadcast Message' : activeTab === 'calculator' ? 'Profit Calculator' : activeTab}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button className="w-10 h-10 bg-white/[0.07] backdrop-blur-xl border border-white/20 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] transition-all relative">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+              {stats.pendingOrders > 0 && <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />}
+            </button>
+            <div className="h-10 w-10 bg-gradient-to-br from-indigo-500/40 to-purple-500/40 backdrop-blur-xl rounded-full flex items-center justify-center border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_15px_rgba(99,102,241,0.35)]">
+              <span className="text-white font-black text-xs">AD</span>
+            </div>
+            <button onClick={() => setIsLoggedIn(false)} className="lg:hidden px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-white/80">
+              Exit
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-8 pb-8">
+        {/* MOBILE GLASS NAVIGATION BAR */}
+        <div className="lg:hidden px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar shrink-0">
+          {[
+            { id: 'dashboard', label: 'Dashboard' },
+            { id: 'orders', label: `Orders (${stats.pendingOrders})` },
+            { id: 'wallet', label: 'Wallet' },
+            { id: 'users', label: `Users (${usersList.length})` },
+            { id: 'mapping', label: 'Prices & Bulk' },
+            { id: 'calculator', label: 'Calculator' },
+            { id: 'announcements', label: 'Broadcast' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                activeTab === tab.id
+                  ? 'bg-gradient-to-r from-indigo-500/50 to-purple-500/40 text-white border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]'
+                  : 'bg-white/[0.06] text-white/60 border border-white/15'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 lg:px-8 pb-8">
           
           {/* ================= TAB 1: DASHBOARD ================= */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-6 rounded-[24px] shadow-lg text-white">
-                 <h3 className="text-indigo-100 text-sm font-bold mb-1">Today&apos;s Sales</h3>
-                  <p className="text-3xl font-black">{stats.todaySales.toLocaleString()} <span className="text-sm font-medium">Ks</span></p>
+                {/* Featured 3D Iridescent Glass Card (Matching Reference Hero Card) */}
+                <div className={`p-6 relative overflow-hidden ${glassIridescentCard}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)] flex items-center justify-center text-lg">
+                      ✦
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black tracking-widest uppercase bg-white/15 border border-white/25 text-white/90">
+                      LIVE
+                    </span>
+                  </div>
+                  <h3 className="text-white/75 text-xs font-bold uppercase tracking-wider mb-1">Today&apos;s Sales</h3>
+                  <p className="text-3xl font-black text-white tracking-tight">
+                    {stats.todaySales.toLocaleString()} <span className="text-sm font-semibold text-white/75">Ks</span>
+                  </p>
                 </div>
-                <div className="bg-white p-6 rounded-[24px] shadow-sm border border-gray-100">
-                  <h3 className="text-gray-400 text-sm font-bold mb-1">This Month</h3>
-                  <p className="text-3xl font-black text-gray-800">{stats.monthSales.toLocaleString()} <span className="text-sm text-gray-400 font-medium">Ks</span></p>
+
+                {/* Standard 3D Glass Cards */}
+                <div className={`p-6 relative overflow-hidden ${glassCard}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.08] border border-white/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-center text-indigo-300 text-lg">
+                      📅
+                    </div>
+                  </div>
+                  <h3 className="text-white/55 text-xs font-bold uppercase tracking-wider mb-1">This Month</h3>
+                  <p className="text-3xl font-black text-white">
+                    {stats.monthSales.toLocaleString()} <span className="text-sm text-white/50 font-medium">Ks</span>
+                  </p>
                 </div>
-                <div className="bg-white p-6 rounded-[24px] shadow-sm border border-gray-100 relative overflow-hidden">
-                  <h3 className="text-gray-400 text-sm font-bold mb-1">Pending Orders</h3>
-                  <p className="text-3xl font-black text-orange-500">{stats.pendingOrders}</p>
+
+                <div className={`p-6 relative overflow-hidden ${glassCard}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-300/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-center text-amber-300 text-lg">
+                      ⏳
+                    </div>
+                  </div>
+                  <h3 className="text-white/55 text-xs font-bold uppercase tracking-wider mb-1">Pending Orders</h3>
+                  <p className="text-3xl font-black text-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.4)]">
+                    {stats.pendingOrders}
+                  </p>
                 </div>
-                <div className="bg-white p-6 rounded-[24px] shadow-sm border border-gray-100">
-                  <h3 className="text-gray-400 text-sm font-bold mb-1">Wallet Topups</h3>
-                  <p className="text-3xl font-black text-gray-800">{stats.totalWalletAmount.toLocaleString()} <span className="text-sm text-gray-400 font-medium">Ks</span></p>
+
+                <div className={`p-6 relative overflow-hidden ${glassCard}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-300/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-center text-cyan-300 text-lg">
+                      💳
+                    </div>
+                  </div>
+                  <h3 className="text-white/55 text-xs font-bold uppercase tracking-wider mb-1">Wallet Topups</h3>
+                  <p className="text-3xl font-black text-white">
+                    {stats.totalWalletAmount.toLocaleString()} <span className="text-sm text-white/50 font-medium">Ks</span>
+                  </p>
                 </div>
               </div>
-              <div className="bg-white rounded-[30px] p-8 shadow-sm border border-gray-100 mt-6">
-                <h3 className="font-bold text-gray-800 mb-6 flex items-center gap-2">Business Analytics</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                  <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex flex-col justify-center">
-                    <h4 className="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wider">Completion Rate</h4>
-                    <p className="text-4xl font-black text-indigo-600">{stats.completionRate}%</p>
-                    <p className="text-xs text-gray-400 mt-3 font-medium">Done: {stats.doneOrdersCount} / Total: {stats.totalOrdersCount}</p>
+
+              {/* Business Analytics 3D Glass Panel */}
+              <div className={`p-6 lg:p-8 mt-6 ${glassCard}`}>
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-black text-white tracking-wide flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-[0_0_10px_#818cf8]" />
+                    Business Analytics
+                  </h3>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Real-time Metrics</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-white/50 mb-2 uppercase tracking-wider">Completion Rate</h4>
+                    <p className="text-4xl font-black bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-transparent">
+                      {stats.completionRate}%
+                    </p>
+                    <p className="text-xs text-white/45 mt-3 font-medium">
+                      Done: {stats.doneOrdersCount} / Total: {stats.totalOrdersCount}
+                    </p>
                   </div>
-                  <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex flex-col justify-center items-center text-center">
-                    <h4 className="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wider">Top Selling Game</h4>
-                    <p className="text-2xl font-black text-gray-800 capitalize">{stats.topGame}</p>
+
+                  <div className={`p-6 flex flex-col justify-center items-center text-center ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-white/50 mb-2 uppercase tracking-wider">Top Selling Game</h4>
+                    <p className="text-2xl font-black text-white capitalize">{stats.topGame}</p>
                   </div>
-                  <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex flex-col justify-center">
-                    <h4 className="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wider">All-Time Revenue</h4>
-                    <p className="text-3xl font-black text-green-600 mb-1">{stats.totalSales.toLocaleString()} <span className="text-sm font-medium">Ks</span></p>
+
+                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-white/50 mb-2 uppercase tracking-wider">All-Time Revenue</h4>
+                    <p className="text-3xl font-black text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.3)] mb-1">
+                      {stats.totalSales.toLocaleString()} <span className="text-sm font-medium text-emerald-200/70">Ks</span>
+                    </p>
                   </div>
-                  <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex flex-col justify-center">
-                    <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Registered Users</h4>
-                    <p className="text-4xl font-black text-indigo-600 mb-1">{usersList.length}</p>
+
+                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-white/50 uppercase tracking-wider mb-2">Registered Users</h4>
+                    <p className="text-4xl font-black text-indigo-300 mb-1">{usersList.length}</p>
                   </div>
                 </div>
               </div>
@@ -810,62 +1037,140 @@ export default function AdminPanel() {
 
           {/* ================= TAB 2: ORDERS (FULL DETAILED VIEW) ================= */}
           {activeTab === 'orders' && (
-            <div className="bg-white rounded-[30px] p-6 shadow-sm border border-gray-100 min-h-full flex flex-col">
+            <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col xl:flex-row gap-4 mb-6 items-center justify-between">
-                <div className="flex items-center gap-4 w-full xl:w-auto">
-                   <h3 className="font-bold text-gray-800 shrink-0">Recent Transactions</h3>
-                   <button onClick={fetchOrders} className="text-xs bg-gray-100 text-gray-600 px-4 py-2 rounded-xl font-bold hover:bg-gray-200">🔄 Refresh</button>
-                   <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className="text-xs bg-green-100 text-green-700 px-4 py-2 rounded-xl font-bold hover:bg-green-200 flex items-center gap-1">Export</button>
+                <div className="flex items-center gap-3 w-full xl:w-auto flex-wrap">
+                  <h3 className="font-black text-white shrink-0">Recent Transactions</h3>
+                  <button onClick={fetchOrders} className="text-xs bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-white px-4 py-2 rounded-xl font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all">
+                    🔄 Refresh
+                  </button>
+                  <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 px-4 py-2 rounded-xl font-bold flex items-center gap-1 transition-all">
+                    Export CSV
+                  </button>
                 </div>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
-                   <input type="text" placeholder="Search Email, ID or Item..." value={orderSearch} onChange={e => {setOrderSearch(e.target.value); setOrderPage(1);}} className="px-4 py-2 rounded-xl border border-gray-200 text-sm w-full sm:w-64 focus:border-indigo-500 outline-none" />
-                   <select value={orderStatusFilter} onChange={e => {setOrderStatusFilter(e.target.value); setOrderPage(1);}} className="px-4 py-2 rounded-xl border border-gray-200 text-sm w-full sm:w-auto focus:border-indigo-500 outline-none">
-                      <option value="all">All Status</option><option value="pending">Pending</option><option value="approved">Approved (Bot)</option><option value="done">Done</option><option value="success">Success (Bot)</option><option value="refunded">Refunded</option>
-                   </select>
+                  <input
+                    type="text"
+                    placeholder="Search Email, ID or Item..."
+                    value={orderSearch}
+                    onChange={(e) => { setOrderSearch(e.target.value); setOrderPage(1); }}
+                    className={`px-4 py-2.5 text-sm w-full sm:w-64 ${glassInput}`}
+                  />
+                  <select
+                    value={orderStatusFilter}
+                    onChange={(e) => { setOrderStatusFilter(e.target.value); setOrderPage(1); }}
+                    className={`px-4 py-2.5 text-sm w-full sm:w-auto ${glassInput}`}
+                  >
+                    <option value="all" className="bg-[#11111b] text-white">All Status</option>
+                    <option value="pending" className="bg-[#11111b] text-white">Pending</option>
+                    <option value="approved" className="bg-[#11111b] text-white">Approved (Bot)</option>
+                    <option value="done" className="bg-[#11111b] text-white">Done</option>
+                    <option value="success" className="bg-[#11111b] text-white">Success (Bot)</option>
+                    <option value="refunded" className="bg-[#11111b] text-white">Refunded</option>
+                  </select>
                 </div>
               </div>
+
               <div className="space-y-4 flex-1">
                 {paginatedOrders.map((order) => (
-                  <div key={order.id} className="flex flex-col md:flex-row md:items-center justify-between p-5 rounded-2xl border border-gray-100 hover:border-indigo-100 hover:shadow-md transition-all bg-gray-50/50">
+                  <div key={order.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 hover:border-white/30 hover:bg-white/[0.07] transition-all ${glassSubCard}`}>
                     <div className="flex items-center gap-4 mb-4 md:mb-0">
-                      <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm shrink-0">
-                        <img src={getGameLogo(order.game_name)} alt={order.game_name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.innerHTML = `<span class="text-indigo-600 font-black text-xs uppercase">${(order.game_name || 'UNK').substring(0, 3)}</span>`; }} />
+                      <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/25 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] shrink-0">
+                        <img
+                          src={getGameLogo(order.game_name)}
+                          alt={order.game_name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.parentElement!.innerHTML = `<span class="text-indigo-300 font-black text-xs uppercase">${(order.game_name || 'UNK').substring(0, 3)}</span>`;
+                          }}
+                        />
                       </div>
                       <div className="truncate pr-4">
-                        <h4 className="font-bold text-gray-800 text-sm truncate">{order.item_name}</h4>
-                        <p className="text-xs text-gray-500 mt-1 font-medium truncate">
-                          <span className="text-indigo-500 font-bold">{order.user_email || 'Guest User'}</span> &bull; ID: {order.player_id} {order.zone_id ? `| Zone: ${order.zone_id}` : ''}
+                        <h4 className="font-bold text-white text-sm truncate">{order.item_name}</h4>
+                        <p className="text-xs text-white/60 mt-1 font-medium truncate">
+                          <span className="text-indigo-300 font-bold">{order.user_email || 'Guest User'}</span> &bull; ID: {order.player_id} {order.zone_id ? `| Zone: ${order.zone_id}` : ''}
                         </p>
                       </div>
                     </div>
+
                     <div className="flex flex-col md:items-end gap-1 mb-4 md:mb-0 shrink-0">
-                      <span className={`font-black ${order.status === 'refunded' ? 'text-gray-400 line-through' : 'text-indigo-600'}`}>{order.price.toLocaleString()} Ks</span>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{order.payment_method}</span>
+                      <span className={`font-black ${order.status === 'refunded' ? 'text-white/40 line-through' : 'text-indigo-300'}`}>
+                        {order.price.toLocaleString()} Ks
+                      </span>
+                      <span className="text-[10px] font-bold text-white/45 uppercase tracking-wider">{order.payment_method}</span>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                       {order.status === 'pending' && <span className="px-3 py-1 bg-orange-100 text-orange-600 text-xs font-bold rounded-lg uppercase">Pending</span>}
-                       {order.status === 'approved' && <span className="px-3 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded-lg uppercase">Approved (Bot)</span>}
-                       {(order.status === 'done' || order.status === 'success') && <span className="px-3 py-1 bg-green-100 text-green-600 text-xs font-bold rounded-lg uppercase">Success</span>}
-                       {order.status === 'refunded' && <span className="px-3 py-1 bg-gray-200 text-gray-600 text-xs font-bold rounded-lg uppercase">Refunded</span>}
-                       {order.slip_url && <a href={order.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300" title="View Screenshot">🖼️</a>}
-                       {order.status === 'pending' && (
-                         <div className="flex gap-2">
-                           <button onClick={() => approveOrderForBot(order)} className="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 shadow-sm text-xs font-bold" title="Approve for Bot Auto Topup">🤖 Auto Fill</button>
-                           <button onClick={() => markAsDone(order.id)} className="p-2 bg-green-500 text-white rounded-lg hover:bg-green-600" title="Mark as Done (Manual)">✔️</button>
-                         </div>
-                       )}
-                       {order.status !== 'refunded' && <button onClick={() => refundOrder(order)} className="p-2 bg-yellow-100 text-yellow-600 rounded-lg hover:bg-yellow-200" title="Refund to Wallet">🔙</button>}
-                       <button onClick={() => deleteOrder(order.id)} className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200" title="Delete">🗑️</button>
+
+                    <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+                      {order.status === 'pending' && (
+                        <span className="px-3 py-1 bg-amber-500/20 border border-amber-400/35 text-amber-300 text-xs font-bold rounded-lg uppercase">
+                          Pending
+                        </span>
+                      )}
+                      {order.status === 'approved' && (
+                        <span className="px-3 py-1 bg-blue-500/20 border border-blue-400/35 text-blue-300 text-xs font-bold rounded-lg uppercase">
+                          Approved (Bot)
+                        </span>
+                      )}
+                      {(order.status === 'done' || order.status === 'success') && (
+                        <span className="px-3 py-1 bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-bold rounded-lg uppercase">
+                          Success
+                        </span>
+                      )}
+                      {order.status === 'refunded' && (
+                        <span className="px-3 py-1 bg-white/10 border border-white/20 text-white/60 text-xs font-bold rounded-lg uppercase">
+                          Refunded
+                        </span>
+                      )}
+
+                      {order.slip_url && (
+                        <a href={order.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-white/10 border border-white/20 text-white rounded-xl hover:bg-white/20 transition-all" title="View Screenshot">
+                          🖼️
+                        </a>
+                      )}
+
+                      {order.status === 'pending' && (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => approveOrderForBot(order)}
+                            className="px-3 py-2 bg-gradient-to-r from-indigo-500/80 to-purple-500/80 hover:from-indigo-500 hover:to-purple-500 border border-white/35 text-white rounded-xl shadow-[0_6px_20px_rgba(99,102,241,0.4),inset_0_1px_1px_rgba(255,255,255,0.45)] text-xs font-bold transition-all"
+                            title="Approve for Bot Auto Topup"
+                          >
+                            🤖 Auto Fill
+                          </button>
+                          <button
+                            onClick={() => markAsDone(order.id)}
+                            className="p-2 bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-200 rounded-xl transition-all"
+                            title="Mark as Done (Manual)"
+                          >
+                            ✔️
+                          </button>
+                        </div>
+                      )}
+
+                      {order.status !== 'refunded' && (
+                        <button onClick={() => refundOrder(order)} className="p-2 bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/30 text-amber-300 rounded-xl transition-all" title="Refund to Wallet">
+                          🔙
+                        </button>
+                      )}
+                      <button onClick={() => deleteOrder(order.id)} className="p-2 bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 rounded-xl transition-all" title="Delete">
+                        🗑️
+                      </button>
                     </div>
                   </div>
                 ))}
-                {paginatedOrders.length === 0 && <div className="text-center text-gray-400 font-bold py-10">No orders found</div>}
+                {paginatedOrders.length === 0 && <div className="text-center text-white/40 font-bold py-10">No orders found</div>}
               </div>
+
               {totalOrderPages > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-2">
-                  <button onClick={() => setOrderPage(p => Math.max(1, p - 1))} disabled={orderPage === 1} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Prev</button>
-                  <span className="text-sm font-bold text-gray-600">Page {orderPage} of {totalOrderPages}</span>
-                  <button onClick={() => setOrderPage(p => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Next</button>
+                <div className="mt-6 flex items-center justify-center gap-3">
+                  <button onClick={() => setOrderPage((p) => Math.max(1, p - 1))} disabled={orderPage === 1} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Prev
+                  </button>
+                  <span className="text-sm font-bold text-white/75">Page {orderPage} of {totalOrderPages}</span>
+                  <button onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Next
+                  </button>
                 </div>
               )}
             </div>
@@ -873,50 +1178,88 @@ export default function AdminPanel() {
 
           {/* ================= TAB 3: WALLET TOPUPS ================= */}
           {activeTab === 'wallet' && (
-            <div className="bg-white rounded-[30px] p-6 shadow-sm border border-gray-100 min-h-full flex flex-col">
+            <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col md:flex-row gap-4 mb-6 items-center justify-between">
-                <div className="flex items-center gap-4 w-full md:w-auto">
-                   <h3 className="font-bold text-gray-800 shrink-0">Wallet Top-up Requests</h3>
-                   <button onClick={fetchWalletTopups} className="text-xs bg-gray-100 text-gray-600 px-4 py-2 rounded-xl font-bold hover:bg-gray-200 shrink-0">🔄 Refresh</button>
-                   <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className="text-xs bg-green-100 text-green-700 px-4 py-2 rounded-xl font-bold hover:bg-green-200 shrink-0">Export</button>
+                <div className="flex items-center gap-3 w-full md:w-auto flex-wrap">
+                  <h3 className="font-black text-white shrink-0">Wallet Top-up Requests</h3>
+                  <button onClick={fetchWalletTopups} className="text-xs bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-white px-4 py-2 rounded-xl font-bold shrink-0">
+                    🔄 Refresh
+                  </button>
+                  <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 px-4 py-2 rounded-xl font-bold shrink-0">
+                    Export CSV
+                  </button>
                 </div>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-                   <input type="text" placeholder="Search Email..." value={walletSearch} onChange={e => {setWalletSearch(e.target.value); setWalletPage(1);}} className="px-4 py-2 rounded-xl border border-gray-200 text-sm w-full sm:w-64 focus:border-indigo-500 outline-none" />
-                   <select value={walletStatusFilter} onChange={e => {setWalletStatusFilter(e.target.value); setWalletPage(1);}} className="px-4 py-2 rounded-xl border border-gray-200 text-sm w-full sm:w-auto focus:border-indigo-500 outline-none">
-                      <option value="all">All Status</option><option value="pending">Pending</option><option value="done">Approved</option>
-                   </select>
+                  <input
+                    type="text"
+                    placeholder="Search Email..."
+                    value={walletSearch}
+                    onChange={(e) => { setWalletSearch(e.target.value); setWalletPage(1); }}
+                    className={`px-4 py-2.5 text-sm w-full sm:w-64 ${glassInput}`}
+                  />
+                  <select
+                    value={walletStatusFilter}
+                    onChange={(e) => { setWalletStatusFilter(e.target.value); setWalletPage(1); }}
+                    className={`px-4 py-2.5 text-sm w-full sm:w-auto ${glassInput}`}
+                  >
+                    <option value="all" className="bg-[#11111b] text-white">All Status</option>
+                    <option value="pending" className="bg-[#11111b] text-white">Pending</option>
+                    <option value="done" className="bg-[#11111b] text-white">Approved</option>
+                  </select>
                 </div>
               </div>
+
               <div className="space-y-4 flex-1">
                 {paginatedWallet.map((topup) => (
-                  <div key={topup.id} className="flex flex-col md:flex-row md:items-center justify-between p-5 rounded-2xl border border-gray-100 hover:border-indigo-100 bg-gray-50/50">
+                  <div key={topup.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 hover:border-white/30 transition-all ${glassSubCard}`}>
                     <div className="flex items-center gap-4 mb-4 md:mb-0">
-                      <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600">
-                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                      <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-300/30 flex items-center justify-center text-indigo-300 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)]">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                       </div>
                       <div>
-                        <h4 className="font-bold text-gray-800 text-sm">{topup.email}</h4>
-                        <p className="text-xs text-gray-500 mt-1 font-medium">{new Date(topup.created_at).toLocaleString()}</p>
+                        <h4 className="font-bold text-white text-sm">{topup.email}</h4>
+                        <p className="text-xs text-white/50 mt-1 font-medium">{new Date(topup.created_at).toLocaleString()}</p>
                       </div>
                     </div>
+
                     <div className="flex flex-col md:items-end gap-1 mb-4 md:mb-0">
-                      <span className="font-black text-indigo-600">{Number(topup.amount).toLocaleString()} Ks</span>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{topup.type || 'N/A'}</span>
+                      <span className="font-black text-indigo-300">{Number(topup.amount).toLocaleString()} Ks</span>
+                      <span className="text-[10px] font-bold text-white/45 uppercase tracking-wider">{topup.type || 'N/A'}</span>
                     </div>
-                    <div className="flex items-center gap-3">
-                       {topup.status === 'pending' ? <span className="px-3 py-1 bg-orange-100 text-orange-600 text-xs font-bold rounded-lg uppercase">Pending</span> : <span className="px-3 py-1 bg-green-100 text-green-600 text-xs font-bold rounded-lg uppercase">Approved</span>}
-                       {topup.slip_url && <a href={topup.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300" title="View Screenshot">🖼️</a>}
-                       {topup.status === 'pending' && <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className="p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700" title="Approve">✔️</button>}
-                       <button onClick={() => deleteWalletTopup(topup.id)} className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200" title="Delete">🗑️</button>
+
+                    <div className="flex items-center gap-2.5">
+                      {topup.status === 'pending' ? (
+                        <span className="px-3 py-1 bg-amber-500/20 border border-amber-400/35 text-amber-300 text-xs font-bold rounded-lg uppercase">Pending</span>
+                      ) : (
+                        <span className="px-3 py-1 bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-bold rounded-lg uppercase">Approved</span>
+                      )}
+                      {topup.slip_url && (
+                        <a href={topup.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-white/10 border border-white/20 text-white rounded-xl hover:bg-white/20" title="View Screenshot">
+                          🖼️
+                        </a>
+                      )}
+                      {topup.status === 'pending' && (
+                        <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className="p-2 bg-indigo-500/35 hover:bg-indigo-500/55 border border-indigo-300/40 text-white rounded-xl" title="Approve">
+                          ✔️
+                        </button>
+                      )}
+                      <button onClick={() => deleteWalletTopup(topup.id)} className="p-2 bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 rounded-xl" title="Delete">
+                        🗑️
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
+
               {totalWalletPages > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-2">
-                  <button onClick={() => setWalletPage(p => Math.max(1, p - 1))} disabled={walletPage === 1} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Prev</button>
-                  <span className="text-sm font-bold text-gray-600">Page {walletPage} of {totalWalletPages}</span>
-                  <button onClick={() => setWalletPage(p => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Next</button>
+                <div className="mt-6 flex items-center justify-center gap-3">
+                  <button onClick={() => setWalletPage((p) => Math.max(1, p - 1))} disabled={walletPage === 1} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Prev
+                  </button>
+                  <span className="text-sm font-bold text-white/75">Page {walletPage} of {totalWalletPages}</span>
+                  <button onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Next
+                  </button>
                 </div>
               )}
             </div>
@@ -924,40 +1267,54 @@ export default function AdminPanel() {
 
           {/* ================= TAB 4: USERS LIST ================= */}
           {activeTab === 'users' && (
-            <div className="bg-white rounded-[30px] p-6 shadow-sm border border-gray-100 min-h-full flex flex-col">
+            <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col md:flex-row gap-4 mb-6 items-center justify-between">
                 <div>
-                   <h3 className="font-bold text-gray-800 text-lg">Registered Users</h3>
-                   <p className="text-xs text-gray-500 mt-1 font-medium">Total: {filteredUsers.length} Accounts</p>
+                  <h3 className="font-black text-white text-lg">Registered Users</h3>
+                  <p className="text-xs text-white/50 mt-1 font-medium">Total: {filteredUsers.length} Accounts</p>
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
-                   <input type="text" placeholder="Search User Email..." value={userSearch} onChange={e => {setUserSearch(e.target.value); setUserPage(1);}} className="px-4 py-2 rounded-xl border border-gray-200 text-sm w-full md:w-64 focus:border-indigo-500 outline-none" />
-                   <button onClick={fetchUsers} className="text-xs bg-gray-100 text-gray-600 px-4 py-2 rounded-xl font-bold hover:bg-gray-200 shrink-0">🔄 Refresh</button>
+                  <input
+                    type="text"
+                    placeholder="Search User Email..."
+                    value={userSearch}
+                    onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
+                    className={`px-4 py-2.5 text-sm w-full md:w-64 ${glassInput}`}
+                  />
+                  <button onClick={fetchUsers} className="text-xs bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-white px-4 py-2.5 rounded-xl font-bold shrink-0">
+                    🔄 Refresh
+                  </button>
                 </div>
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 flex-1 content-start">
                 {paginatedUsers.map((user, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 rounded-2xl border border-gray-100 bg-gray-50/50">
+                  <div key={index} className={`flex items-center justify-between p-4 hover:border-white/30 transition-all ${glassSubCard}`}>
                     <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                      <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-300/30 flex items-center justify-center text-indigo-300 shrink-0 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                       </div>
                       <div className="truncate">
-                        <h4 className="font-bold text-gray-800 text-sm truncate">{user.email}</h4>
+                        <h4 className="font-bold text-white text-sm truncate">{user.email}</h4>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="block font-black text-indigo-600">{Number(user.balance).toLocaleString()} Ks</span>
-                      <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Balance</span>
+                      <span className="block font-black text-indigo-300">{Number(user.balance).toLocaleString()} Ks</span>
+                      <span className="text-[9px] font-bold text-white/40 uppercase tracking-wider">Balance</span>
                     </div>
                   </div>
                 ))}
               </div>
+
               {totalUserPages > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-2">
-                  <button onClick={() => setUserPage(p => Math.max(1, p - 1))} disabled={userPage === 1} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Prev</button>
-                  <span className="text-sm font-bold text-gray-600">Page {userPage} of {totalUserPages}</span>
-                  <button onClick={() => setUserPage(p => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm disabled:opacity-50">Next</button>
+                <div className="mt-6 flex items-center justify-center gap-3">
+                  <button onClick={() => setUserPage((p) => Math.max(1, p - 1))} disabled={userPage === 1} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Prev
+                  </button>
+                  <span className="text-sm font-bold text-white/75">Page {userPage} of {totalUserPages}</span>
+                  <button onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-sm disabled:opacity-35">
+                    Next
+                  </button>
                 </div>
               )}
             </div>
@@ -965,69 +1322,98 @@ export default function AdminPanel() {
 
           {/* ================= TAB 5: MAPPING (EDIT PRICES & BULK UPDATE) ================= */}
           {activeTab === 'mapping' && (
-            <div className="bg-white rounded-[30px] p-6 md:p-8 shadow-sm border border-gray-100 min-h-full">
-              
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-black text-gray-800">Price Management</h2>
-                <button onClick={handleSavePrices} disabled={isSaving} className={`px-6 py-3 rounded-xl font-bold text-sm shadow-md ${isSaving ? 'bg-gray-200 text-gray-500' : 'bg-green-600 text-white hover:bg-green-700'}`}>
+            <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <h2 className="text-2xl font-black text-white">Price Management</h2>
+                <button
+                  onClick={handleSavePrices}
+                  disabled={isSaving}
+                  className={`px-6 py-3 rounded-xl font-bold text-sm transition-all ${
+                    isSaving
+                      ? 'bg-white/10 text-white/40 border border-white/15'
+                      : 'bg-gradient-to-r from-emerald-500/80 to-teal-500/80 hover:from-emerald-500 hover:to-teal-500 text-white border border-white/35 shadow-[0_10px_25px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.45)]'
+                  }`}
+                >
                   {isSaving ? 'Saving...' : 'Save All Changes'}
                 </button>
               </div>
 
-              {saveSuccess && <div className="bg-green-50 text-green-600 p-4 rounded-xl text-sm font-bold text-center mb-6">✅ Prices saved successfully!</div>}
+              {saveSuccess && (
+                <div className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 p-4 rounded-2xl text-sm font-bold text-center mb-6 backdrop-blur-xl">
+                  ✅ Prices saved successfully!
+                </div>
+              )}
 
-              {/* 🌟 Bulk Price Auto Updater Section 🌟 */}
-              <div className="bg-indigo-50 border border-indigo-100 rounded-3xl p-6 mb-8 flex flex-col md:flex-row gap-6 items-end shadow-sm">
+              {/* 🌟 Bulk Price Auto Updater Section (3D Iridescent Glass Box) 🌟 */}
+              <div className={`p-6 mb-8 flex flex-col md:flex-row gap-6 items-end ${glassIridescentCard}`}>
                 <div className="flex-1 w-full">
-                  <label className="block text-xs font-bold text-indigo-800 uppercase tracking-wider mb-2">Exchange Rate (USD to MMK)</label>
-                  <input type="number" value={bulkRate} onChange={e => setBulkRate(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border border-indigo-200 font-black text-indigo-900 outline-none focus:ring-2 focus:ring-indigo-400" />
+                  <label className="block text-xs font-bold text-white/75 uppercase tracking-wider mb-2">Exchange Rate (USD to MMK)</label>
+                  <input
+                    type="number"
+                    value={bulkRate}
+                    onChange={(e) => setBulkRate(Number(e.target.value))}
+                    className={`w-full px-4 py-3 font-black text-white ${glassInput}`}
+                  />
                 </div>
                 <div className="flex-1 w-full">
-                  <label className="block text-xs font-bold text-indigo-800 uppercase tracking-wider mb-2">Profit Margin (%)</label>
-                  <input type="number" value={bulkMargin} onChange={e => setBulkMargin(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border border-indigo-200 font-black text-indigo-900 outline-none focus:ring-2 focus:ring-indigo-400" />
+                  <label className="block text-xs font-bold text-white/75 uppercase tracking-wider mb-2">Profit Margin (%)</label>
+                  <input
+                    type="number"
+                    value={bulkMargin}
+                    onChange={(e) => setBulkMargin(Number(e.target.value))}
+                    className={`w-full px-4 py-3 font-black text-white ${glassInput}`}
+                  />
                 </div>
-                <button onClick={applyBulkPricing} className="bg-indigo-600 hover:bg-indigo-700 text-white w-full md:w-auto px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center justify-center gap-2">
-                  Auto Calculate All
+                <button
+                  onClick={applyBulkPricing}
+                  className="bg-white/15 hover:bg-white/25 border border-white/35 text-white w-full md:w-auto px-8 py-3.5 rounded-xl font-black text-sm transition-all shadow-[0_10px_25px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)] flex items-center justify-center gap-2"
+                >
+                  ✨ Auto Calculate All
                 </button>
               </div>
 
               <div className="space-y-4">
                 {Object.entries(gamePrices).map(([categoryKey, items]) => (
-                  <div key={categoryKey} className="border border-gray-200 rounded-2xl overflow-hidden bg-white">
-                    <button onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)} className="w-full flex justify-between items-center p-5 bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <div key={categoryKey} className={`overflow-hidden ${glassSubCard}`}>
+                    <button
+                      onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
+                      className="w-full flex justify-between items-center p-5 bg-white/[0.03] hover:bg-white/[0.08] transition-colors"
+                    >
                       <div className="flex items-center gap-3">
-                        <h3 className="text-gray-800 font-bold text-sm uppercase tracking-wide">{categoryNames[categoryKey] || categoryKey}</h3>
+                        <h3 className="text-white font-bold text-sm uppercase tracking-wide">{categoryNames[categoryKey] || categoryKey}</h3>
                       </div>
-                      <span className="text-xs font-bold text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">{items.length} items</span>
+                      <span className="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1 rounded-full border border-white/20">
+                        {items.length} items
+                      </span>
                     </button>
 
                     {expandedCategory === categoryKey && (
-                      <div className="p-6 border-t border-gray-100 bg-white">
+                      <div className="p-6 border-t border-white/10 bg-black/20">
                         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
                           {(items as any[]).map((item) => (
-                            <div key={item.id} className="p-4 rounded-xl border border-gray-100 bg-gray-50">
-                              <h3 className="text-gray-800 font-bold text-xs mb-1 uppercase truncate" title={item.name}>{item.name}</h3>
+                            <div key={item.id} className="p-4 rounded-2xl border border-white/15 bg-white/[0.05] shadow-[inset_0_1px_1px_rgba(255,255,255,0.18)]">
+                              <h3 className="text-white/90 font-bold text-xs mb-1 uppercase truncate" title={item.name}>{item.name}</h3>
                               
                               <div className="flex gap-3 mt-3">
                                 {/* Base USD Input */}
                                 <div className="relative flex-1">
-                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs">$</span>
+                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/45 font-bold text-xs">$</span>
                                   <input 
                                     type="text" 
                                     placeholder="Base USD"
                                     value={item.base_usd || ''} 
                                     onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'base_usd')} 
-                                    className="w-full bg-white border border-gray-200 rounded-lg py-2 pl-7 pr-2 text-gray-800 text-sm font-bold focus:border-indigo-500 outline-none" 
+                                    className={`w-full py-2 pl-7 pr-2 text-sm font-bold ${glassInput}`}
                                   />
                                 </div>
                                 {/* MMK Selling Price Input */}
                                 <div className="relative flex-1">
-                                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs">Ks</span>
+                                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 font-bold text-xs">Ks</span>
                                   <input 
                                     type="text" 
                                     value={item.price || ''} 
                                     onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'price')} 
-                                    className="w-full bg-white border border-gray-200 rounded-lg py-2 pl-3 pr-8 text-indigo-700 text-sm font-black focus:border-indigo-500 outline-none" 
+                                    className={`w-full py-2 pl-3 pr-8 text-indigo-300 text-sm font-black ${glassInput}`}
                                   />
                                 </div>
                               </div>
@@ -1044,113 +1430,192 @@ export default function AdminPanel() {
 
           {/* ================= TAB 6: PROFIT CALCULATOR ================= */}
           {activeTab === 'calculator' && (
-             <div className="bg-white rounded-[30px] p-6 md:p-8 shadow-sm border border-gray-100 min-h-full">
-               <div className="max-w-3xl mx-auto mt-4">
-                 <div className="text-center mb-10">
-                   <div className="w-16 h-16 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                     <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                   </div>
-                   <h3 className="text-2xl font-black text-gray-800 mb-2">Profit & Pricing Calculator</h3>
-                   <p className="text-gray-500 text-sm">ဈေးနှုန်းသတ်မှတ်ရန်အတွက် အရင်း၊ အမြတ်နှင့် အမြတ်ရာခိုင်နှုန်းကို ကြိုတင်တွက်ချက်ပါ။</p>
-                 </div>
- 
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-5 bg-gray-50 p-6 md:p-8 rounded-3xl border border-gray-100">
-                     <h4 className="font-bold text-gray-800 border-b pb-3">1. အချက်အလက်များ ထည့်ပါ</h4>
-                     <div>
-                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Exchange Rate (ငွေလဲနှုန်း)</label>
-                       <div className="relative">
-                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">Ks</span>
-                         <input type="number" value={calcRate} onChange={(e) => setCalcRate(Number(e.target.value))} className="w-full bg-white border border-gray-200 rounded-xl pl-12 pr-4 py-3 text-indigo-700 text-lg font-black focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm" />
-                       </div>
-                     </div>
-                     <div>
-                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Base Cost in USD (FazerCards ဈေး)</label>
-                       <div className="relative">
-                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">$</span>
-                         <input type="number" value={calcUsd} onChange={(e) => setCalcUsd(e.target.value)} placeholder="e.g., 0.74" className="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-3 text-gray-800 text-lg font-black focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm" />
-                       </div>
-                     </div>
-                     <div>
-                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Selling Price in MMK (ရောင်းမည့်ဈေး)</label>
-                       <div className="relative">
-                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">Ks</span>
-                         <input type="number" value={calcSell} onChange={(e) => setCalcSell(e.target.value)} placeholder="e.g., 3500" className="w-full bg-white border border-gray-200 rounded-xl pl-12 pr-4 py-3 text-gray-800 text-lg font-black focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm" />
-                       </div>
-                     </div>
-                   </div>
- 
-                   <div className="flex flex-col gap-4">
-                     {(() => {
-                       const costMmk = Number(calcUsd) * calcRate;
-                       const profit = Number(calcSell) - costMmk;
-                       const margin = Number(calcSell) > 0 ? (profit / Number(calcSell)) * 100 : 0;
-                       
-                       return (
-                         <>
-                           <div className="bg-blue-50 p-6 rounded-3xl border border-blue-100 flex items-center justify-between">
-                             <div>
-                               <p className="text-xs font-bold text-blue-500 uppercase tracking-wider mb-1">Base Cost (အရင်း)</p>
-                               <p className="text-2xl font-black text-blue-700">{costMmk > 0 ? costMmk.toLocaleString(undefined, {maximumFractionDigits: 0}) : 0} <span className="text-sm">Ks</span></p>
-                             </div>
-                             <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-xl">📦</div>
-                           </div>
-                           <div className={`${profit > 0 ? 'bg-green-50 border-green-100' : profit < 0 ? 'bg-red-50 border-red-100' : 'bg-gray-50 border-gray-100'} p-6 rounded-3xl border flex items-center justify-between flex-1`}>
-                             <div>
-                               <p className={`text-xs font-bold uppercase tracking-wider mb-1 ${profit > 0 ? 'text-green-500' : profit < 0 ? 'text-red-500' : 'text-gray-500'}`}>Net Profit (အမြတ်ငွေ)</p>
-                               <p className={`text-3xl font-black ${profit > 0 ? 'text-green-700' : profit < 0 ? 'text-red-700' : 'text-gray-700'}`}>
-                                 {profit > 0 ? '+' : ''}{profit !== 0 ? profit.toLocaleString(undefined, {maximumFractionDigits: 0}) : 0} <span className="text-sm">Ks</span>
-                               </p>
-                               {profit !== 0 && <p className={`text-sm font-bold mt-2 ${profit > 0 ? 'text-green-600' : 'text-red-600'}`}>Margin: {margin.toFixed(1)}%</p>}
-                             </div>
-                             <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl ${profit > 0 ? 'bg-green-100 text-green-500' : profit < 0 ? 'bg-red-100 text-red-500' : 'bg-gray-200 text-gray-500'}`}>
-                                {profit > 0 ? '📈' : profit < 0 ? '📉' : '➖'}
-                             </div>
-                           </div>
-                         </>
-                       );
-                     })()}
-                   </div>
-                 </div>
-               </div>
-             </div>
-           )}
+            <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
+              <div className="max-w-3xl mx-auto mt-4">
+                <div className="text-center mb-10">
+                  <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-300/35 text-emerald-300 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_12px_25px_rgba(0,0,0,0.4)]">
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                  </div>
+                  <h3 className="text-2xl font-black text-white mb-2">Profit &amp; Pricing Calculator</h3>
+                  <p className="text-white/55 text-sm">ဈေးနှုန်းသတ်မှတ်ရန်အတွက် အရင်း၊ အမြတ်နှင့် အမြတ်ရာခိုင်နှုန်းကို ကြိုတင်တွက်ချက်ပါ။</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className={`space-y-5 p-6 md:p-8 ${glassSubCard}`}>
+                    <h4 className="font-bold text-white border-b border-white/10 pb-3">1. အချက်အလက်များ ထည့်ပါ</h4>
+                    <div>
+                      <label className="block text-xs font-bold text-white/55 uppercase tracking-wider mb-2">Exchange Rate (ငွေလဲနှုန်း)</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/45 font-bold text-sm">Ks</span>
+                        <input
+                          type="number"
+                          value={calcRate}
+                          onChange={(e) => setCalcRate(Number(e.target.value))}
+                          className={`w-full pl-12 pr-4 py-3 text-indigo-300 text-lg font-black ${glassInput}`}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-white/55 uppercase tracking-wider mb-2">Base Cost in USD (FazerCards ဈေး)</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/45 font-bold text-sm">$</span>
+                        <input
+                          type="number"
+                          value={calcUsd}
+                          onChange={(e) => setCalcUsd(e.target.value)}
+                          placeholder="e.g., 0.74"
+                          className={`w-full pl-10 pr-4 py-3 text-white text-lg font-black ${glassInput}`}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-white/55 uppercase tracking-wider mb-2">Selling Price in MMK (ရောင်းမည့်ဈေး)</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/45 font-bold text-sm">Ks</span>
+                        <input
+                          type="number"
+                          value={calcSell}
+                          onChange={(e) => setCalcSell(e.target.value)}
+                          placeholder="e.g., 3500"
+                          className={`w-full pl-12 pr-4 py-3 text-white text-lg font-black ${glassInput}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-4">
+                    {(() => {
+                      const costMmk = Number(calcUsd) * calcRate;
+                      const profit = Number(calcSell) - costMmk;
+                      const margin = Number(calcSell) > 0 ? (profit / Number(calcSell)) * 100 : 0;
+                      
+                      return (
+                        <>
+                          <div className="bg-blue-500/15 backdrop-blur-xl p-6 rounded-3xl border border-blue-400/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-between">
+                            <div>
+                              <p className="text-xs font-bold text-blue-300 uppercase tracking-wider mb-1">Base Cost (အရင်း)</p>
+                              <p className="text-2xl font-black text-white">
+                                {costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} <span className="text-sm text-blue-200">Ks</span>
+                              </p>
+                            </div>
+                            <div className="w-12 h-12 bg-blue-500/20 border border-blue-300/30 rounded-2xl flex items-center justify-center text-xl">📦</div>
+                          </div>
+
+                          <div
+                            className={`${
+                              profit > 0
+                                ? 'bg-emerald-500/15 border-emerald-400/35'
+                                : profit < 0
+                                ? 'bg-rose-500/15 border-rose-400/35'
+                                : 'bg-white/[0.05] border-white/15'
+                            } backdrop-blur-xl p-6 rounded-3xl border shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] flex items-center justify-between flex-1`}
+                          >
+                            <div>
+                              <p className={`text-xs font-bold uppercase tracking-wider mb-1 ${profit > 0 ? 'text-emerald-300' : profit < 0 ? 'text-rose-300' : 'text-white/50'}`}>
+                                Net Profit (အမြတ်ငွေ)
+                              </p>
+                              <p className={`text-3xl font-black ${profit > 0 ? 'text-emerald-300' : profit < 0 ? 'text-rose-300' : 'text-white'}`}>
+                                {profit > 0 ? '+' : ''}
+                                {profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} <span className="text-sm">Ks</span>
+                              </p>
+                              {profit !== 0 && (
+                                <p className={`text-sm font-bold mt-2 ${profit > 0 ? 'text-emerald-200' : 'text-rose-200'}`}>
+                                  Margin: {margin.toFixed(1)}%
+                                </p>
+                              )}
+                            </div>
+                            <div
+                              className={`w-12 h-12 rounded-2xl border flex items-center justify-center text-xl ${
+                                profit > 0
+                                  ? 'bg-emerald-500/20 border-emerald-300/30'
+                                  : profit < 0
+                                  ? 'bg-rose-500/20 border-rose-300/30'
+                                  : 'bg-white/10 border-white/20'
+                              }`}
+                            >
+                              {profit > 0 ? '📈' : profit < 0 ? '📉' : '➖'}
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ================= TAB 7: BROADCAST / ANNOUNCEMENTS ================= */}
           {activeTab === 'announcements' && (
-            <div className="bg-white rounded-[30px] p-6 md:p-8 shadow-sm border border-gray-100 min-h-full">
+            <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
               <div className="max-w-2xl mx-auto mt-4">
                 <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <div className="w-16 h-16 bg-indigo-500/20 border border-indigo-300/35 text-indigo-300 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_12px_25px_rgba(0,0,0,0.4)]">
                     <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
                   </div>
-                  <h3 className="text-2xl font-black text-gray-800 mb-2">Send Broadcast Message</h3>
-                  <p className="text-gray-500 text-sm">Send a notification directly to the inbox of all users.</p>
+                  <h3 className="text-2xl font-black text-white mb-2">Send Broadcast Message</h3>
+                  <p className="text-white/55 text-sm">Send a notification directly to the inbox of all users.</p>
                 </div>
 
-                <form onSubmit={handleSendAnnouncement} className="space-y-5 bg-gray-50 p-6 md:p-8 rounded-3xl border border-gray-100">
+                <form onSubmit={handleSendAnnouncement} className={`space-y-5 p-6 md:p-8 ${glassSubCard}`}>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Message Title</label>
-                    <input type="text" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="E.g., Weekend Special Promo! 🔥" className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-800 text-sm font-bold focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm" required />
+                    <label className="block text-xs font-bold text-white/60 uppercase tracking-wider mb-2">Message Title</label>
+                    <input
+                      type="text"
+                      value={annTitle}
+                      onChange={(e) => setAnnTitle(e.target.value)}
+                      placeholder="E.g., Weekend Special Promo! 🔥"
+                      className={`w-full px-4 py-3 text-sm font-bold ${glassInput}`}
+                      required
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Message Type</label>
+                    <label className="block text-xs font-bold text-white/60 uppercase tracking-wider mb-2">Message Type</label>
                     <div className="flex gap-4">
-                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${annType === 'promo' ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-sm' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
+                      <label
+                        className={`flex-1 flex items-center justify-center gap-2 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                          annType === 'promo'
+                            ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]'
+                            : 'border-white/15 bg-white/[0.04] text-white/55 hover:bg-white/[0.08]'
+                        }`}
+                      >
                         <input type="radio" name="type" value="promo" checked={annType === 'promo'} onChange={() => setAnnType('promo')} className="hidden" />
-                        <span className="text-lg">🎁</span><span className="font-bold text-sm">Promotion</span>
+                        <span className="text-lg">🎁</span>
+                        <span className="font-bold text-sm">Promotion</span>
                       </label>
-                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${annType === 'system' ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
+                      <label
+                        className={`flex-1 flex items-center justify-center gap-2 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                          annType === 'system'
+                            ? 'border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]'
+                            : 'border-white/15 bg-white/[0.04] text-white/55 hover:bg-white/[0.08]'
+                        }`}
+                      >
                         <input type="radio" name="type" value="system" checked={annType === 'system'} onChange={() => setAnnType('system')} className="hidden" />
-                        <span className="text-lg">ℹ️</span><span className="font-bold text-sm">System Update</span>
+                        <span className="text-lg">ℹ️</span>
+                        <span className="font-bold text-sm">System Update</span>
                       </label>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Detailed Message</label>
-                    <textarea value={annMessage} onChange={(e) => setAnnMessage(e.target.value)} placeholder="Write the full details of your announcement here..." rows={5} className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-800 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm resize-none" required></textarea>
+                    <label className="block text-xs font-bold text-white/60 uppercase tracking-wider mb-2">Detailed Message</label>
+                    <textarea
+                      value={annMessage}
+                      onChange={(e) => setAnnMessage(e.target.value)}
+                      placeholder="Write the full details of your announcement here..."
+                      rows={5}
+                      className={`w-full px-4 py-3 text-sm resize-none ${glassInput}`}
+                      required
+                    ></textarea>
                   </div>
-                  <button type="submit" disabled={isSendingAnn} className={`w-full py-4 rounded-xl font-black text-sm uppercase tracking-wide transition-all shadow-lg flex items-center justify-center gap-2 ${isSendingAnn ? 'bg-indigo-400 text-white cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-500/30 hover:-translate-y-0.5'}`}>
+                  <button
+                    type="submit"
+                    disabled={isSendingAnn}
+                    className={`w-full py-4 rounded-xl font-black text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-2 ${
+                      isSendingAnn
+                        ? 'bg-white/10 text-white/40 border border-white/15 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-indigo-500/80 via-purple-500/80 to-pink-500/75 hover:from-indigo-500 hover:to-pink-500 text-white border border-white/35 shadow-[0_12px_30px_rgba(99,102,241,0.4),inset_0_1px_1px_rgba(255,255,255,0.5)]'
+                    }`}
+                  >
                     {isSendingAnn ? 'Sending...' : 'Send Broadcast Now'}
                   </button>
                 </form>
