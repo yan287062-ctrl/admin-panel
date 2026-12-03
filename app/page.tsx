@@ -51,12 +51,10 @@ const SHOOTING_STARS = [
 function CelestialSkyOverlay() {
   return (
     <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-gradient-to-br from-[#191252] via-[#281E76] to-[#413C8F]">
-      {/* Ambient Nebula Glows (#C3A9E0 & #4C9AB2) */}
       <div className="absolute -top-28 -left-24 w-[460px] h-[460px] rounded-full bg-[#C3A9E0]/25 blur-[135px]" />
       <div className="absolute top-[25%] right-[-10%] w-[480px] h-[480px] rounded-full bg-[#4C9AB2]/25 blur-[140px]" />
       <div className="absolute bottom-[-12%] left-[20%] w-[460px] h-[460px] rounded-full bg-[#413C8F]/60 blur-[130px]" />
 
-      {/* Subtle Floating Crescent Moon */}
       <div className="absolute top-12 right-8 md:right-16 opacity-20 animate-float-moon">
         <svg width="88" height="88" viewBox="0 0 100 100" fill="none">
           <path
@@ -66,7 +64,6 @@ function CelestialSkyOverlay() {
         </svg>
       </div>
 
-      {/* Twinkling Small Star Dots */}
       {TWINKLE_DOTS.map((star, idx) => (
         <span
           key={`dot-${idx}`}
@@ -86,7 +83,6 @@ function CelestialSkyOverlay() {
         />
       ))}
 
-      {/* 4-Point Celestial Sparkles (✦) */}
       {FOUR_POINT_SPARKLES.map((sp, idx) => (
         <svg
           key={`sparkle-${idx}`}
@@ -111,7 +107,6 @@ function CelestialSkyOverlay() {
         </svg>
       ))}
 
-      {/* Falling / Shooting Stars (ကြယ်ကြွေ Animation) */}
       {SHOOTING_STARS.map((s, idx) => (
         <div
           key={`shoot-${idx}`}
@@ -130,9 +125,6 @@ function CelestialSkyOverlay() {
   );
 }
 
-// ==========================================
-// 🌟 FazerCards ၏ Wholesale Base USD ဈေးနှုန်းများ (အတိအကျ) 🌟
-// ==========================================
 const initialGamePrices: Record<string, any[]> = {
   mobile_legends_global: [
     { id: 'mlbb_1', name: '55 Diamonds', price: 3461, bonus: 'No bonus', base_usd: 0.72 },
@@ -449,10 +441,6 @@ const getGameLogo = (gameName: string) => {
   return '/default-game.png';
 };
 
-// ==========================================
-// ✨ Celestial Dreams 3D Glassmorphism Tokens ✨
-// Palette: #281E76 | #413C8F | #C3A9E0 | #4C9AB2
-// ==========================================
 const glassCard =
   'bg-[#413C8F]/40 backdrop-blur-2xl border border-[#C3A9E0]/30 rounded-3xl shadow-[0_20px_45px_rgba(14,10,48,0.65),inset_0_1px_1px_rgba(195,169,224,0.4)]';
 const glassSubCard =
@@ -470,8 +458,8 @@ export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'wallet' | 'users' | 'mapping' | 'calculator' | 'announcements'>('dashboard'); 
-  
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'wallet' | 'users' | 'mapping' | 'calculator' | 'announcements' | 'jcplay'>('dashboard');
+
   const [orders, setOrders] = useState<any[]>([]);
   const [walletTopups, setWalletTopups] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
@@ -480,16 +468,31 @@ export default function AdminPanel() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  // 🌟 JCPlay Admin Control States 🌟
+  const [jcSelectedProduct, setJcSelectedProduct] = useState('smileonecode');
+  const [jcProducts, setJcProducts] = useState<any[]>([]);
+  const [jcBalanceUsd, setJcBalanceUsd] = useState<number | null>(null);
+  const [jcRateMmk, setJcRateMmk] = useState(4500);
+  const [jcProfitPct, setJcProfitPct] = useState(3);
+  const [jcLoadingPrices, setJcLoadingPrices] = useState(false);
+  const [jcSelectedPkgId, setJcSelectedPkgId] = useState('');
+  const [jcAccountInfo, setJcAccountInfo] = useState('Admin Direct Order');
+  const [jcOrdering, setJcOrdering] = useState(false);
+  const [jcIssuedCodes, setJcIssuedCodes] = useState<string[]>([]);
+  const [jcLastOrderId, setJcLastOrderId] = useState('');
+  const [jcQueryOrderId, setJcQueryOrderId] = useState('');
+  const [jcQueryResult, setJcQueryResult] = useState<any>(null);
+  const [jcStatusMsg, setJcStatusMsg] = useState('');
+
   // 🌟 Auto Bulk Pricing States 🌟
   const [bulkRate, setBulkRate] = useState(4460);
-  const [bulkMargin, setBulkMargin] = useState(10); 
-  
+  const [bulkMargin, setBulkMargin] = useState(10);
+
   // 🌟 Profit Calculator States 🌟
   const [calcRate, setCalcRate] = useState(4460);
   const [calcUsd, setCalcUsd] = useState('');
   const [calcSell, setCalcSell] = useState('');
 
-  // Search, Filter & Pagination States
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
   const [orderPage, setOrderPage] = useState(1);
@@ -540,14 +543,14 @@ export default function AdminPanel() {
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-        
+
         let tSales = 0, mSales = 0, allSales = 0, pCount = 0, dCount = 0;
         const gameCounts: Record<string, number> = {};
 
         data.forEach(order => {
           const orderDate = new Date(order.created_at).getTime();
           if (order.status === 'pending') pCount++;
-          else if (order.status === 'done' || order.status === 'success') { 
+          else if (order.status === 'done' || order.status === 'success') {
             dCount++;
             const price = Number(order.price) || 0;
             allSales += price;
@@ -595,33 +598,32 @@ export default function AdminPanel() {
 
   useEffect(() => {
     if (isLoggedIn) {
-      fetchOrders(); 
+      fetchOrders();
       fetchWalletTopups();
-      fetchRealPrices(); 
+      fetchRealPrices();
       fetchUsers();
     }
   }, [isLoggedIn]);
 
-  // 🌟 API လမ်းကြောင်း '/api/autofill' 🌟
   const approveOrderForBot = async (order: any) => {
     try {
       await supabase.from('orders').update({ status: 'approved' }).eq('id', order.id);
       fetchOrders();
       alert("⏳ Bot သို့ အော်ဒါပို့နေပါသည်... ကျေးဇူးပြု၍ ခေတ္တစောင့်ပါ။");
-      
+
       const response = await fetch('/api/autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          order_id: order.id, 
-          player_id: order.player_id, 
-          zone_id: order.zone_id, 
-          item_name: order.item_name, 
+          order_id: order.id,
+          player_id: order.player_id,
+          zone_id: order.zone_id,
+          item_name: order.item_name,
           game_name: order.game_name,
           price: order.price
         })
       });
-      
+
       const result = await response.json();
       if (result.success) {
         alert("✅ " + result.message);
@@ -629,7 +631,7 @@ export default function AdminPanel() {
         alert("❌ Bot Error: " + result.message);
         await supabase.from('orders').update({ status: 'pending' }).eq('id', order.id);
       }
-      fetchOrders(); 
+      fetchOrders();
     } catch (err: any) {
       alert("Error triggering bot: " + err.message);
       await supabase.from('orders').update({ status: 'pending' }).eq('id', order.id);
@@ -704,7 +706,7 @@ export default function AdminPanel() {
   };
 
   const filteredOrders = orders.filter(o => {
-    const matchSearch = (o.user_email || '').toLowerCase().includes(orderSearch.toLowerCase()) || 
+    const matchSearch = (o.user_email || '').toLowerCase().includes(orderSearch.toLowerCase()) ||
                         (o.player_id || '').toLowerCase().includes(orderSearch.toLowerCase()) ||
                         (o.item_name || '').toLowerCase().includes(orderSearch.toLowerCase());
     const matchStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
@@ -764,15 +766,13 @@ export default function AdminPanel() {
   };
 
   const handlePriceChange = (category: keyof typeof gamePrices, id: string, newPrice: string, field: 'price' | 'base_usd') => {
-    let sanitizedPrice = newPrice.replace(/[^0-9.]/g, ''); 
-    
+    let sanitizedPrice = newPrice.replace(/[^0-9.]/g, '');
     if (sanitizedPrice.length > 1 && sanitizedPrice.startsWith('0') && !sanitizedPrice.startsWith('0.')) {
       sanitizedPrice = sanitizedPrice.replace(/^0+/, '');
     }
-
-    setGamePrices(prev => ({ 
-      ...prev, 
-      [category]: prev[category].map(item => item.id === id ? { ...item, [field]: sanitizedPrice } : item) 
+    setGamePrices(prev => ({
+      ...prev,
+      [category]: prev[category].map(item => item.id === id ? { ...item, [field]: sanitizedPrice } : item)
     }));
   };
 
@@ -788,13 +788,106 @@ export default function AdminPanel() {
     } catch (err: any) { alert("Error: " + err.message); } finally { setIsSendingAnn(false); }
   };
 
+  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
+    setJcLoadingPrices(true);
+    setJcStatusMsg('');
+    try {
+      const res = await fetch(`/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
+        return;
+      }
+      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
+      setJcBalanceUsd(points);
+
+      const list = data?.listRes?.data?.product || [];
+      setJcProducts(list);
+      if (list.length > 0) {
+        setJcSelectedPkgId(String(list[0].id));
+      } else {
+        setJcSelectedPkgId('');
+      }
+    } catch (err: any) {
+      setJcStatusMsg('Error: ' + err.message);
+    } finally {
+      setJcLoadingPrices(false);
+    }
+  };
+
+  const handleJcplayDirectOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!jcSelectedPkgId) return alert('Package တစ်ခု ရွေးချယ်ပါ။');
+    const chosen = jcProducts.find((p) => String(p.id) === String(jcSelectedPkgId));
+    if (!chosen) return;
+
+    setJcOrdering(true);
+    setJcIssuedCodes([]);
+    setJcStatusMsg('');
+    try {
+      const costUsd = Number(chosen.price || 0);
+      const sellMmk = Math.ceil((costUsd * jcRateMmk * (1 + jcProfitPct / 100)) / 100) * 100;
+
+      const res = await fetch('/api/jcplay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userEmail: 'admin@painggyishop.cyou',
+          accountInfo: jcAccountInfo || 'Admin Direct Order',
+          product: jcSelectedProduct,
+          productid: String(chosen.id),
+          itemName: `${chosen.spu} (${jcSelectedProduct})`,
+          sellPriceMmk: sellMmk,
+          qty: 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setJcStatusMsg('❌ ' + (data.error || 'Order မအောင်မြင်ပါ'));
+        return;
+      }
+      setJcIssuedCodes(data.codes || []);
+      const oid = String(data.orderId || data.raw?.data?.order_id || '');
+      if (oid) {
+        setJcLastOrderId(oid);
+        setJcQueryOrderId(oid);
+      }
+      setJcStatusMsg('✅ JCPlay Order အောင်မြင်ပါပြီ!');
+      fetchJcplayData(jcSelectedProduct);
+    } catch (err: any) {
+      setJcStatusMsg('❌ Error: ' + err.message);
+    } finally {
+      setJcOrdering(false);
+    }
+  };
+
+  const handleJcplayQueryOrder = async () => {
+    if (!jcQueryOrderId.trim()) return;
+    setJcStatusMsg('Order စစ်ဆေးနေပါသည်...');
+    try {
+      const res = await fetch('/api/jcplay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'query',
+          orderId: jcQueryOrderId.trim(),
+        }),
+      });
+      const data = await res.json();
+      setJcQueryResult(data);
+      setJcStatusMsg(data.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
+    } catch (err: any) {
+      setJcStatusMsg('❌ Error: ' + err.message);
+    }
+  };
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (username === 'admin' && password === 'painggyi123') setIsLoggedIn(true);
     else alert("Invalid login!");
   };
 
-  const categoryNames: Record<string, string> = { 
+  const categoryNames: Record<string, string> = {
     mobile_legends_global: 'Mobile Legends (Global)', mobile_legends_brazil: 'Mobile Legends (BR)', pubg_mobile_manual: 'PUBG UC', telegram: 'Telegram Premium', genshin_impact_global: 'Genshin Impact (Global)',
     magic_chess_gogo_global: 'Magic Chess Go Go', ucPack: 'UC Packs', heartopia: 'Heartopia', eafc_mobile_id: 'EAFC Mobile (ID)', eafc_mobile_my: 'EAFC Mobile (MY)',
     genshin_impact_login: 'Genshin Impact (Login)', capcut: 'CapCut', discord_global: 'Discord (Global)', app_store_itunes_us: 'App Store & iTunes (US)', netflix_us: 'Netflix (US)',
@@ -802,9 +895,6 @@ export default function AdminPanel() {
     spotify: 'Spotify Premium', jumpjump: 'Jump Jump VPN', expressvpn: 'Express VPN'
   };
 
-  // ==========================================
-  // ✨ CELESTIAL DREAMS LOGIN SCREEN ✨
-  // ==========================================
   if (!isLoggedIn) {
     return (
       <main className="min-h-screen flex items-center justify-center p-4 bg-[#191252] font-sans relative overflow-hidden text-white">
@@ -854,16 +944,10 @@ export default function AdminPanel() {
     );
   }
 
-  // ==========================================
-  // ✨ CELESTIAL DREAMS MAIN ADMIN PANEL ✨
-  // ==========================================
   return (
     <main className="min-h-screen bg-[#191252] text-white font-sans flex flex-col lg:flex-row h-screen overflow-hidden relative selection:bg-[#C3A9E0]/40">
-      
-      {/* 🌟 Animated Shooting Stars, Twinkling Sky & Crescent Moon 🌟 */}
       <CelestialSkyOverlay />
 
-      {/* DESKTOP CELESTIAL 3D GLASS SIDEBAR */}
       <div className={`hidden lg:flex w-68 flex-col m-4 shrink-0 z-20 relative overflow-hidden ${glassCard}`}>
         <div className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-gradient-to-br from-[#C3A9E0]/30 to-[#4C9AB2]/25 blur-2xl" />
 
@@ -896,22 +980,18 @@ export default function AdminPanel() {
               activeTab === 'dashboard' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
             Dashboard
           </button>
-          
+
           <button
             onClick={() => { setActiveTab('orders'); setOrderPage(1); }}
             className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
               activeTab === 'orders' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <div className="flex items-center gap-3">
-              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-              Orders
-            </div>
+            <span>Orders</span>
             {stats.pendingOrders > 0 && (
-              <span className="bg-[#C3A9E0] text-[#191252] font-black text-[10px] px-2 py-0.5 rounded-full shadow-[0_0_12px_rgba(195,169,224,0.7)]">
+              <span className="bg-[#C3A9E0] text-[#191252] font-black text-[10px] px-2 py-0.5 rounded-full">
                 {stats.pendingOrders}
               </span>
             )}
@@ -923,7 +1003,6 @@ export default function AdminPanel() {
               activeTab === 'wallet' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
             Wallet Topups
           </button>
 
@@ -933,10 +1012,7 @@ export default function AdminPanel() {
               activeTab === 'users' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <div className="flex items-center gap-3">
-              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-              Users
-            </div>
+            <span>Users</span>
             <span className="bg-[#281E76]/70 border border-[#C3A9E0]/30 text-[#C3A9E0] text-[10px] px-2 py-0.5 rounded-full">
               {usersList.length}
             </span>
@@ -948,7 +1024,6 @@ export default function AdminPanel() {
               activeTab === 'mapping' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
             Edit Prices &amp; Bulk
           </button>
 
@@ -958,7 +1033,6 @@ export default function AdminPanel() {
               activeTab === 'calculator' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
             Profit Calculator
           </button>
 
@@ -968,8 +1042,19 @@ export default function AdminPanel() {
               activeTab === 'announcements' ? activeNavTab : inactiveNavTab
             }`}
           >
-            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
             Broadcast
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('jcplay'); fetchJcplayData(); }}
+            className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'jcplay' ? activeNavTab : inactiveNavTab
+            }`}
+          >
+            <span>🎟️ JCPlay Auto</span>
+            <span className="bg-[#4C9AB2]/30 border border-[#4C9AB2]/50 text-[#8ee3fc] text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+              LIVE
+            </span>
           </button>
         </div>
 
@@ -978,34 +1063,29 @@ export default function AdminPanel() {
             onClick={() => setIsLoggedIn(false)}
             className="w-full flex items-center justify-center gap-2.5 px-5 py-3 bg-[#281E76]/60 hover:bg-rose-500/30 border border-[#C3A9E0]/25 hover:border-rose-400/40 rounded-2xl text-sm font-bold text-[#C3A9E0] hover:text-white transition-all"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
             Logout
           </button>
         </div>
       </div>
 
-      {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
-        
-        {/* TOP HEADER */}
         <div className="h-20 flex items-center justify-between px-5 lg:px-8 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="lg:hidden w-10 h-10 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/40 flex items-center justify-center overflow-hidden">
-              <img src="/painggyi-logo.jpg" alt="Logo" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.innerHTML = '<span>🌙</span>'; }} />
-            </div>
-            <div>
-              <h2 className="text-xl lg:text-2xl font-black capitalize tracking-tight bg-gradient-to-r from-[#F5F0DC] via-white to-[#C3A9E0] bg-clip-text text-transparent">
-                {activeTab === 'mapping' ? 'Edit Game Prices & Bulk' : activeTab === 'announcements' ? 'Broadcast Message' : activeTab === 'calculator' ? 'Profit Calculator' : activeTab}
-              </h2>
-            </div>
+            <h2 className="text-xl lg:text-2xl font-black capitalize tracking-tight bg-gradient-to-r from-[#F5F0DC] via-white to-[#C3A9E0] bg-clip-text text-transparent">
+              {activeTab === 'mapping'
+                ? 'Edit Game Prices & Bulk'
+                : activeTab === 'announcements'
+                ? 'Broadcast Message'
+                : activeTab === 'calculator'
+                ? 'Profit Calculator'
+                : activeTab === 'jcplay'
+                ? 'JCPlay Auto Control'
+                : activeTab}
+            </h2>
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="w-10 h-10 bg-[#413C8F]/50 backdrop-blur-xl border border-[#C3A9E0]/30 rounded-full flex items-center justify-center text-[#C3A9E0] hover:text-white hover:border-[#C3A9E0]/60 transition-all relative">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-              {stats.pendingOrders > 0 && <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#4C9AB2] shadow-[0_0_8px_#4C9AB2]" />}
-            </button>
-            <div className="h-10 w-10 bg-gradient-to-br from-[#4C9AB2]/60 to-[#C3A9E0]/60 backdrop-blur-xl rounded-full flex items-center justify-center border border-[#C3A9E0]/50 shadow-[0_4px_15px_rgba(76,154,178,0.35)]">
+            <div className="h-10 w-10 bg-gradient-to-br from-[#4C9AB2]/60 to-[#C3A9E0]/60 backdrop-blur-xl rounded-full flex items-center justify-center border border-[#C3A9E0]/50">
               <span className="text-white font-black text-xs">AD</span>
             </div>
             <button onClick={() => setIsLoggedIn(false)} className="lg:hidden px-3 py-2 rounded-xl bg-[#413C8F]/60 border border-[#C3A9E0]/30 text-xs font-bold text-[#C3A9E0]">
@@ -1014,7 +1094,6 @@ export default function AdminPanel() {
           </div>
         </div>
 
-        {/* MOBILE GLASS NAVIGATION BAR */}
         <div className="lg:hidden px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar shrink-0">
           {[
             { id: 'dashboard', label: 'Dashboard' },
@@ -1023,11 +1102,15 @@ export default function AdminPanel() {
             { id: 'users', label: `Users (${usersList.length})` },
             { id: 'mapping', label: 'Prices & Bulk' },
             { id: 'calculator', label: 'Calculator' },
-            { id: 'announcements', label: 'Broadcast' }
+            { id: 'announcements', label: 'Broadcast' },
+            { id: 'jcplay', label: 'JCPlay Auto' }
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => {
+                setActiveTab(tab.id as any);
+                if (tab.id === 'jcplay') fetchJcplayData();
+              }}
               className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === tab.id
                   ? activeNavTab
@@ -1040,20 +1123,10 @@ export default function AdminPanel() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 lg:px-8 pb-8">
-          
-          {/* ================= TAB 1: DASHBOARD ================= */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className={`p-6 relative overflow-hidden ${glassIridescentCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#281E76]/60 border border-[#C3A9E0]/45 flex items-center justify-center text-lg text-[#F5F0DC]">
-                      ✦
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black tracking-widest uppercase bg-[#4C9AB2]/35 border border-[#4C9AB2]/60 text-white">
-                      LIVE
-                    </span>
-                  </div>
                   <h3 className="text-[#C3A9E0] text-xs font-bold uppercase tracking-wider mb-1">Today&apos;s Sales</h3>
                   <p className="text-3xl font-black text-white tracking-tight">
                     {stats.todaySales.toLocaleString()} <span className="text-sm font-semibold text-[#C3A9E0]">Ks</span>
@@ -1061,11 +1134,6 @@ export default function AdminPanel() {
                 </div>
 
                 <div className={`p-6 relative overflow-hidden ${glassCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#281E76]/65 border border-[#C3A9E0]/25 flex items-center justify-center text-[#C3A9E0] text-lg">
-                      📅
-                    </div>
-                  </div>
                   <h3 className="text-[#C3A9E0]/75 text-xs font-bold uppercase tracking-wider mb-1">This Month</h3>
                   <p className="text-3xl font-black text-white">
                     {stats.monthSales.toLocaleString()} <span className="text-sm text-[#C3A9E0]/70 font-medium">Ks</span>
@@ -1073,23 +1141,13 @@ export default function AdminPanel() {
                 </div>
 
                 <div className={`p-6 relative overflow-hidden ${glassCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-300/35 flex items-center justify-center text-amber-300 text-lg">
-                      ⏳
-                    </div>
-                  </div>
                   <h3 className="text-[#C3A9E0]/75 text-xs font-bold uppercase tracking-wider mb-1">Pending Orders</h3>
-                  <p className="text-3xl font-black text-amber-300 drop-shadow-[0_0_15px_rgba(251,191,36,0.4)]">
+                  <p className="text-3xl font-black text-amber-300">
                     {stats.pendingOrders}
                   </p>
                 </div>
 
                 <div className={`p-6 relative overflow-hidden ${glassCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#4C9AB2]/25 border border-[#4C9AB2]/45 flex items-center justify-center text-[#8ee3fc] text-lg">
-                      💳
-                    </div>
-                  </div>
                   <h3 className="text-[#C3A9E0]/75 text-xs font-bold uppercase tracking-wider mb-1">Wallet Topups</h3>
                   <p className="text-3xl font-black text-white">
                     {stats.totalWalletAmount.toLocaleString()} <span className="text-sm text-[#C3A9E0]/70 font-medium">Ks</span>
@@ -1097,60 +1155,38 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* Business Analytics Panel */}
               <div className={`p-6 lg:p-8 mt-6 ${glassCard}`}>
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="font-black text-white tracking-wide flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#4C9AB2] shadow-[0_0_10px_#4C9AB2]" />
-                    Business Analytics
-                  </h3>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#C3A9E0]/60">Real-time Metrics</span>
-                </div>
-
+                <h3 className="font-black text-white tracking-wide mb-6">Business Analytics</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
-                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase tracking-wider">Completion Rate</h4>
-                    <p className="text-4xl font-black bg-gradient-to-r from-[#C3A9E0] to-[#4C9AB2] bg-clip-text text-transparent">
-                      {stats.completionRate}%
-                    </p>
-                    <p className="text-xs text-[#C3A9E0]/60 mt-3 font-medium">
-                      Done: {stats.doneOrdersCount} / Total: {stats.totalOrdersCount}
-                    </p>
+                  <div className={`p-6 ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase">Completion Rate</h4>
+                    <p className="text-4xl font-black text-[#8ee3fc]">{stats.completionRate}%</p>
+                    <p className="text-xs text-[#C3A9E0]/60 mt-3">Done: {stats.doneOrdersCount} / Total: {stats.totalOrdersCount}</p>
                   </div>
-
-                  <div className={`p-6 flex flex-col justify-center items-center text-center ${glassSubCard}`}>
-                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase tracking-wider">Top Selling Game</h4>
+                  <div className={`p-6 ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase">Top Selling Game</h4>
                     <p className="text-2xl font-black text-[#F5F0DC] capitalize">{stats.topGame}</p>
                   </div>
-
-                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
-                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase tracking-wider">All-Time Revenue</h4>
-                    <p className="text-3xl font-black text-[#4C9AB2] drop-shadow-[0_0_15px_rgba(76,154,178,0.4)] mb-1">
-                      {stats.totalSales.toLocaleString()} <span className="text-sm font-medium text-[#C3A9E0]">Ks</span>
-                    </p>
+                  <div className={`p-6 ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase">All-Time Revenue</h4>
+                    <p className="text-3xl font-black text-[#4C9AB2]">{stats.totalSales.toLocaleString()} <span className="text-sm text-[#C3A9E0]">Ks</span></p>
                   </div>
-
-                  <div className={`p-6 flex flex-col justify-center ${glassSubCard}`}>
-                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Registered Users</h4>
-                    <p className="text-4xl font-black text-[#C3A9E0] mb-1">{usersList.length}</p>
+                  <div className={`p-6 ${glassSubCard}`}>
+                    <h4 className="text-xs font-bold text-[#C3A9E0]/75 mb-2 uppercase">Registered Users</h4>
+                    <p className="text-4xl font-black text-[#C3A9E0]">{usersList.length}</p>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* ================= TAB 2: ORDERS ================= */}
           {activeTab === 'orders' && (
             <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col xl:flex-row gap-4 mb-6 items-center justify-between">
                 <div className="flex items-center gap-3 w-full xl:w-auto flex-wrap">
                   <h3 className="font-black text-white shrink-0">Recent Transactions</h3>
-                  <button onClick={fetchOrders} className="text-xs bg-[#281E76]/70 hover:bg-[#413C8F] border border-[#C3A9E0]/30 text-white px-4 py-2 rounded-xl font-bold transition-all">
-                    🔄 Refresh
-                  </button>
-                  <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className="text-xs bg-[#4C9AB2]/25 hover:bg-[#4C9AB2]/40 border border-[#4C9AB2]/50 text-[#9ce8ff] px-4 py-2 rounded-xl font-bold flex items-center gap-1 transition-all">
-                    Export CSV
-                  </button>
+                  <button onClick={fetchOrders} className="text-xs bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white px-4 py-2 rounded-xl font-bold">🔄 Refresh</button>
+                  <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className="text-xs bg-[#4C9AB2]/25 border border-[#4C9AB2]/50 text-[#9ce8ff] px-4 py-2 rounded-xl font-bold">Export CSV</button>
                 </div>
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
                   <input
@@ -1165,191 +1201,108 @@ export default function AdminPanel() {
                     onChange={(e) => { setOrderStatusFilter(e.target.value); setOrderPage(1); }}
                     className={`px-4 py-2.5 text-sm w-full sm:w-auto ${glassInput}`}
                   >
-                    <option value="all" className="bg-[#191252] text-white">All Status</option>
-                    <option value="pending" className="bg-[#191252] text-white">Pending</option>
-                    <option value="approved" className="bg-[#191252] text-white">Approved (Bot)</option>
-                    <option value="done" className="bg-[#191252] text-white">Done</option>
-                    <option value="success" className="bg-[#191252] text-white">Success (Bot)</option>
-                    <option value="refunded" className="bg-[#191252] text-white">Refunded</option>
+                    <option value="all" className="bg-[#191252]">All Status</option>
+                    <option value="pending" className="bg-[#191252]">Pending</option>
+                    <option value="approved" className="bg-[#191252]">Approved (Bot)</option>
+                    <option value="done" className="bg-[#191252]">Done</option>
+                    <option value="success" className="bg-[#191252]">Success (Bot)</option>
+                    <option value="refunded" className="bg-[#191252]">Refunded</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-4 flex-1">
                 {paginatedOrders.map((order) => (
-                  <div key={order.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 hover:border-[#C3A9E0]/45 hover:bg-[#413C8F]/50 transition-all ${glassSubCard}`}>
+                  <div key={order.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 ${glassSubCard}`}>
                     <div className="flex items-center gap-4 mb-4 md:mb-0">
-                      <div className="w-12 h-12 rounded-2xl bg-[#191252]/70 border border-[#C3A9E0]/30 flex items-center justify-center overflow-hidden shrink-0">
-                        <img
-                          src={getGameLogo(order.game_name)}
-                          alt={order.game_name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            e.currentTarget.parentElement!.innerHTML = `<span class="text-[#C3A9E0] font-black text-xs uppercase">${(order.game_name || 'UNK').substring(0, 3)}</span>`;
-                          }}
-                        />
-                      </div>
-                      <div className="truncate pr-4">
-                        <h4 className="font-bold text-white text-sm truncate">{order.item_name}</h4>
-                        <p className="text-xs text-[#C3A9E0]/80 mt-1 font-medium truncate">
+                      <img src={getGameLogo(order.game_name)} alt={order.game_name} className="w-12 h-12 rounded-2xl object-cover shrink-0" />
+                      <div>
+                        <h4 className="font-bold text-white text-sm">{order.item_name}</h4>
+                        <p className="text-xs text-[#C3A9E0]/80 mt-1">
                           <span className="text-[#8ee3fc] font-bold">{order.user_email || 'Guest User'}</span> &bull; ID: {order.player_id} {order.zone_id ? `| Zone: ${order.zone_id}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-col md:items-end gap-1 mb-4 md:mb-0 shrink-0">
-                      <span className={`font-black ${order.status === 'refunded' ? 'text-white/40 line-through' : 'text-[#F5F0DC]'}`}>
-                        {order.price.toLocaleString()} Ks
-                      </span>
-                      <span className="text-[10px] font-bold text-[#C3A9E0]/65 uppercase tracking-wider">{order.payment_method}</span>
+                    <div className="flex flex-col md:items-end gap-1 mb-4 md:mb-0">
+                      <span className="font-black text-[#F5F0DC]">{order.price.toLocaleString()} Ks</span>
+                      <span className="text-[10px] font-bold text-[#C3A9E0]/65 uppercase">{order.payment_method}</span>
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-                      {order.status === 'pending' && (
-                        <span className="px-3 py-1 bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold rounded-lg uppercase">
-                          Pending
-                        </span>
-                      )}
-                      {order.status === 'approved' && (
-                        <span className="px-3 py-1 bg-[#4C9AB2]/25 border border-[#4C9AB2]/50 text-[#9ce8ff] text-xs font-bold rounded-lg uppercase">
-                          Approved (Bot)
-                        </span>
-                      )}
-                      {(order.status === 'done' || order.status === 'success') && (
-                        <span className="px-3 py-1 bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 text-xs font-bold rounded-lg uppercase">
-                          Success
-                        </span>
-                      )}
-                      {order.status === 'refunded' && (
-                        <span className="px-3 py-1 bg-white/10 border border-white/20 text-white/60 text-xs font-bold rounded-lg uppercase">
-                          Refunded
-                        </span>
-                      )}
-
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="px-3 py-1 bg-[#281E76] border border-[#C3A9E0]/30 text-xs font-bold rounded-lg uppercase">{order.status}</span>
                       {order.slip_url && (
-                        <a href={order.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white rounded-xl hover:bg-[#413C8F] transition-all" title="View Screenshot">
-                          🖼️
-                        </a>
+                        <a href={order.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-[#281E76]/70 border border-[#C3A9E0]/30 rounded-xl">🖼️</a>
                       )}
-
                       {order.status === 'pending' && (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => approveOrderForBot(order)}
-                            className="px-3 py-2 bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] hover:opacity-95 border border-white/40 text-[#191252] rounded-xl shadow-[0_6px_20px_rgba(76,154,178,0.4)] text-xs font-black transition-all"
-                            title="Approve for Bot Auto Topup"
-                          >
-                            🤖 Auto Fill
-                          </button>
-                          <button
-                            onClick={() => markAsDone(order.id)}
-                            className="p-2 bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-200 rounded-xl transition-all"
-                            title="Mark as Done (Manual)"
-                          >
-                            ✔️
-                          </button>
-                        </div>
+                        <>
+                          <button onClick={() => approveOrderForBot(order)} className="px-3 py-2 bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] rounded-xl text-xs font-black">🤖 Auto Fill</button>
+                          <button onClick={() => markAsDone(order.id)} className="p-2 bg-emerald-500/25 border border-emerald-400/40 rounded-xl">✔️</button>
+                        </>
                       )}
-
                       {order.status !== 'refunded' && (
-                        <button onClick={() => refundOrder(order)} className="p-2 bg-amber-400/15 hover:bg-amber-400/30 border border-amber-300/35 text-amber-200 rounded-xl transition-all" title="Refund to Wallet">
-                          🔙
-                        </button>
+                        <button onClick={() => refundOrder(order)} className="p-2 bg-amber-400/15 border border-amber-300/35 rounded-xl">🔙</button>
                       )}
-                      <button onClick={() => deleteOrder(order.id)} className="p-2 bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-rose-200 rounded-xl transition-all" title="Delete">
-                        🗑️
-                      </button>
+                      <button onClick={() => deleteOrder(order.id)} className="p-2 bg-rose-500/20 border border-rose-400/35 rounded-xl">🗑️</button>
                     </div>
                   </div>
                 ))}
-                {paginatedOrders.length === 0 && <div className="text-center text-[#C3A9E0]/55 font-bold py-10">No orders found</div>}
               </div>
 
               {totalOrderPages > 1 && (
                 <div className="mt-6 flex items-center justify-center gap-3">
-                  <button onClick={() => setOrderPage((p) => Math.max(1, p - 1))} disabled={orderPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Prev
-                  </button>
+                  <button onClick={() => setOrderPage((p) => Math.max(1, p - 1))} disabled={orderPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Prev</button>
                   <span className="text-sm font-bold text-[#C3A9E0]">Page {orderPage} of {totalOrderPages}</span>
-                  <button onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Next
-                  </button>
+                  <button onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Next</button>
                 </div>
               )}
             </div>
           )}
 
-          {/* ================= TAB 3: WALLET TOPUPS ================= */}
           {activeTab === 'wallet' && (
             <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col md:flex-row gap-4 mb-6 items-center justify-between">
-                <div className="flex items-center gap-3 w-full md:w-auto flex-wrap">
-                  <h3 className="font-black text-white shrink-0">Wallet Top-up Requests</h3>
-                  <button onClick={fetchWalletTopups} className="text-xs bg-[#281E76]/70 hover:bg-[#413C8F] border border-[#C3A9E0]/30 text-white px-4 py-2 rounded-xl font-bold shrink-0">
-                    🔄 Refresh
-                  </button>
-                  <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className="text-xs bg-[#4C9AB2]/25 hover:bg-[#4C9AB2]/40 border border-[#4C9AB2]/50 text-[#9ce8ff] px-4 py-2 rounded-xl font-bold shrink-0">
-                    Export CSV
-                  </button>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h3 className="font-black text-white">Wallet Top-up Requests</h3>
+                  <button onClick={fetchWalletTopups} className="text-xs bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white px-4 py-2 rounded-xl font-bold">🔄 Refresh</button>
+                  <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className="text-xs bg-[#4C9AB2]/25 border border-[#4C9AB2]/50 text-[#9ce8ff] px-4 py-2 rounded-xl font-bold">Export CSV</button>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-3">
                   <input
                     type="text"
                     placeholder="Search Email..."
                     value={walletSearch}
                     onChange={(e) => { setWalletSearch(e.target.value); setWalletPage(1); }}
-                    className={`px-4 py-2.5 text-sm w-full sm:w-64 ${glassInput}`}
+                    className={`px-4 py-2.5 text-sm ${glassInput}`}
                   />
                   <select
                     value={walletStatusFilter}
                     onChange={(e) => { setWalletStatusFilter(e.target.value); setWalletPage(1); }}
-                    className={`px-4 py-2.5 text-sm w-full sm:w-auto ${glassInput}`}
+                    className={`px-4 py-2.5 text-sm ${glassInput}`}
                   >
-                    <option value="all" className="bg-[#191252] text-white">All Status</option>
-                    <option value="pending" className="bg-[#191252] text-white">Pending</option>
-                    <option value="done" className="bg-[#191252] text-white">Approved</option>
+                    <option value="all" className="bg-[#191252]">All Status</option>
+                    <option value="pending" className="bg-[#191252]">Pending</option>
+                    <option value="done" className="bg-[#191252]">Approved</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-4 flex-1">
                 {paginatedWallet.map((topup) => (
-                  <div key={topup.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 hover:border-[#C3A9E0]/45 transition-all ${glassSubCard}`}>
-                    <div className="flex items-center gap-4 mb-4 md:mb-0">
-                      <div className="w-12 h-12 rounded-2xl bg-[#4C9AB2]/25 border border-[#4C9AB2]/45 flex items-center justify-center text-[#9ce8ff]">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-white text-sm">{topup.email}</h4>
-                        <p className="text-xs text-[#C3A9E0]/65 mt-1 font-medium">{new Date(topup.created_at).toLocaleString()}</p>
-                      </div>
+                  <div key={topup.id} className={`flex flex-col md:flex-row md:items-center justify-between p-5 ${glassSubCard}`}>
+                    <div>
+                      <h4 className="font-bold text-white text-sm">{topup.email}</h4>
+                      <p className="text-xs text-[#C3A9E0]/65 mt-1">{new Date(topup.created_at).toLocaleString()}</p>
                     </div>
-
-                    <div className="flex flex-col md:items-end gap-1 mb-4 md:mb-0">
+                    <div className="flex items-center gap-4">
                       <span className="font-black text-[#F5F0DC]">{Number(topup.amount).toLocaleString()} Ks</span>
-                      <span className="text-[10px] font-bold text-[#C3A9E0]/65 uppercase tracking-wider">{topup.type || 'N/A'}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      {topup.status === 'pending' ? (
-                        <span className="px-3 py-1 bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold rounded-lg uppercase">Pending</span>
-                      ) : (
-                        <span className="px-3 py-1 bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 text-xs font-bold rounded-lg uppercase">Approved</span>
-                      )}
                       {topup.slip_url && (
-                        <a href={topup.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white rounded-xl hover:bg-[#413C8F]" title="View Screenshot">
-                          🖼️
-                        </a>
+                        <a href={topup.slip_url} target="_blank" rel="noopener noreferrer" className="p-2 bg-[#281E76]/70 border border-[#C3A9E0]/30 rounded-xl">🖼️</a>
                       )}
                       {topup.status === 'pending' && (
-                        <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className="p-2 bg-[#4C9AB2]/35 hover:bg-[#4C9AB2]/55 border border-[#4C9AB2]/55 text-white rounded-xl" title="Approve">
-                          ✔️
-                        </button>
+                        <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className="p-2 bg-[#4C9AB2]/35 border border-[#4C9AB2]/55 rounded-xl">✔️</button>
                       )}
-                      <button onClick={() => deleteWalletTopup(topup.id)} className="p-2 bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-rose-200 rounded-xl" title="Delete">
-                        🗑️
-                      </button>
+                      <button onClick={() => deleteWalletTopup(topup.id)} className="p-2 bg-rose-500/20 border border-rose-400/35 rounded-xl">🗑️</button>
                     </div>
                   </div>
                 ))}
@@ -1357,74 +1310,52 @@ export default function AdminPanel() {
 
               {totalWalletPages > 1 && (
                 <div className="mt-6 flex items-center justify-center gap-3">
-                  <button onClick={() => setWalletPage((p) => Math.max(1, p - 1))} disabled={walletPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Prev
-                  </button>
+                  <button onClick={() => setWalletPage((p) => Math.max(1, p - 1))} disabled={walletPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Prev</button>
                   <span className="text-sm font-bold text-[#C3A9E0]">Page {walletPage} of {totalWalletPages}</span>
-                  <button onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Next
-                  </button>
+                  <button onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Next</button>
                 </div>
               )}
             </div>
           )}
 
-          {/* ================= TAB 4: USERS LIST ================= */}
           {activeTab === 'users' && (
             <div className={`p-6 min-h-full flex flex-col ${glassCard}`}>
               <div className="flex flex-col md:flex-row gap-4 mb-6 items-center justify-between">
                 <div>
                   <h3 className="font-black text-white text-lg">Registered Users</h3>
-                  <p className="text-xs text-[#C3A9E0]/70 mt-1 font-medium">Total: {filteredUsers.length} Accounts</p>
+                  <p className="text-xs text-[#C3A9E0]/70 mt-1">Total: {filteredUsers.length} Accounts</p>
                 </div>
-                <div className="flex items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-3">
                   <input
                     type="text"
                     placeholder="Search User Email..."
                     value={userSearch}
                     onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
-                    className={`px-4 py-2.5 text-sm w-full md:w-64 ${glassInput}`}
+                    className={`px-4 py-2.5 text-sm ${glassInput}`}
                   />
-                  <button onClick={fetchUsers} className="text-xs bg-[#281E76]/70 hover:bg-[#413C8F] border border-[#C3A9E0]/30 text-white px-4 py-2.5 rounded-xl font-bold shrink-0">
-                    🔄 Refresh
-                  </button>
+                  <button onClick={fetchUsers} className="text-xs bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white px-4 py-2.5 rounded-xl font-bold">🔄 Refresh</button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 flex-1 content-start">
                 {paginatedUsers.map((user, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 hover:border-[#C3A9E0]/45 transition-all ${glassSubCard}`}>
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-10 h-10 rounded-xl bg-[#C3A9E0]/20 border border-[#C3A9E0]/35 flex items-center justify-center text-[#C3A9E0] shrink-0">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                      </div>
-                      <div className="truncate">
-                        <h4 className="font-bold text-white text-sm truncate">{user.email}</h4>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="block font-black text-[#8ee3fc]">{Number(user.balance).toLocaleString()} Ks</span>
-                      <span className="text-[9px] font-bold text-[#C3A9E0]/60 uppercase tracking-wider">Balance</span>
-                    </div>
+                  <div key={index} className={`flex items-center justify-between p-4 ${glassSubCard}`}>
+                    <span className="font-bold text-white text-sm truncate">{user.email}</span>
+                    <span className="font-black text-[#8ee3fc]">{Number(user.balance).toLocaleString()} Ks</span>
                   </div>
                 ))}
               </div>
 
               {totalUserPages > 1 && (
                 <div className="mt-6 flex items-center justify-center gap-3">
-                  <button onClick={() => setUserPage((p) => Math.max(1, p - 1))} disabled={userPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Prev
-                  </button>
+                  <button onClick={() => setUserPage((p) => Math.max(1, p - 1))} disabled={userPage === 1} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Prev</button>
                   <span className="text-sm font-bold text-[#C3A9E0]">Page {userPage} of {totalUserPages}</span>
-                  <button onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 border border-[#C3A9E0]/30 text-white font-bold text-sm disabled:opacity-35">
-                    Next
-                  </button>
+                  <button onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className="px-4 py-2 rounded-xl bg-[#281E76]/70 text-white font-bold text-sm disabled:opacity-35">Next</button>
                 </div>
               )}
             </div>
           )}
 
-          {/* ================= TAB 5: MAPPING (EDIT PRICES & BULK UPDATE) ================= */}
           {activeTab === 'mapping' && (
             <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -1432,45 +1363,40 @@ export default function AdminPanel() {
                 <button
                   onClick={handleSavePrices}
                   disabled={isSaving}
-                  className={`px-6 py-3 rounded-xl font-black text-sm transition-all ${
-                    isSaving
-                      ? 'bg-white/10 text-white/40 border border-white/15'
-                      : 'bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] hover:opacity-95 text-[#191252] border border-white/45 shadow-[0_10px_25px_rgba(76,154,178,0.4)]'
-                  }`}
+                  className="px-6 py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/45"
                 >
                   {isSaving ? 'Saving...' : 'Save All Changes'}
                 </button>
               </div>
 
               {saveSuccess && (
-                <div className="bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 p-4 rounded-2xl text-sm font-bold text-center mb-6 backdrop-blur-xl">
+                <div className="bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 p-4 rounded-2xl text-sm font-bold text-center mb-6">
                   ✅ Prices saved successfully!
                 </div>
               )}
 
-              {/* 🌟 Bulk Price Auto Updater Section 🌟 */}
               <div className={`p-6 mb-8 flex flex-col md:flex-row gap-6 items-end ${glassIridescentCard}`}>
                 <div className="flex-1 w-full">
-                  <label className="block text-xs font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Exchange Rate (USD to MMK)</label>
+                  <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Exchange Rate (USD to MMK)</label>
                   <input
                     type="number"
                     value={bulkRate}
                     onChange={(e) => setBulkRate(Number(e.target.value))}
-                    className={`w-full px-4 py-3 font-black text-white ${glassInput}`}
+                    className={`w-full px-4 py-3 font-black ${glassInput}`}
                   />
                 </div>
                 <div className="flex-1 w-full">
-                  <label className="block text-xs font-bold text-[#C3A9E0] uppercase tracking-wider mb-2">Profit Margin (%)</label>
+                  <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Profit Margin (%)</label>
                   <input
                     type="number"
                     value={bulkMargin}
                     onChange={(e) => setBulkMargin(Number(e.target.value))}
-                    className={`w-full px-4 py-3 font-black text-white ${glassInput}`}
+                    className={`w-full px-4 py-3 font-black ${glassInput}`}
                   />
                 </div>
                 <button
                   onClick={applyBulkPricing}
-                  className="bg-[#281E76]/80 hover:bg-[#413C8F] border border-[#C3A9E0]/45 text-white w-full md:w-auto px-8 py-3.5 rounded-xl font-black text-sm transition-all shadow-[0_10px_25px_rgba(14,10,48,0.45)] flex items-center justify-center gap-2"
+                  className="bg-[#281E76]/80 hover:bg-[#413C8F] border border-[#C3A9E0]/45 text-white px-8 py-3.5 rounded-xl font-black text-sm"
                 >
                   ✨ Auto Calculate All
                 </button>
@@ -1481,14 +1407,10 @@ export default function AdminPanel() {
                   <div key={categoryKey} className={`overflow-hidden ${glassSubCard}`}>
                     <button
                       onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
-                      className="w-full flex justify-between items-center p-5 bg-[#281E76]/35 hover:bg-[#413C8F]/50 transition-colors"
+                      className="w-full flex justify-between items-center p-5"
                     >
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-white font-bold text-sm uppercase tracking-wide">{categoryNames[categoryKey] || categoryKey}</h3>
-                      </div>
-                      <span className="text-xs font-bold text-[#C3A9E0] bg-[#191252]/70 px-3 py-1 rounded-full border border-[#C3A9E0]/30">
-                        {items.length} items
-                      </span>
+                      <h3 className="text-white font-bold text-sm uppercase">{categoryNames[categoryKey] || categoryKey}</h3>
+                      <span className="text-xs font-bold text-[#C3A9E0]">{items.length} items</span>
                     </button>
 
                     {expandedCategory === categoryKey && (
@@ -1496,28 +1418,21 @@ export default function AdminPanel() {
                         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
                           {(items as any[]).map((item) => (
                             <div key={item.id} className="p-4 rounded-2xl border border-[#C3A9E0]/20 bg-[#281E76]/55">
-                              <h3 className="text-white/95 font-bold text-xs mb-1 uppercase truncate" title={item.name}>{item.name}</h3>
-                              
-                              <div className="flex gap-3 mt-3">
-                                <div className="relative flex-1">
-                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#C3A9E0]/65 font-bold text-xs">$</span>
-                                  <input 
-                                    type="text" 
-                                    placeholder="Base USD"
-                                    value={item.base_usd || ''} 
-                                    onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'base_usd')} 
-                                    className={`w-full py-2 pl-7 pr-2 text-sm font-bold ${glassInput}`}
-                                  />
-                                </div>
-                                <div className="relative flex-1">
-                                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#C3A9E0]/65 font-bold text-xs">Ks</span>
-                                  <input 
-                                    type="text" 
-                                    value={item.price || ''} 
-                                    onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'price')} 
-                                    className={`w-full py-2 pl-3 pr-8 text-[#8ee3fc] text-sm font-black ${glassInput}`}
-                                  />
-                                </div>
+                              <h3 className="text-white/95 font-bold text-xs mb-3 uppercase truncate">{item.name}</h3>
+                              <div className="flex gap-3">
+                                <input
+                                  type="text"
+                                  placeholder="Base USD"
+                                  value={item.base_usd || ''}
+                                  onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'base_usd')}
+                                  className={`w-full py-2 px-3 text-sm font-bold ${glassInput}`}
+                                />
+                                <input
+                                  type="text"
+                                  value={item.price || ''}
+                                  onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'price')}
+                                  className={`w-full py-2 px-3 text-[#8ee3fc] text-sm font-black ${glassInput}`}
+                                />
                               </div>
                             </div>
                           ))}
@@ -1530,113 +1445,38 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ================= TAB 6: PROFIT CALCULATOR ================= */}
           {activeTab === 'calculator' && (
             <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
               <div className="max-w-3xl mx-auto mt-4">
-                <div className="text-center mb-10">
-                  <div className="w-16 h-16 bg-[#4C9AB2]/25 border border-[#4C9AB2]/45 text-[#9ce8ff] rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                  </div>
-                  <h3 className="text-2xl font-black text-white mb-2">Profit &amp; Pricing Calculator</h3>
-                  <p className="text-[#C3A9E0]/75 text-sm">ဈေးနှုန်းသတ်မှတ်ရန်အတွက် အရင်း၊ အမြတ်နှင့် အမြတ်ရာခိုင်နှုန်းကို ကြိုတင်တွက်ချက်ပါ။</p>
-                </div>
-
+                <h3 className="text-2xl font-black text-white text-center mb-8">Profit &amp; Pricing Calculator</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className={`space-y-5 p-6 md:p-8 ${glassSubCard}`}>
-                    <h4 className="font-bold text-white border-b border-[#C3A9E0]/20 pb-3">1. အချက်အလက်များ ထည့်ပါ</h4>
+                  <div className={`space-y-5 p-6 ${glassSubCard}`}>
                     <div>
-                      <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Exchange Rate (ငွေလဲနှုန်း)</label>
-                      <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C3A9E0]/65 font-bold text-sm">Ks</span>
-                        <input
-                          type="number"
-                          value={calcRate}
-                          onChange={(e) => setCalcRate(Number(e.target.value))}
-                          className={`w-full pl-12 pr-4 py-3 text-[#8ee3fc] text-lg font-black ${glassInput}`}
-                        />
-                      </div>
+                      <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Exchange Rate (Ks)</label>
+                      <input type="number" value={calcRate} onChange={(e) => setCalcRate(Number(e.target.value))} className={`w-full px-4 py-3 text-lg font-black ${glassInput}`} />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Base Cost in USD (FazerCards ဈေး)</label>
-                      <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C3A9E0]/65 font-bold text-sm">$</span>
-                        <input
-                          type="number"
-                          value={calcUsd}
-                          onChange={(e) => setCalcUsd(e.target.value)}
-                          placeholder="e.g., 0.74"
-                          className={`w-full pl-10 pr-4 py-3 text-white text-lg font-black ${glassInput}`}
-                        />
-                      </div>
+                      <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Base Cost in USD ($)</label>
+                      <input type="number" value={calcUsd} onChange={(e) => setCalcUsd(e.target.value)} className={`w-full px-4 py-3 text-lg font-black ${glassInput}`} />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Selling Price in MMK (ရောင်းမည့်ဈေး)</label>
-                      <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C3A9E0]/65 font-bold text-sm">Ks</span>
-                        <input
-                          type="number"
-                          value={calcSell}
-                          onChange={(e) => setCalcSell(e.target.value)}
-                          placeholder="e.g., 3500"
-                          className={`w-full pl-12 pr-4 py-3 text-white text-lg font-black ${glassInput}`}
-                        />
-                      </div>
+                      <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Selling Price in MMK (Ks)</label>
+                      <input type="number" value={calcSell} onChange={(e) => setCalcSell(e.target.value)} className={`w-full px-4 py-3 text-lg font-black ${glassInput}`} />
                     </div>
                   </div>
-
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-4 justify-center">
                     {(() => {
                       const costMmk = Number(calcUsd) * calcRate;
                       const profit = Number(calcSell) - costMmk;
-                      const margin = Number(calcSell) > 0 ? (profit / Number(calcSell)) * 100 : 0;
-                      
                       return (
                         <>
-                          <div className="bg-[#4C9AB2]/20 backdrop-blur-xl p-6 rounded-3xl border border-[#4C9AB2]/45 flex items-center justify-between">
-                            <div>
-                              <p className="text-xs font-bold text-[#9ce8ff] uppercase tracking-wider mb-1">Base Cost (အရင်း)</p>
-                              <p className="text-2xl font-black text-white">
-                                {costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} <span className="text-sm text-[#C3A9E0]">Ks</span>
-                              </p>
-                            </div>
-                            <div className="w-12 h-12 bg-[#4C9AB2]/25 border border-[#4C9AB2]/40 rounded-2xl flex items-center justify-center text-xl">📦</div>
+                          <div className={`p-6 ${glassSubCard}`}>
+                            <p className="text-xs font-bold text-[#9ce8ff] uppercase mb-1">Base Cost (အရင်း)</p>
+                            <p className="text-2xl font-black text-white">{costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
                           </div>
-
-                          <div
-                            className={`${
-                              profit > 0
-                                ? 'bg-emerald-500/20 border-emerald-400/40'
-                                : profit < 0
-                                ? 'bg-rose-500/20 border-rose-400/40'
-                                : 'bg-[#281E76]/45 border-[#C3A9E0]/25'
-                            } backdrop-blur-xl p-6 rounded-3xl border flex items-center justify-between flex-1`}
-                          >
-                            <div>
-                              <p className={`text-xs font-bold uppercase tracking-wider mb-1 ${profit > 0 ? 'text-emerald-300' : profit < 0 ? 'text-rose-300' : 'text-[#C3A9E0]/70'}`}>
-                                Net Profit (အမြတ်ငွေ)
-                              </p>
-                              <p className={`text-3xl font-black ${profit > 0 ? 'text-emerald-300' : profit < 0 ? 'text-rose-300' : 'text-white'}`}>
-                                {profit > 0 ? '+' : ''}
-                                {profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} <span className="text-sm">Ks</span>
-                              </p>
-                              {profit !== 0 && (
-                                <p className={`text-sm font-bold mt-2 ${profit > 0 ? 'text-emerald-200' : 'text-rose-200'}`}>
-                                  Margin: {margin.toFixed(1)}%
-                                </p>
-                              )}
-                            </div>
-                            <div
-                              className={`w-12 h-12 rounded-2xl border flex items-center justify-center text-xl ${
-                                profit > 0
-                                  ? 'bg-emerald-500/20 border-emerald-300/35'
-                                  : profit < 0
-                                  ? 'bg-rose-500/20 border-rose-300/35'
-                                  : 'bg-[#281E76]/60 border-[#C3A9E0]/30'
-                              }`}
-                            >
-                              {profit > 0 ? '📈' : profit < 0 ? '📉' : '➖'}
-                            </div>
+                          <div className={`p-6 ${glassSubCard}`}>
+                            <p className="text-xs font-bold text-emerald-300 uppercase mb-1">Net Profit (အမြတ်ငွေ)</p>
+                            <p className="text-3xl font-black text-emerald-300">{profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
                           </div>
                         </>
                       );
@@ -1647,84 +1487,241 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ================= TAB 7: BROADCAST / ANNOUNCEMENTS ================= */}
           {activeTab === 'announcements' && (
             <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
-              <div className="max-w-2xl mx-auto mt-4">
-                <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-[#C3A9E0]/20 border border-[#C3A9E0]/40 text-[#C3A9E0] rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
-                  </div>
-                  <h3 className="text-2xl font-black text-white mb-2">Send Broadcast Message</h3>
-                  <p className="text-[#C3A9E0]/75 text-sm">Send a notification directly to the inbox of all users.</p>
-                </div>
-
-                <form onSubmit={handleSendAnnouncement} className={`space-y-5 p-6 md:p-8 ${glassSubCard}`}>
-                  <div>
-                    <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Message Title</label>
-                    <input
-                      type="text"
-                      value={annTitle}
-                      onChange={(e) => setAnnTitle(e.target.value)}
-                      placeholder="E.g., Weekend Special Promo! 🔥"
-                      className={`w-full px-4 py-3 text-sm font-bold ${glassInput}`}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Message Type</label>
-                    <div className="flex gap-4">
-                      <label
-                        className={`flex-1 flex items-center justify-center gap-2 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                          annType === 'promo'
-                            ? 'border-amber-300/55 bg-amber-400/20 text-amber-200'
-                            : 'border-[#C3A9E0]/20 bg-[#191252]/50 text-[#C3A9E0]/70 hover:bg-[#413C8F]/40'
-                        }`}
-                      >
-                        <input type="radio" name="type" value="promo" checked={annType === 'promo'} onChange={() => setAnnType('promo')} className="hidden" />
-                        <span className="text-lg">🎁</span>
-                        <span className="font-bold text-sm">Promotion</span>
-                      </label>
-                      <label
-                        className={`flex-1 flex items-center justify-center gap-2 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                          annType === 'system'
-                            ? 'border-[#4C9AB2]/60 bg-[#4C9AB2]/25 text-[#9ce8ff]'
-                            : 'border-[#C3A9E0]/20 bg-[#191252]/50 text-[#C3A9E0]/70 hover:bg-[#413C8F]/40'
-                        }`}
-                      >
-                        <input type="radio" name="type" value="system" checked={annType === 'system'} onChange={() => setAnnType('system')} className="hidden" />
-                        <span className="text-lg">ℹ️</span>
-                        <span className="font-bold text-sm">System Update</span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#C3A9E0]/75 uppercase tracking-wider mb-2">Detailed Message</label>
-                    <textarea
-                      value={annMessage}
-                      onChange={(e) => setAnnMessage(e.target.value)}
-                      placeholder="Write the full details of your announcement here..."
-                      rows={5}
-                      className={`w-full px-4 py-3 text-sm resize-none ${glassInput}`}
-                      required
-                    ></textarea>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={isSendingAnn}
-                    className={`w-full py-4 rounded-xl font-black text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-2 ${
-                      isSendingAnn
-                        ? 'bg-white/10 text-white/40 border border-white/15 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] hover:opacity-95 text-white border border-[#C3A9E0]/50 shadow-[0_12px_30px_rgba(76,154,178,0.4)]'
-                    }`}
-                  >
-                    {isSendingAnn ? 'Sending...' : 'Send Broadcast Now'}
+              <form onSubmit={handleSendAnnouncement} className={`max-w-2xl mx-auto space-y-5 p-6 ${glassSubCard}`}>
+                <h3 className="text-xl font-black text-white">Send Broadcast Message</h3>
+                <input
+                  type="text"
+                  value={annTitle}
+                  onChange={(e) => setAnnTitle(e.target.value)}
+                  placeholder="Message Title"
+                  className={`w-full px-4 py-3 text-sm font-bold ${glassInput}`}
+                  required
+                />
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => setAnnType('promo')} className={`flex-1 py-3 rounded-xl border text-xs font-black ${annType === 'promo' ? 'bg-amber-400/20 border-amber-300 text-amber-200' : 'border-[#C3A9E0]/20 text-[#C3A9E0]'}`}>
+                    🎁 Promotion
                   </button>
-                </form>
-              </div>
+                  <button type="button" onClick={() => setAnnType('system')} className={`flex-1 py-3 rounded-xl border text-xs font-black ${annType === 'system' ? 'bg-[#4C9AB2]/25 border-[#4C9AB2] text-[#9ce8ff]' : 'border-[#C3A9E0]/20 text-[#C3A9E0]'}`}>
+                    ℹ️ System Update
+                  </button>
+                </div>
+                <textarea
+                  value={annMessage}
+                  onChange={(e) => setAnnMessage(e.target.value)}
+                  placeholder="Detailed Message..."
+                  rows={5}
+                  className={`w-full px-4 py-3 text-sm ${glassInput}`}
+                  required
+                />
+                <button type="submit" disabled={isSendingAnn} className="w-full py-4 rounded-xl font-black text-sm uppercase bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] text-white">
+                  {isSendingAnn ? 'Sending...' : 'Send Broadcast Now'}
+                </button>
+              </form>
             </div>
           )}
 
+          {activeTab === 'jcplay' && (
+            <div className={`p-6 md:p-8 min-h-full space-y-6 ${glassCard}`}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#C3A9E0]/20 pb-5">
+                <div>
+                  <h2 className="text-2xl font-black text-white">JCPlay Balance, Live Prices &amp; Code</h2>
+                  <p className="text-xs text-[#C3A9E0]/75 mt-1">
+                    JCPlay USD လက်ကျန်စစ်ခြင်း၊ Live ဈေးနှုန်းတွက်ခြင်းနှင့် Direct Code ထုတ်ယူခြင်း
+                  </p>
+                </div>
+                <button
+                  onClick={() => fetchJcplayData()}
+                  disabled={jcLoadingPrices}
+                  className="px-5 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/40 shadow-lg"
+                >
+                  {jcLoadingPrices ? 'Refreshing...' : '🔄 Refresh Balance & Prices'}
+                </button>
+              </div>
+
+              {jcStatusMsg && (
+                <div className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#4C9AB2]/45 text-xs font-bold text-[#8ee3fc]">
+                  {jcStatusMsg}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className={`p-5 ${glassIridescentCard}`}>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]">JCPlay Balance (USD)</p>
+                  <p className="text-3xl font-black text-white mt-1">
+                    {jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(3)}` : '---'}
+                  </p>
+                </div>
+                <div className={`p-5 ${glassSubCard}`}>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0] mb-1.5">
+                    Rate (MMK / USD)
+                  </label>
+                  <input
+                    type="number"
+                    value={jcRateMmk}
+                    onChange={(e) => setJcRateMmk(Number(e.target.value) || 4500)}
+                    className={`w-full px-3.5 py-2 text-sm font-black ${glassInput}`}
+                  />
+                </div>
+                <div className={`p-5 ${glassSubCard}`}>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0] mb-1.5">
+                    Profit Margin (%)
+                  </label>
+                  <input
+                    type="number"
+                    value={jcProfitPct}
+                    onChange={(e) => setJcProfitPct(Number(e.target.value) || 0)}
+                    className={`w-full px-3.5 py-2 text-sm font-black ${glassInput}`}
+                  />
+                </div>
+              </div>
+
+              <div className={`p-5 space-y-4 ${glassSubCard}`}>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0] mb-1.5">
+                    JCPlay Product Code
+                  </label>
+                  <select
+                    value={jcSelectedProduct}
+                    onChange={(e) => {
+                      setJcSelectedProduct(e.target.value);
+                      fetchJcplayData(e.target.value);
+                    }}
+                    className={`w-full px-4 py-2.5 text-xs font-bold ${glassInput}`}
+                  >
+                    <option value="smileonecode" className="bg-[#191252]">smileonecode (Smile One Code)</option>
+                    <option value="smilecoinbr" className="bg-[#191252]">smilecoinbr (Smile Coin BR)</option>
+                    <option value="smilecoinph" className="bg-[#191252]">smilecoinph (Smile Coin PH)</option>
+                    <option value="smilecoinru" className="bg-[#191252]">smilecoinru (Smile Coin RU)</option>
+                    <option value="hokbr" className="bg-[#191252]">hokbr (Honor of Kings BR)</option>
+                    <option value="pubgmobileph" className="bg-[#191252]">pubgmobileph (PUBG Mobile PH)</option>
+                  </select>
+                </div>
+
+                {jcLoadingPrices ? (
+                  <div className="text-center py-8 text-xs font-bold text-[#8ee3fc]">Loading live JCPlay items...</div>
+                ) : jcProducts.length === 0 ? (
+                  <div className="text-center py-8 text-xs text-[#C3A9E0]/65">
+                    Item မတွေ့ပါ — Refresh နှိပ်၍ စစ်ဆေးပါ။
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {jcProducts.map((p: any) => {
+                      const costUsd = Number(p.price || 0);
+                      const costMmk = Math.ceil(costUsd * jcRateMmk);
+                      const sellMmk = Math.ceil((costUsd * jcRateMmk * (1 + jcProfitPct / 100)) / 100) * 100;
+                      const profitMmk = sellMmk - costMmk;
+                      const isPicked = String(p.id) === String(jcSelectedPkgId);
+
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => setJcSelectedPkgId(String(p.id))}
+                          className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                            isPicked
+                              ? 'bg-[#4C9AB2]/30 border-[#8ee3fc]'
+                              : 'bg-[#191252]/65 border-[#C3A9E0]/20 hover:border-[#C3A9E0]/50'
+                          }`}
+                        >
+                          <div className="flex justify-between items-start gap-2">
+                            <span className="text-xs font-black text-white">{p.spu}</span>
+                            <span className="text-[10px] font-bold text-[#8ee3fc]">${costUsd.toFixed(3)}</span>
+                          </div>
+                          <div className="mt-2 pt-2 border-t border-[#C3A9E0]/15 flex justify-between text-[11px]">
+                            <span className="text-[#C3A9E0]/75">Sell: <strong className="text-[#F5F0DC]">{sellMmk.toLocaleString()} Ks</strong></span>
+                            <span className="text-emerald-300 font-bold">+{profitMmk.toLocaleString()} Ks</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form onSubmit={handleJcplayDirectOrder} className={`p-5 space-y-4 ${glassSubCard}`}>
+                  <h3 className="text-sm font-black text-white">🎟️ Direct Code ထုတ်ယူရန်</h3>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">Package</label>
+                    <select
+                      value={jcSelectedPkgId}
+                      onChange={(e) => setJcSelectedPkgId(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                    >
+                      {jcProducts.map((p: any) => (
+                        <option key={p.id} value={String(p.id)} className="bg-[#191252]">
+                          {p.spu} (${Number(p.price || 0).toFixed(3)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">Note / Account Info</label>
+                    <input
+                      type="text"
+                      value={jcAccountInfo}
+                      onChange={(e) => setJcAccountInfo(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={jcOrdering || !jcSelectedPkgId}
+                    className="w-full py-3 rounded-xl font-black text-xs uppercase bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] text-white border border-white/40"
+                  >
+                    {jcOrdering ? 'Buying & Generating Code...' : 'Buy Now & Get Code'}
+                  </button>
+
+                  {jcIssuedCodes.length > 0 && (
+                    <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 space-y-2">
+                      <p className="text-[10px] font-black uppercase text-emerald-200">Issued Voucher Code:</p>
+                      {jcIssuedCodes.map((code, i) => (
+                        <div key={i} className="p-2.5 rounded-xl bg-[#191252]/80 font-mono text-xs font-black text-[#F5F0DC] select-all break-all">
+                          {code}
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard.writeText(jcIssuedCodes.join('\n'))}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-500/30 text-emerald-100 text-[11px] font-black"
+                      >
+                        Copy Code
+                      </button>
+                      {jcLastOrderId && (
+                        <p className="text-[10px] text-[#C3A9E0]">JCPlay Order ID: {jcLastOrderId}</p>
+                      )}
+                    </div>
+                  )}
+                </form>
+
+                <div className={`p-5 space-y-4 ${glassSubCard}`}>
+                  <h3 className="text-sm font-black text-white">🔍 JCPlay Order Status စစ်ရန်</h3>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="JCPlay Order ID ထည့်ပါ"
+                      value={jcQueryOrderId}
+                      onChange={(e) => setJcQueryOrderId(e.target.value)}
+                      className={`flex-1 px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleJcplayQueryOrder}
+                      className="px-4 py-2.5 rounded-xl bg-[#4C9AB2]/35 border border-[#4C9AB2]/60 text-white text-xs font-black"
+                    >
+                      Query
+                    </button>
+                  </div>
+                  {jcQueryResult && (
+                    <pre className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#C3A9E0]/20 text-[10px] text-[#8ee3fc] overflow-x-auto max-h-60">
+                      {JSON.stringify(jcQueryResult, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </main>
