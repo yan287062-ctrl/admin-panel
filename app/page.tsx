@@ -895,10 +895,10 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards: USD Balance Fetch ⚡
+  // ⚡ FazerCards: USD Balance Fetch (/api?action=balance) ⚡
   const fetchFzrBalance = async () => {
     try {
-      const res = await fetch('https://painggyishop.cyou/api/fzr/topup?action=balance');
+      const res = await fetch('/api?action=balance');
       const data = await res.json();
       if (res.ok && data?.ok !== false) {
         const rawBal =
@@ -917,7 +917,7 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards (Admin Panel): Categories & Offers Fetch ⚡
+  // ⚡ FazerCards (Admin Panel): Offers Fetch (/api?action=offers) ⚡
   const fetchFzrOffers = async (catId: string) => {
     if (!catId) {
       setFzrOffers([]);
@@ -927,8 +927,13 @@ export default function AdminPanel() {
     setFzrLoadingCatalog(true);
     setFzrStatusMsg('');
     try {
-      const res = await fetch(`https://painggyishop.cyou/api/fzr/topup?action=offers&category_id=${encodeURIComponent(catId)}`);
+      const res = await fetch(`/api?action=offers&category_id=${encodeURIComponent(catId)}`);
       const data = await res.json();
+      if (!res.ok || data?.ok === false) {
+        setFzrOffers([]);
+        setFzrOfferId('');
+        return;
+      }
       const list = Array.isArray(data) ? data : (data?.data || data?.offers || []);
       setFzrOffers(list);
       if (list.length > 0) {
@@ -936,20 +941,29 @@ export default function AdminPanel() {
       } else {
         setFzrOfferId('');
       }
-    } catch (err: any) {
-      setFzrStatusMsg('❌ Offers Fetch Error: ' + err.message);
+    } catch {
+      setFzrOffers([]);
+      setFzrOfferId('');
     } finally {
       setFzrLoadingCatalog(false);
     }
   };
 
+  // ⚡ FazerCards (Admin Panel): Balance + Categories Fetch (/api?action=categories) ⚡
   const fetchFzrCatalog = async () => {
     setFzrLoadingCatalog(true);
     setFzrStatusMsg('');
     await fetchFzrBalance();
     try {
-      const res = await fetch('https://painggyishop.cyou/api/fzr/topup?action=categories');
+      const res = await fetch('/api?action=categories');
       const data = await res.json();
+      if (!res.ok || data?.ok === false) {
+        setFzrCategories([]);
+        setFzrStatusMsg(
+          'ℹ️ Categories endpoint မရှိပါ — category_id နဲ့ offer_id ကို ကိုယ်တိုင်ရိုက်ထည့်ပြီး Order တင်နိုင်ပါတယ်။'
+        );
+        return;
+      }
       const cats = Array.isArray(data) ? data : (data?.data || data?.categories || []);
       setFzrCategories(cats);
       const firstCatId = fzrCategoryId || (cats[0]?.category_id || cats[0]?.id || '');
@@ -958,13 +972,13 @@ export default function AdminPanel() {
         await fetchFzrOffers(String(firstCatId));
       }
     } catch (err: any) {
-      setFzrStatusMsg('❌ Categories Fetch Error: ' + err.message);
+      setFzrStatusMsg('❌ Catalog Error: ' + err.message);
     } finally {
       setFzrLoadingCatalog(false);
     }
   };
 
-  // ⚡ FazerCards (Admin Panel): Auto Top-up Order (POST /api/v2/topups/order) ⚡
+  // ⚡ FazerCards (Admin Panel): Auto Top-up Order (POST /api) ⚡
   const handleFzrAutoOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fzrCategoryId.trim() || !fzrOfferId.trim()) {
@@ -985,10 +999,11 @@ export default function AdminPanel() {
         : `fzr_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
     try {
-      const res = await fetch('https://painggyishop.cyou/api/fzr/topup', {
+      const res = await fetch('/api', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          source: 'fzr_admin',
           action: 'order',
           idempotencyKey,
           category_id: fzrCategoryId.trim(),
@@ -1009,13 +1024,13 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards (Admin Panel): Order Status Query (GET /api/v2/orders/{orderId}) ⚡
+  // ⚡ FazerCards (Admin Panel): Order Status Query (GET /api?action=order) ⚡
   const handleFzrQueryOrder = async () => {
     if (!fzrQueryOrderId.trim()) return;
     setFzrStatusMsg('FazerCards Order စစ်ဆေးနေပါသည်...');
     try {
       const res = await fetch(
-        `https://painggyishop.cyou/api/fzr/topup?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`
+        `/api?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`
       );
       const data = await res.json();
       setFzrQueryResult(data);
@@ -1913,7 +1928,7 @@ export default function AdminPanel() {
                   <p className="text-[11px] text-[#C3A9E0]/80 mt-1">
                     {fzrBalanceUsd !== null
                       ? 'USD balance loaded from FazerCards API.'
-                      : 'Refresh နှိပ်ပါ — Balance endpoint မရှိပါက Offers/Order ကို ပုံမှန်သုံးနိုင်ပါသည်။'}
+                      : 'Refresh နှိပ်ပါ — Balance endpoint မရှိပါက category_id / offer_id ကို ကိုယ်တိုင်ရိုက်ထည့်ပြီး Order တင်နိုင်ပါသည်။'}
                   </p>
                 </div>
               </div>

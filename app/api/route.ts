@@ -47,6 +47,51 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    if (action === 'categories') {
+      const res = await fetch('https://reseller.fazercards.com/api/v1/categories', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${FAZER_API_KEY}`,
+        },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      return NextResponse.json(data, { status: res.status });
+    }
+
+    if (action === 'offers') {
+      const categoryId = searchParams.get('category_id') || '';
+      const url = `https://reseller.fazercards.com/api/v1/offers${categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : ''}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${FAZER_API_KEY}`,
+        },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      return NextResponse.json(data, { status: res.status });
+    }
+
+    if (action === 'order') {
+      const orderId = searchParams.get('orderId') || '';
+      if (!orderId) {
+        return NextResponse.json({ ok: false, error: 'orderId is required' }, { status: 400 });
+      }
+      const res = await fetch(`https://reseller.fazercards.com/api/v1/order/${encodeURIComponent(orderId)}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${FAZER_API_KEY}`,
+        },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      return NextResponse.json(data, { status: res.status });
+    }
+
     return NextResponse.json({ ok: false, error: 'Unsupported action' }, { status: 400 });
   } catch (error: any) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
@@ -56,6 +101,30 @@ export async function GET(req: NextRequest) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+
+    if (body?.source === 'fzr_admin') {
+      const { category_id, offer_id, fields = {}, idempotencyKey } = body;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${FAZER_API_KEY}`,
+      };
+      if (idempotencyKey) {
+        headers['Idempotency-Key'] = String(idempotencyKey);
+      }
+
+      const fzrRes = await fetch('https://reseller.fazercards.com/api/v1/order', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          category_id: String(category_id || ''),
+          offer_id: String(offer_id || ''),
+          fields,
+        }),
+      });
+      const fzrData = await fzrRes.json();
+      return NextResponse.json(fzrData, { status: fzrRes.status });
+    }
+
     const { order_id, player_id, zone_id, item_name, game_name, price } = body;
 
     const fazerResponse = await fetch('https://reseller.fazercards.com/api/v1/order', {
