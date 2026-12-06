@@ -480,7 +480,8 @@ export default function AdminPanel() {
   const [jcQueryResult, setJcQueryResult] = useState<any>(null);
   const [jcStatusMsg, setJcStatusMsg] = useState('');
 
-  // ⚡ FazerCards Auto Top-up States ⚡
+  // ⚡ FazerCards Auto Top-up States (Admin Panel Only) ⚡
+  const [fzrBalanceUsd, setFzrBalanceUsd] = useState<number | null>(null);
   const [fzrCategories, setFzrCategories] = useState<any[]>([]);
   const [fzrCategoryId, setFzrCategoryId] = useState('');
   const [fzrOffers, setFzrOffers] = useState<any[]>([]);
@@ -894,7 +895,29 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards: Categories & Offers Fetch ⚡
+  // ⚡ FazerCards: USD Balance Fetch ⚡
+  const fetchFzrBalance = async () => {
+    try {
+      const res = await fetch('https://painggyishop.cyou/api/fzr/topup?action=balance');
+      const data = await res.json();
+      if (res.ok && data?.ok !== false) {
+        const rawBal =
+          data?.data?.balance ??
+          data?.data?.usd_balance ??
+          data?.data?.usd ??
+          data?.balance ??
+          data?.usd ??
+          data?.credit;
+        if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
+          setFzrBalanceUsd(Number(rawBal));
+        }
+      }
+    } catch {
+      // Ignore if balance endpoint is unavailable on FZR API
+    }
+  };
+
+  // ⚡ FazerCards (Admin Panel): Categories & Offers Fetch ⚡
   const fetchFzrOffers = async (catId: string) => {
     if (!catId) {
       setFzrOffers([]);
@@ -923,6 +946,7 @@ export default function AdminPanel() {
   const fetchFzrCatalog = async () => {
     setFzrLoadingCatalog(true);
     setFzrStatusMsg('');
+    await fetchFzrBalance();
     try {
       const res = await fetch('https://painggyishop.cyou/api/fzr/topup?action=categories');
       const data = await res.json();
@@ -940,7 +964,7 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards: Auto Top-up Order (POST /api/v2/topups/order) ⚡
+  // ⚡ FazerCards (Admin Panel): Auto Top-up Order (POST /api/v2/topups/order) ⚡
   const handleFzrAutoOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fzrCategoryId.trim() || !fzrOfferId.trim()) {
@@ -977,6 +1001,7 @@ export default function AdminPanel() {
       const oid = String(data?.order?.id || data?.order_id || data?.id || data?.data?.id || '');
       if (oid) setFzrQueryOrderId(oid);
       setFzrStatusMsg(data?.ok !== false && res.ok ? '✅ FazerCards Order ပို့ပြီးပါပြီ!' : '❌ FazerCards Order Error');
+      fetchFzrBalance();
     } catch (err: any) {
       setFzrStatusMsg('❌ Error: ' + err.message);
     } finally {
@@ -984,7 +1009,7 @@ export default function AdminPanel() {
     }
   };
 
-  // ⚡ FazerCards: Order Status Query (GET /api/v2/orders/{orderId}) ⚡
+  // ⚡ FazerCards (Admin Panel): Order Status Query (GET /api/v2/orders/{orderId}) ⚡
   const handleFzrQueryOrder = async () => {
     if (!fzrQueryOrderId.trim()) return;
     setFzrStatusMsg('FazerCards Order စစ်ဆေးနေပါသည်...');
@@ -1184,7 +1209,7 @@ export default function AdminPanel() {
           >
             <span>⚡ FazerCards Auto</span>
             <span className="bg-[#4C9AB2]/30 border border-[#4C9AB2]/50 text-[#8ee3fc] text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-              API
+              ADMIN
             </span>
           </button>
         </div>
@@ -1212,7 +1237,7 @@ export default function AdminPanel() {
                 : activeTab === 'jcplay'
                 ? 'JCPlay Auto Control'
                 : activeTab === 'fzr'
-                ? 'FazerCards Auto Top-up'
+                ? 'FazerCards Auto Top-up (Admin)'
                 : activeTab}
             </h2>
           </div>
@@ -1862,9 +1887,9 @@ export default function AdminPanel() {
             <div className={`p-6 md:p-8 min-h-full space-y-6 ${glassCard}`}>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#C3A9E0]/20 pb-5">
                 <div>
-                  <h2 className="text-2xl font-black text-white">FazerCards Auto Top-up</h2>
+                  <h2 className="text-2xl font-black text-white">FazerCards Auto Top-up (Admin)</h2>
                   <p className="text-xs text-[#C3A9E0]/75 mt-1">
-                    Top-up Categories &amp; Offers ဆွဲယူခြင်း၊ Auto Order တင်ခြင်းနှင့် Order Status စစ်ဆေးခြင်း
+                    FZR USD လက်ကျန်စစ်ခြင်း၊ Category/Offer ဆွဲယူခြင်း၊ Auto Order တင်ခြင်းနှင့် Status စစ်ခြင်း
                   </p>
                 </div>
                 <button
@@ -1872,8 +1897,25 @@ export default function AdminPanel() {
                   disabled={fzrLoadingCatalog}
                   className="px-5 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/40 shadow-lg"
                 >
-                  {fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh Catalog'}
+                  {fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh Balance & Catalog'}
                 </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className={`p-5 ${glassIridescentCard}`}>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#C3A9E0]">FazerCards Balance (USD)</p>
+                  <p className="text-3xl font-black text-white mt-1">
+                    {fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(3)}` : '---'}
+                  </p>
+                </div>
+                <div className={`p-5 flex flex-col justify-center ${glassSubCard}`}>
+                  <p className="text-xs font-bold text-[#8ee3fc]">Endpoint Status</p>
+                  <p className="text-[11px] text-[#C3A9E0]/80 mt-1">
+                    {fzrBalanceUsd !== null
+                      ? 'USD balance loaded from FazerCards API.'
+                      : 'Refresh နှိပ်ပါ — Balance endpoint မရှိပါက Offers/Order ကို ပုံမှန်သုံးနိုင်ပါသည်။'}
+                  </p>
+                </div>
               </div>
 
               {fzrStatusMsg && (
@@ -1884,7 +1926,7 @@ export default function AdminPanel() {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${glassSubCard}`}>
-                  <h3 className="text-sm font-black text-white">⚡ Auto Top-up Order တင်ရန်</h3>
+                  <h3 className="text-sm font-black text-white">⚡ Admin Auto Top-up Order</h3>
 
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">category_id</label>
