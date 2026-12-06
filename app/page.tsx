@@ -454,7 +454,7 @@ export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'wallet' | 'users' | 'mapping' | 'calculator' | 'announcements' | 'jcplay'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'wallet' | 'users' | 'mapping' | 'calculator' | 'announcements' | 'jcplay' | 'fzr'>('dashboard');
 
   const [orders, setOrders] = useState<any[]>([]);
   const [walletTopups, setWalletTopups] = useState<any[]>([]);
@@ -479,6 +479,21 @@ export default function AdminPanel() {
   const [jcQueryOrderId, setJcQueryOrderId] = useState('');
   const [jcQueryResult, setJcQueryResult] = useState<any>(null);
   const [jcStatusMsg, setJcStatusMsg] = useState('');
+
+  // ⚡ FazerCards Auto Top-up States ⚡
+  const [fzrCategories, setFzrCategories] = useState<any[]>([]);
+  const [fzrCategoryId, setFzrCategoryId] = useState('');
+  const [fzrOffers, setFzrOffers] = useState<any[]>([]);
+  const [fzrOfferId, setFzrOfferId] = useState('');
+  const [fzrField1, setFzrField1] = useState('');
+  const [fzrField2, setFzrField2] = useState('');
+  const [fzrField3, setFzrField3] = useState('');
+  const [fzrLoadingCatalog, setFzrLoadingCatalog] = useState(false);
+  const [fzrOrdering, setFzrOrdering] = useState(false);
+  const [fzrOrderResult, setFzrOrderResult] = useState<any>(null);
+  const [fzrQueryOrderId, setFzrQueryOrderId] = useState('');
+  const [fzrQueryResult, setFzrQueryResult] = useState<any>(null);
+  const [fzrStatusMsg, setFzrStatusMsg] = useState('');
 
   const [bulkRate, setBulkRate] = useState(4460);
   const [bulkMargin, setBulkMargin] = useState(10);
@@ -879,6 +894,112 @@ export default function AdminPanel() {
     }
   };
 
+  // ⚡ FazerCards: Categories & Offers Fetch ⚡
+  const fetchFzrOffers = async (catId: string) => {
+    if (!catId) {
+      setFzrOffers([]);
+      setFzrOfferId('');
+      return;
+    }
+    setFzrLoadingCatalog(true);
+    setFzrStatusMsg('');
+    try {
+      const res = await fetch(`https://painggyishop.cyou/api/fzr/topup?action=offers&category_id=${encodeURIComponent(catId)}`);
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data?.data || data?.offers || []);
+      setFzrOffers(list);
+      if (list.length > 0) {
+        setFzrOfferId(String(list[0].offer_id || list[0].id || ''));
+      } else {
+        setFzrOfferId('');
+      }
+    } catch (err: any) {
+      setFzrStatusMsg('❌ Offers Fetch Error: ' + err.message);
+    } finally {
+      setFzrLoadingCatalog(false);
+    }
+  };
+
+  const fetchFzrCatalog = async () => {
+    setFzrLoadingCatalog(true);
+    setFzrStatusMsg('');
+    try {
+      const res = await fetch('https://painggyishop.cyou/api/fzr/topup?action=categories');
+      const data = await res.json();
+      const cats = Array.isArray(data) ? data : (data?.data || data?.categories || []);
+      setFzrCategories(cats);
+      const firstCatId = fzrCategoryId || (cats[0]?.category_id || cats[0]?.id || '');
+      if (firstCatId) {
+        setFzrCategoryId(String(firstCatId));
+        await fetchFzrOffers(String(firstCatId));
+      }
+    } catch (err: any) {
+      setFzrStatusMsg('❌ Categories Fetch Error: ' + err.message);
+    } finally {
+      setFzrLoadingCatalog(false);
+    }
+  };
+
+  // ⚡ FazerCards: Auto Top-up Order (POST /api/v2/topups/order) ⚡
+  const handleFzrAutoOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fzrCategoryId.trim() || !fzrOfferId.trim()) {
+      return alert('category_id နဲ့ offer_id ထည့်ပါ / ရွေးပါ။');
+    }
+    setFzrOrdering(true);
+    setFzrOrderResult(null);
+    setFzrStatusMsg('');
+
+    const fieldsPayload: Record<string, string> = {};
+    if (fzrField1.trim()) fieldsPayload.additionalProp1 = fzrField1.trim();
+    if (fzrField2.trim()) fieldsPayload.additionalProp2 = fzrField2.trim();
+    if (fzrField3.trim()) fieldsPayload.additionalProp3 = fzrField3.trim();
+
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `fzr_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+    try {
+      const res = await fetch('https://painggyishop.cyou/api/fzr/topup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'order',
+          idempotencyKey,
+          category_id: fzrCategoryId.trim(),
+          offer_id: fzrOfferId.trim(),
+          fields: fieldsPayload,
+        }),
+      });
+      const data = await res.json();
+      setFzrOrderResult(data);
+      const oid = String(data?.order?.id || data?.order_id || data?.id || data?.data?.id || '');
+      if (oid) setFzrQueryOrderId(oid);
+      setFzrStatusMsg(data?.ok !== false && res.ok ? '✅ FazerCards Order ပို့ပြီးပါပြီ!' : '❌ FazerCards Order Error');
+    } catch (err: any) {
+      setFzrStatusMsg('❌ Error: ' + err.message);
+    } finally {
+      setFzrOrdering(false);
+    }
+  };
+
+  // ⚡ FazerCards: Order Status Query (GET /api/v2/orders/{orderId}) ⚡
+  const handleFzrQueryOrder = async () => {
+    if (!fzrQueryOrderId.trim()) return;
+    setFzrStatusMsg('FazerCards Order စစ်ဆေးနေပါသည်...');
+    try {
+      const res = await fetch(
+        `https://painggyishop.cyou/api/fzr/topup?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`
+      );
+      const data = await res.json();
+      setFzrQueryResult(data);
+      setFzrStatusMsg(res.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
+    } catch (err: any) {
+      setFzrStatusMsg('❌ Error: ' + err.message);
+    }
+  };
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (username === 'admin' && password === 'painggyi123') setIsLoggedIn(true);
@@ -1054,6 +1175,18 @@ export default function AdminPanel() {
               LIVE
             </span>
           </button>
+
+          <button
+            onClick={() => { setActiveTab('fzr'); fetchFzrCatalog(); }}
+            className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${
+              activeTab === 'fzr' ? activeNavTab : inactiveNavTab
+            }`}
+          >
+            <span>⚡ FazerCards Auto</span>
+            <span className="bg-[#4C9AB2]/30 border border-[#4C9AB2]/50 text-[#8ee3fc] text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+              API
+            </span>
+          </button>
         </div>
 
         <div className="p-4 mt-auto border-t border-[#C3A9E0]/15">
@@ -1078,6 +1211,8 @@ export default function AdminPanel() {
                 ? 'Profit Calculator'
                 : activeTab === 'jcplay'
                 ? 'JCPlay Auto Control'
+                : activeTab === 'fzr'
+                ? 'FazerCards Auto Top-up'
                 : activeTab}
             </h2>
           </div>
@@ -1101,13 +1236,15 @@ export default function AdminPanel() {
             { id: 'mapping', label: 'Prices & Bulk' },
             { id: 'calculator', label: 'Calculator' },
             { id: 'announcements', label: 'Broadcast' },
-            { id: 'jcplay', label: 'JCPlay Auto' }
+            { id: 'jcplay', label: 'JCPlay Auto' },
+            { id: 'fzr', label: 'FazerCards Auto' }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => {
                 setActiveTab(tab.id as any);
                 if (tab.id === 'jcplay') fetchJcplayData();
+                if (tab.id === 'fzr') fetchFzrCatalog();
               }}
               className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === tab.id
@@ -1714,6 +1851,169 @@ export default function AdminPanel() {
                   {jcQueryResult && (
                     <pre className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#C3A9E0]/20 text-[10px] text-[#8ee3fc] overflow-x-auto max-h-60">
                       {JSON.stringify(jcQueryResult, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'fzr' && (
+            <div className={`p-6 md:p-8 min-h-full space-y-6 ${glassCard}`}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#C3A9E0]/20 pb-5">
+                <div>
+                  <h2 className="text-2xl font-black text-white">FazerCards Auto Top-up</h2>
+                  <p className="text-xs text-[#C3A9E0]/75 mt-1">
+                    Top-up Categories &amp; Offers ဆွဲယူခြင်း၊ Auto Order တင်ခြင်းနှင့် Order Status စစ်ဆေးခြင်း
+                  </p>
+                </div>
+                <button
+                  onClick={fetchFzrCatalog}
+                  disabled={fzrLoadingCatalog}
+                  className="px-5 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/40 shadow-lg"
+                >
+                  {fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh Catalog'}
+                </button>
+              </div>
+
+              {fzrStatusMsg && (
+                <div className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#4C9AB2]/45 text-xs font-bold text-[#8ee3fc]">
+                  {fzrStatusMsg}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${glassSubCard}`}>
+                  <h3 className="text-sm font-black text-white">⚡ Auto Top-up Order တင်ရန်</h3>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">category_id</label>
+                    {fzrCategories.length > 0 ? (
+                      <select
+                        value={fzrCategoryId}
+                        onChange={(e) => {
+                          setFzrCategoryId(e.target.value);
+                          fetchFzrOffers(e.target.value);
+                        }}
+                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                      >
+                        {fzrCategories.map((c: any, idx: number) => {
+                          const cid = String(c.category_id || c.id || idx);
+                          return (
+                            <option key={cid} value={cid} className="bg-[#191252]">
+                              {c.name || c.title || cid} ({cid})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="category_id ထည့်ပါ"
+                        value={fzrCategoryId}
+                        onChange={(e) => setFzrCategoryId(e.target.value)}
+                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">offer_id</label>
+                    {fzrOffers.length > 0 ? (
+                      <select
+                        value={fzrOfferId}
+                        onChange={(e) => setFzrOfferId(e.target.value)}
+                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                      >
+                        {fzrOffers.map((o: any, idx: number) => {
+                          const oid = String(o.offer_id || o.id || idx);
+                          return (
+                            <option key={oid} value={oid} className="bg-[#191252]">
+                              {o.name || o.title || oid} ({oid})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="offer_id ထည့်ပါ"
+                        value={fzrOfferId}
+                        onChange={(e) => setFzrOfferId(e.target.value)}
+                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                      />
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">additionalProp1 (ID)</label>
+                      <input
+                        type="text"
+                        placeholder="Player ID"
+                        value={fzrField1}
+                        onChange={(e) => setFzrField1(e.target.value)}
+                        className={`w-full px-3 py-2 text-xs font-bold ${glassInput}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">additionalProp2 (Zone)</label>
+                      <input
+                        type="text"
+                        placeholder="Server / Zone"
+                        value={fzrField2}
+                        onChange={(e) => setFzrField2(e.target.value)}
+                        className={`w-full px-3 py-2 text-xs font-bold ${glassInput}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-[#C3A9E0] mb-1">additionalProp3</label>
+                      <input
+                        type="text"
+                        placeholder="Optional"
+                        value={fzrField3}
+                        onChange={(e) => setFzrField3(e.target.value)}
+                        className={`w-full px-3 py-2 text-xs font-bold ${glassInput}`}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={fzrOrdering}
+                    className="w-full py-3 rounded-xl font-black text-xs uppercase bg-gradient-to-r from-[#4C9AB2] via-[#413C8F] to-[#C3A9E0] text-white border border-white/40"
+                  >
+                    {fzrOrdering ? 'Submitting Order...' : 'Submit Auto Top-up Order'}
+                  </button>
+
+                  {fzrOrderResult && (
+                    <pre className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#C3A9E0]/20 text-[10px] text-[#8ee3fc] overflow-x-auto max-h-60">
+                      {JSON.stringify(fzrOrderResult, null, 2)}
+                    </pre>
+                  )}
+                </form>
+
+                <div className={`p-5 space-y-4 ${glassSubCard}`}>
+                  <h3 className="text-sm font-black text-white">🔍 FazerCards Order Status စစ်ရန်</h3>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Order ID ထည့်ပါ"
+                      value={fzrQueryOrderId}
+                      onChange={(e) => setFzrQueryOrderId(e.target.value)}
+                      className={`flex-1 px-3.5 py-2.5 text-xs font-bold ${glassInput}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleFzrQueryOrder}
+                      className="px-4 py-2.5 rounded-xl bg-[#4C9AB2]/35 border border-[#4C9AB2]/60 text-white text-xs font-black"
+                    >
+                      Query
+                    </button>
+                  </div>
+                  {fzrQueryResult && (
+                    <pre className="p-3.5 rounded-2xl bg-[#191252]/80 border border-[#C3A9E0]/20 text-[10px] text-[#8ee3fc] overflow-x-auto max-h-60">
+                      {JSON.stringify(fzrQueryResult, null, 2)}
                     </pre>
                   )}
                 </div>
