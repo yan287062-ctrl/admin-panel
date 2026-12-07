@@ -450,6 +450,12 @@ const activeNavTab =
 const inactiveNavTab =
   'text-[#C3A9E0]/75 hover:text-white hover:bg-[#C3A9E0]/10 border border-transparent';
 
+function normalizeLabel(s: string) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
 export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
@@ -498,6 +504,8 @@ export default function AdminPanel() {
 
   const [bulkRate, setBulkRate] = useState(4460);
   const [bulkMargin, setBulkMargin] = useState(10);
+  const [isSyncingFzrPrices, setIsSyncingFzrPrices] = useState(false);
+  const [priceSyncNotice, setPriceSyncNotice] = useState('');
 
   const [calcRate, setCalcRate] = useState(4460);
   const [calcUsd, setCalcUsd] = useState('');
@@ -528,6 +536,11 @@ export default function AdminPanel() {
       if (data && data.length > 0) {
         const updatedPrices = JSON.parse(JSON.stringify(initialGamePrices));
         data.forEach((dbItem: any) => {
+          if (dbItem.id === '__pricing_config__') {
+            if (Number(dbItem.price) > 0) setBulkRate(Number(dbItem.price));
+            if (dbItem.base_usd !== undefined && dbItem.base_usd !== null) setBulkMargin(Number(dbItem.base_usd));
+            return;
+          }
           if (updatedPrices[dbItem.category]) {
             const index = updatedPrices[dbItem.category].findIndex((i: any) => i.id === dbItem.id);
             if (index !== -1) {
@@ -757,9 +770,109 @@ export default function AdminPanel() {
     }
   };
 
+  // ⚡ FazerCards ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး Auto တွက် + Save လုပ်ခြင်း ⚡
+  const syncLiveFzrPricesNow = async () => {
+    setIsSyncingFzrPrices(true);
+    setPriceSyncNotice('');
+    try {
+      const res = await fetch('/api?action=all_offers');
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
+      }
+
+      const liveOffers: any[] = data.offers || [];
+      const byCatAndOffer = new Map<string, number>();
+      const byOfferOnly = new Map<string, number>();
+      const byCatAndName = new Map<string, number>();
+
+      liveOffers.forEach((o: any) => {
+        const cid = String(o.category_id || '').toLowerCase();
+        const oid = String(o.offer_id || o.id || '').toLowerCase();
+        const title = normalizeLabel(o.title || o.name || '');
+        const usd = Number(o.price ?? o.usd_price ?? o.cost ?? o.amount_usd ?? 0);
+        if (usd > 0) {
+          if (cid && oid) byCatAndOffer.set(`${cid}::${oid}`, usd);
+          if (oid && !byOfferOnly.has(oid)) byOfferOnly.set(oid, usd);
+          if (cid && title) byCatAndName.set(`${cid}::${title}`, usd);
+        }
+      });
+
+      const updatedPrices = JSON.parse(JSON.stringify(gamePrices));
+      let matchedCount = 0;
+
+      Object.keys(updatedPrices).forEach((catKey) => {
+        const catLower = catKey.toLowerCase();
+        updatedPrices[catKey] = updatedPrices[catKey].map((item: any) => {
+          const idLower = String(item.id || '').toLowerCase();
+          const normName = normalizeLabel(item.name || '');
+          const liveUsd =
+            byCatAndOffer.get(`${catLower}::${idLower}`) ??
+            byCatAndName.get(`${catLower}::${normName}`) ??
+            byOfferOnly.get(idLower);
+
+          const nextUsd = liveUsd && liveUsd > 0 ? liveUsd : Number(item.base_usd) || 0;
+          if (liveUsd && liveUsd > 0) matchedCount++;
+
+          if (nextUsd > 0) {
+            const costInMmk = nextUsd * bulkRate;
+            const finalPrice = Math.ceil(costInMmk + costInMmk * (bulkMargin / 100));
+            return { ...item, base_usd: nextUsd, price: finalPrice };
+          }
+          return item;
+        });
+      });
+
+      setGamePrices(updatedPrices);
+
+      const allItems: any[] = [
+        {
+          id: '__pricing_config__',
+          category: '__system__',
+          name: 'Daily Auto Sync Rate & Margin',
+          bonus: 'auto_sync_enabled',
+          price: Number(bulkRate) || 4460,
+          base_usd: Number(bulkMargin) || 0,
+        },
+      ];
+      Object.entries(updatedPrices).forEach(([cat, items]) => {
+        (items as any[]).forEach((item) => {
+          allItems.push({
+            id: item.id,
+            category: cat,
+            name: item.name,
+            bonus: item.bonus,
+            price: Number(item.price) || 0,
+            base_usd: Number(item.base_usd) || 0,
+          });
+        });
+      });
+
+      const saveRes = await savePricesToDb(allItems);
+      if (!saveRes.success) throw new Error(saveRes.error);
+
+      setPriceSyncNotice(
+        `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး MMK ဈေးနှုန်းများ Auto ပြင်ဆင် Save လုပ်ပြီးပါပြီ! (နေ့စဉ် Auto Cron လည်း ချိတ်ဆက်ပြီး)`
+      );
+    } catch (err: any) {
+      alert('❌ Sync Error: ' + err.message);
+    } finally {
+      setIsSyncingFzrPrices(false);
+    }
+  };
+
   const handleSavePrices = async () => {
     setIsSaving(true);
-    const allItems: any[] = [];
+    const allItems: any[] = [
+      {
+        id: '__pricing_config__',
+        category: '__system__',
+        name: 'Daily Auto Sync Rate & Margin',
+        bonus: 'auto_sync_enabled',
+        price: Number(bulkRate) || 4460,
+        base_usd: Number(bulkMargin) || 0,
+      },
+    ];
     Object.entries(gamePrices).forEach(([cat, items]) => {
       (items as any[]).forEach(item => {
         allItems.push({ id: item.id, category: cat, name: item.name, bonus: item.bonus, price: Number(item.price) || 0, base_usd: Number(item.base_usd) || 0 });
@@ -902,10 +1015,10 @@ export default function AdminPanel() {
       const data = await res.json();
       if (res.ok && data?.ok !== false) {
         const rawBal =
+          data?.balance ??
           data?.data?.balance ??
           data?.data?.usd_balance ??
           data?.data?.usd ??
-          data?.balance ??
           data?.usd ??
           data?.credit;
         if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
@@ -1534,19 +1647,39 @@ export default function AdminPanel() {
           {activeTab === 'mapping' && (
             <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                <h2 className="text-2xl font-black text-white">Price Management</h2>
-                <button
-                  onClick={handleSavePrices}
-                  disabled={isSaving}
-                  className="px-6 py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/45"
-                >
-                  {isSaving ? 'Saving...' : 'Save All Changes'}
-                </button>
+                <div>
+                  <h2 className="text-2xl font-black text-white">Price Management &amp; Daily Auto Sync</h2>
+                  <p className="text-xs text-[#C3A9E0]/75 mt-1">
+                    FazerCards မှ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူတွက်ချက်ခြင်း (နေ့စဉ် Auto Cron ချိတ်ဆက်ပြီး)
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    onClick={syncLiveFzrPricesNow}
+                    disabled={isSyncingFzrPrices}
+                    className="px-5 py-3 rounded-xl font-black text-xs bg-[#281E76] hover:bg-[#413C8F] text-[#8ee3fc] border border-[#4C9AB2]/55"
+                  >
+                    {isSyncingFzrPrices ? 'Syncing Live FZR...' : '🔄 Sync Live FZR Prices Now'}
+                  </button>
+                  <button
+                    onClick={handleSavePrices}
+                    disabled={isSaving}
+                    className="px-6 py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#4C9AB2] to-[#C3A9E0] text-[#191252] border border-white/45"
+                  >
+                    {isSaving ? 'Saving...' : 'Save All Changes'}
+                  </button>
+                </div>
               </div>
+
+              {priceSyncNotice && (
+                <div className="bg-[#4C9AB2]/20 border border-[#4C9AB2]/55 text-[#9ce8ff] p-4 rounded-2xl text-xs font-bold text-center mb-6">
+                  {priceSyncNotice}
+                </div>
+              )}
 
               {saveSuccess && (
                 <div className="bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 p-4 rounded-2xl text-sm font-bold text-center mb-6">
-                  ✅ Prices saved successfully!
+                  ✅ Prices &amp; Daily Auto-Sync Rate/Margin saved successfully!
                 </div>
               )}
 

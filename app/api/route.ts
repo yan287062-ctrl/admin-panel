@@ -10,34 +10,56 @@ const supabaseUrl = 'https://admin.painggyishop.cyou/api/supabase';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlamZoc3V3YWptemlrbXVkbWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NjA4NzUsImV4cCI6MjEwMzMzNjg3NX0.x3EVXbqCmrq0yiGlKI6GrWadKWU9TuXKs5F3w8uJNQA';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-async function safeJsonFetch(url: string, init: RequestInit) {
-  const res = await fetch(url, init);
-  const rawText = await res.text();
-  try {
-    const parsed = JSON.parse(rawText);
-    return { ok: res.ok, status: res.status, data: parsed };
-  } catch {
-    const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 220);
-    return {
-      ok: false,
-      status: res.status,
-      data: {
-        ok: false,
-        success: false,
-        httpStatus: res.status,
-        endpoint: url,
-        error: `Non-JSON response (HTTP ${res.status}): ${snippet}`,
-      },
-    };
-  }
-}
-
 function getFzrHeaders(extraHeaders?: Record<string, string>) {
   return {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'User-Agent': 'Mozilla/5.0 (compatible; PaingGyiAdmin/1.0)',
     Authorization: `Bearer ${FAZER_API_KEY}`,
     ...(extraHeaders || {}),
+  };
+}
+
+async function safeJsonFetch(url: string, init: RequestInit, retries = 2) {
+  let lastError: any = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      const rawText = await res.text();
+      try {
+        const parsed = JSON.parse(rawText);
+        return { ok: res.ok, status: res.status, data: parsed };
+      } catch {
+        const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 220);
+        return {
+          ok: false,
+          status: res.status,
+          data: {
+            ok: false,
+            success: false,
+            httpStatus: res.status,
+            endpoint: url,
+            error: `Non-JSON response (HTTP ${res.status}): ${snippet}`,
+          },
+        };
+      }
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    status: 502,
+    data: {
+      ok: false,
+      success: false,
+      endpoint: url,
+      error: lastError?.cause?.message || lastError?.message || 'Network fetch failed',
+    },
   };
 }
 
@@ -135,6 +157,58 @@ export async function GET(req: NextRequest) {
         ok: true,
         offers,
         raw: d,
+      });
+    }
+
+    if (action === 'all_offers') {
+      const catRes = await safeJsonFetch(`${FZR_BASE}/api/v2/topups`, {
+        method: 'GET',
+        headers: getFzrHeaders(),
+        cache: 'no-store',
+      });
+
+      if (!catRes.ok) {
+        return NextResponse.json(catRes.data, { status: catRes.status || 502 });
+      }
+
+      const d = catRes.data;
+      const categories = Array.isArray(d)
+        ? d
+        : d?.topups || d?.categories || d?.items || d?.data || [];
+
+      const allOffersRes = await safeJsonFetch(`${FZR_BASE}/api/v2/topups/offers`, {
+        method: 'GET',
+        headers: getFzrHeaders(),
+        cache: 'no-store',
+      });
+
+      let allOffers: any[] = [];
+      if (allOffersRes.ok) {
+        const od = allOffersRes.data;
+        allOffers = Array.isArray(od) ? od : od?.offers || od?.items || od?.data || [];
+      }
+
+      if (allOffers.length === 0 && categories.length > 0) {
+        const perCat = await Promise.all(
+          categories.map(async (c: any) => {
+            const cid = String(c.category_id || c.id || '');
+            if (!cid) return [];
+            const r = await safeJsonFetch(
+              `${FZR_BASE}/api/v2/topups/offers?category_id=${encodeURIComponent(cid)}`,
+              { method: 'GET', headers: getFzrHeaders(), cache: 'no-store' }
+            );
+            if (!r.ok) return [];
+            const list = Array.isArray(r.data) ? r.data : r.data?.offers || r.data?.items || r.data?.data || [];
+            return list.map((o: any) => ({ ...o, category_id: o.category_id || cid }));
+          })
+        );
+        allOffers = perCat.flat();
+      }
+
+      return NextResponse.json({
+        ok: true,
+        categories,
+        offers: allOffers,
       });
     }
 
