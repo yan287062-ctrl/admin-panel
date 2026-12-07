@@ -8,6 +8,51 @@ const supabaseUrl = 'https://admin.painggyishop.cyou/api/supabase';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlamZoc3V3YWptemlrbXVkbWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NjA4NzUsImV4cCI6MjEwMzMzNjg3NX0.x3EVXbqCmrq0yiGlKI6GrWadKWU9TuXKs5F3w8uJNQA';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+type CategoryGroup = 'game' | 'voucher' | 'vpn';
+
+function detectCategoryGroup(slug: string, title = ''): CategoryGroup {
+  const s = `${slug} ${title}`.toLowerCase();
+  if (
+    s.includes('vpn') ||
+    s.includes('express') ||
+    s.includes('jumpjump') ||
+    s.includes('nord') ||
+    s.includes('surfshark') ||
+    s.includes('capcut') ||
+    s.includes('spotify') ||
+    s.includes('youtube') ||
+    s.includes('canva')
+  ) {
+    return 'vpn';
+  }
+  if (
+    s.includes('gift') ||
+    s.includes('voucher') ||
+    s.includes('card') ||
+    s.includes('itunes') ||
+    s.includes('app_store') ||
+    s.includes('app store') ||
+    s.includes('google_play') ||
+    s.includes('google play') ||
+    s.includes('netflix') ||
+    s.includes('roblox') ||
+    s.includes('robux') ||
+    s.includes('minecraft') ||
+    s.includes('minecoin') ||
+    s.includes('discord') ||
+    s.includes('telegram') ||
+    s.includes('smile') ||
+    s.includes('steam') ||
+    s.includes('razer') ||
+    s.includes('psn') ||
+    s.includes('playstation') ||
+    s.includes('xbox')
+  ) {
+    return 'voucher';
+  }
+  return 'game';
+}
+
 const TWINKLE_DOTS = [
   { top: '6%', left: '12%', size: 3, dur: '3.2s', delay: '0.2s', color: '#FFFFFF' },
   { top: '14%', left: '28%', size: 2, dur: '4.1s', delay: '1.1s', color: '#C3A9E0' },
@@ -528,6 +573,12 @@ function getPackageSignatures(text: string): string[] {
   return Array.from(sigs);
 }
 
+function formatCategoryDisplayName(slug: string) {
+  return String(slug || '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
@@ -538,6 +589,10 @@ export default function AdminPanel() {
   const [walletTopups, setWalletTopups] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [gamePrices, setGamePrices] = useState(initialGamePrices);
+  const [categoryGroups, setCategoryGroups] = useState<Record<string, CategoryGroup>>({});
+  const [priceGroupFilter, setPriceGroupFilter] = useState<'all' | CategoryGroup>('all');
+  const [dynamicCategoryNames, setDynamicCategoryNames] = useState<Record<string, string>>({});
+  const [priceCategorySearch, setPriceCategorySearch] = useState('');
   const [liveSyncedKeys, setLiveSyncedKeys] = useState<Record<string, boolean>>({});
   const [fzrAllOffersCache, setFzrAllOffersCache] = useState<any[]>([]);
   const [fzrInspectCategory, setFzrInspectCategory] = useState('mobile_legends_global');
@@ -581,6 +636,8 @@ export default function AdminPanel() {
   const [bulkRate, setBulkRate] = useState(4460);
   const [bulkMargin, setBulkMargin] = useState(10);
   const [isSyncingFzrPrices, setIsSyncingFzrPrices] = useState(false);
+  const [isImportingAllFzr, setIsImportingAllFzr] = useState(false);
+  const [autoImportFzrEnabled, setAutoImportFzrEnabled] = useState(false);
   const [priceSyncNotice, setPriceSyncNotice] = useState('');
   const [priceSyncDebug, setPriceSyncDebug] = useState('');
 
@@ -614,28 +671,117 @@ export default function AdminPanel() {
     } catch {}
   }, []);
 
+  const getGroupForCategory = (catKey: string, overrideMap?: Record<string, CategoryGroup>): CategoryGroup => {
+    const map = overrideMap || categoryGroups;
+    return map[catKey] || detectCategoryGroup(catKey, dynamicCategoryNames[catKey] || '');
+  };
+
+  const buildDedupedItemsPayload = (
+    pricesObj: Record<string, any[]>,
+    enableAutoImport = autoImportFzrEnabled,
+    groupsObj = categoryGroups
+  ) => {
+    const fullGroupMap: Record<string, CategoryGroup> = { ...groupsObj };
+    Object.keys(pricesObj).forEach((cat) => {
+      if (!fullGroupMap[cat]) {
+        fullGroupMap[cat] = detectCategoryGroup(cat, dynamicCategoryNames[cat] || '');
+      }
+    });
+
+    const dedup = new Map<string, any>();
+    dedup.set('__system__::__pricing_config__', {
+      id: '__pricing_config__',
+      category: '__system__',
+      name: 'Daily Auto Sync Rate & Margin',
+      bonus: enableAutoImport ? 'auto_sync_enabled,auto_import_fzr' : 'auto_sync_enabled',
+      price: Number(bulkRate) || 4460,
+      base_usd: Number(bulkMargin) || 0,
+    });
+
+    dedup.set('__system__::__group_config__', {
+      id: '__group_config__',
+      category: '__system__',
+      name: 'Category Group Mapping',
+      bonus: JSON.stringify(fullGroupMap),
+      price: 0,
+      base_usd: 0,
+    });
+
+    Object.entries(pricesObj).forEach(([cat, items]) => {
+      (items as any[]).forEach((item) => {
+        if (!cat || !item?.id) return;
+        dedup.set(`${cat}::${item.id}`, {
+          id: String(item.id),
+          category: String(cat),
+          name: String(item.name || item.id),
+          bonus: String(item.bonus || 'No bonus'),
+          price: Number(item.price) || 0,
+          base_usd: Number(item.base_usd) || 0,
+        });
+      });
+    });
+
+    return Array.from(dedup.values());
+  };
+
   const fetchRealPrices = async () => {
     try {
       const { data } = await supabase.from('game_prices').select('*');
       if (data && data.length > 0) {
-        const updatedPrices = JSON.parse(JSON.stringify(initialGamePrices));
+        const updatedPrices: Record<string, any[]> = JSON.parse(JSON.stringify(initialGamePrices));
+        const nextLiveMap: Record<string, boolean> = {};
+        let loadedGroups: Record<string, CategoryGroup> = {};
+
         data.forEach((dbItem: any) => {
           if (dbItem.id === '__pricing_config__') {
             if (Number(dbItem.price) > 0) setBulkRate(Number(dbItem.price));
             if (dbItem.base_usd !== undefined && dbItem.base_usd !== null) setBulkMargin(Number(dbItem.base_usd));
+            if (String(dbItem.bonus || '').includes('auto_import_fzr')) {
+              setAutoImportFzrEnabled(true);
+            }
             return;
           }
-          if (updatedPrices[dbItem.category]) {
-            const index = updatedPrices[dbItem.category].findIndex((i: any) => i.id === dbItem.id);
-            if (index !== -1) {
-              updatedPrices[dbItem.category][index].price = dbItem.price;
-              if (dbItem.base_usd && dbItem.base_usd > 0) {
-                updatedPrices[dbItem.category][index].base_usd = dbItem.base_usd;
-              }
+
+          if (dbItem.id === '__group_config__') {
+            try {
+              loadedGroups = JSON.parse(String(dbItem.bonus || '{}'));
+            } catch {}
+            return;
+          }
+
+          const cat = String(dbItem.category || '').trim();
+          if (!cat) return;
+
+          if (!updatedPrices[cat]) {
+            updatedPrices[cat] = [];
+          }
+
+          const index = updatedPrices[cat].findIndex((i: any) => String(i.id) === String(dbItem.id));
+          if (index !== -1) {
+            updatedPrices[cat][index].price = dbItem.price;
+            if (dbItem.name) updatedPrices[cat][index].name = dbItem.name;
+            if (dbItem.bonus) updatedPrices[cat][index].bonus = dbItem.bonus;
+            if (dbItem.base_usd && dbItem.base_usd > 0) {
+              updatedPrices[cat][index].base_usd = dbItem.base_usd;
             }
+          } else {
+            updatedPrices[cat].push({
+              id: dbItem.id,
+              name: dbItem.name || dbItem.id,
+              price: Number(dbItem.price) || 0,
+              bonus: dbItem.bonus || 'FZR Auto',
+              base_usd: Number(dbItem.base_usd) || 0,
+            });
+          }
+
+          if (String(dbItem.bonus || '') === 'FZR Auto') {
+            nextLiveMap[`${cat}::${dbItem.id}`] = true;
           }
         });
+
         setGamePrices(updatedPrices);
+        setCategoryGroups(loadedGroups);
+        setLiveSyncedKeys((prev) => ({ ...prev, ...nextLiveMap }));
       }
     } catch (err) {
       console.log('Fetch Error:', err);
@@ -854,6 +1000,96 @@ export default function AdminPanel() {
     }
   };
 
+  // 📥 FazerCards ထဲက Category + Item အားလုံးကို Group ခွဲပြီး Import + Save လုပ်ခြင်း 📥
+  const importAllFzrItems = async () => {
+    setIsImportingAllFzr(true);
+    setPriceSyncNotice('');
+    setPriceSyncDebug('');
+    try {
+      const res = await fetch('/api?action=all_offers');
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
+      }
+
+      const liveOffers: any[] = data.offers || [];
+      if (liveOffers.length === 0) {
+        throw new Error('FazerCards API မှ Offer list မရရှိပါ');
+      }
+
+      setFzrAllOffersCache(liveOffers);
+
+      const updatedPrices: Record<string, any[]> = JSON.parse(JSON.stringify(gamePrices));
+      const nextLiveMap: Record<string, boolean> = { ...liveSyncedKeys };
+      const nextCatNames: Record<string, string> = { ...dynamicCategoryNames };
+      const nextGroups: Record<string, CategoryGroup> = { ...categoryGroups };
+      const importedCategories = new Set<string>();
+      let importedCount = 0;
+
+      liveOffers.forEach((o: any) => {
+        const cid = String(o.category_id || '').trim();
+        const oid = String(o.offer_id || o.id || '').trim();
+        const title = String(o.title || o.name || oid).trim();
+        const cname = String(o.category_name || cid).trim();
+        const usd = Number(o.usd ?? o.price ?? 0);
+        if (!cid || !oid || usd <= 0) return;
+
+        importedCategories.add(cid);
+        nextCatNames[cid] = cname;
+        if (!nextGroups[cid]) {
+          nextGroups[cid] = detectCategoryGroup(cid, cname);
+        }
+
+        if (!updatedPrices[cid]) {
+          updatedPrices[cid] = [];
+        }
+
+        const costInMmk = usd * bulkRate;
+        const sellMmk = Math.ceil(costInMmk + costInMmk * (bulkMargin / 100));
+
+        const existingIdx = updatedPrices[cid].findIndex((it: any) => String(it.id) === oid);
+        if (existingIdx !== -1) {
+          updatedPrices[cid][existingIdx] = {
+            ...updatedPrices[cid][existingIdx],
+            name: title,
+            base_usd: usd,
+            price: sellMmk,
+            bonus: 'FZR Auto',
+          };
+        } else {
+          updatedPrices[cid].push({
+            id: oid,
+            name: title,
+            price: sellMmk,
+            bonus: 'FZR Auto',
+            base_usd: usd,
+          });
+        }
+
+        nextLiveMap[`${cid}::${oid}`] = true;
+        importedCount++;
+      });
+
+      setGamePrices(updatedPrices);
+      setDynamicCategoryNames(nextCatNames);
+      setCategoryGroups(nextGroups);
+      setLiveSyncedKeys(nextLiveMap);
+      setAutoImportFzrEnabled(true);
+
+      const allItems = buildDedupedItemsPayload(updatedPrices, true, nextGroups);
+      const saveRes = await savePricesToDb(allItems);
+      if (!saveRes.success) throw new Error(saveRes.error);
+
+      setPriceSyncNotice(
+        `✅ FazerCards မှ Category ${importedCategories.size} ခုနှင့် Item ${importedCount} ခုလုံးကို Games / Vouchers / VPN အလိုက် သီးသန့်ခွဲပြီး Save လုပ်ပြီးပါပြီ!`
+      );
+    } catch (err: any) {
+      setPriceSyncDebug('❌ Import Error: ' + err.message);
+    } finally {
+      setIsImportingAllFzr(false);
+    }
+  };
+
   // ⚡ FazerCards ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး Auto တွက် + Save လုပ်ခြင်း ⚡
   const syncLiveFzrPricesNow = async () => {
     setIsSyncingFzrPrices(true);
@@ -968,29 +1204,7 @@ export default function AdminPanel() {
       setGamePrices(updatedPrices);
       setLiveSyncedKeys(nextLiveMap);
 
-      const allItems: any[] = [
-        {
-          id: '__pricing_config__',
-          category: '__system__',
-          name: 'Daily Auto Sync Rate & Margin',
-          bonus: 'auto_sync_enabled',
-          price: Number(bulkRate) || 4460,
-          base_usd: Number(bulkMargin) || 0,
-        },
-      ];
-      Object.entries(updatedPrices).forEach(([cat, items]) => {
-        (items as any[]).forEach((item) => {
-          allItems.push({
-            id: item.id,
-            category: cat,
-            name: item.name,
-            bonus: item.bonus,
-            price: Number(item.price) || 0,
-            base_usd: Number(item.base_usd) || 0,
-          });
-        });
-      });
-
+      const allItems = buildDedupedItemsPayload(updatedPrices);
       const saveRes = await savePricesToDb(allItems);
       if (!saveRes.success) throw new Error(saveRes.error);
 
@@ -1035,21 +1249,7 @@ export default function AdminPanel() {
 
   const handleSavePrices = async () => {
     setIsSaving(true);
-    const allItems: any[] = [
-      {
-        id: '__pricing_config__',
-        category: '__system__',
-        name: 'Daily Auto Sync Rate & Margin',
-        bonus: 'auto_sync_enabled',
-        price: Number(bulkRate) || 4460,
-        base_usd: Number(bulkMargin) || 0,
-      },
-    ];
-    Object.entries(gamePrices).forEach(([cat, items]) => {
-      (items as any[]).forEach(item => {
-        allItems.push({ id: item.id, category: cat, name: item.name, bonus: item.bonus, price: Number(item.price) || 0, base_usd: Number(item.base_usd) || 0 });
-      });
-    });
+    const allItems = buildDedupedItemsPayload(gamePrices);
     try {
       const result = await savePricesToDb(allItems);
       if (!result.success) throw new Error(result.error);
@@ -1344,12 +1544,26 @@ export default function AdminPanel() {
     magic_chess_gogo_global: 'Magic Chess Go Go', ucPack: 'UC Packs', heartopia: 'Heartopia', eafc_mobile_id: 'EAFC Mobile (ID)', eafc_mobile_my: 'EAFC Mobile (MY)',
     genshin_impact_login: 'Genshin Impact (Login)', capcut: 'CapCut', discord_global: 'Discord (Global)', app_store_itunes_us: 'App Store & iTunes (US)', netflix_us: 'Netflix (US)',
     roblox_global: 'Roblox (Global)', roblox_id: 'Roblox (ID)', roblox_robux_us: 'Roblox Robux (US)', minecraft_minecoins: 'Minecraft (Minecoins)', smileCoin: 'Smile Coin', aniimo: 'Aniimo',
-    spotify: 'Spotify Premium', jumpjump: 'Jump Jump VPN', expressvpn: 'Express VPN'
+    spotify: 'Spotify Premium', jumpjump: 'Jump Jump VPN', expressvpn: 'Express VPN',
+    ...dynamicCategoryNames,
   };
 
   const uniqueFzrCategories = Array.from(
     new Map(fzrAllOffersCache.map((o) => [String(o.category_id), String(o.category_name || o.category_id)])).entries()
   );
+
+  const filteredPriceEntries = Object.entries(gamePrices).filter(([catKey, items]) => {
+    const grp = getGroupForCategory(catKey);
+    if (priceGroupFilter !== 'all' && grp !== priceGroupFilter) return false;
+    const q = priceCategorySearch.trim().toLowerCase();
+    if (!q) return true;
+    const catTitle = (categoryNames[catKey] || formatCategoryDisplayName(catKey)).toLowerCase();
+    return (
+      catKey.toLowerCase().includes(q) ||
+      catTitle.includes(q) ||
+      (items as any[]).some((it) => String(it.name || '').toLowerCase().includes(q))
+    );
+  });
 
   if (!isLoggedIn) {
     return (
@@ -1830,17 +2044,24 @@ export default function AdminPanel() {
 
           {activeTab === 'mapping' && (
             <div className={`p-6 md:p-8 min-h-full ${glassCard}`}>
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+              <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6">
                 <div>
                   <h2 className="text-2xl font-black text-white">Price Management &amp; Daily Auto Sync</h2>
                   <p className="text-xs text-[#C3A9E0]/75 mt-1">
-                    FazerCards မှ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူတွက်ချက်ခြင်း (နေ့စဉ် Auto Cron ချိတ်ဆက်ပြီး)
+                    FazerCards မှ Item အားလုံးကို Topup Games / Gift Card &amp; Voucher / VPN သီးသန့်ခွဲ၍ Import + Save လုပ်ခြင်း
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <button
+                    onClick={importAllFzrItems}
+                    disabled={isImportingAllFzr || isSyncingFzrPrices}
+                    className="px-5 py-3 rounded-xl font-black text-xs bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/55 shadow-lg"
+                  >
+                    {isImportingAllFzr ? 'Importing All FZR...' : '📥 Import All FazerCards Items'}
+                  </button>
+                  <button
                     onClick={syncLiveFzrPricesNow}
-                    disabled={isSyncingFzrPrices}
+                    disabled={isSyncingFzrPrices || isImportingAllFzr}
                     className="px-5 py-3 rounded-xl font-black text-xs bg-[#281E76] hover:bg-[#413C8F] text-[#8ee3fc] border border-[#4C9AB2]/55"
                   >
                     {isSyncingFzrPrices ? 'Syncing Live FZR...' : '🔄 Sync Live FZR Prices Now'}
@@ -1869,7 +2090,7 @@ export default function AdminPanel() {
 
               {saveSuccess && (
                 <div className="bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 p-4 rounded-2xl text-sm font-bold text-center mb-6">
-                  ✅ Prices &amp; Daily Auto-Sync Rate/Margin saved successfully!
+                  ✅ Prices &amp; Category Groups (Games / Vouchers / VPN) saved successfully!
                 </div>
               )}
 
@@ -1901,7 +2122,7 @@ export default function AdminPanel() {
               </div>
 
               {fzrAllOffersCache.length > 0 && (
-                <div className={`p-5 mb-8 space-y-3 ${glassSubCard}`}>
+                <div className={`p-5 mb-6 space-y-3 ${glassSubCard}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="text-xs font-black uppercase text-[#8ee3fc]">
@@ -1942,29 +2163,101 @@ export default function AdminPanel() {
                 </div>
               )}
 
+              <div className="mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'all', label: `All (${Object.keys(gamePrices).length})` },
+                    {
+                      id: 'game',
+                      label: `🎮 Topup Games (${Object.keys(gamePrices).filter((k) => getGroupForCategory(k) === 'game').length})`,
+                    },
+                    {
+                      id: 'voucher',
+                      label: `💳 Gift Card & Voucher (${Object.keys(gamePrices).filter((k) => getGroupForCategory(k) === 'voucher').length})`,
+                    },
+                    {
+                      id: 'vpn',
+                      label: `🛡️ VPN & Apps (${Object.keys(gamePrices).filter((k) => getGroupForCategory(k) === 'vpn').length})`,
+                    },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setPriceGroupFilter(pill.id as any)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all ${
+                        priceGroupFilter === pill.id
+                          ? activeNavTab
+                          : 'bg-[#281E76]/60 text-[#C3A9E0]/80 border border-[#C3A9E0]/20 hover:text-white'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="🔍 Search Game or Item..."
+                  value={priceCategorySearch}
+                  onChange={(e) => setPriceCategorySearch(e.target.value)}
+                  className={`px-4 py-2 text-xs w-full lg:w-72 ${glassInput}`}
+                />
+              </div>
+
               <div className="space-y-4">
-                {Object.entries(gamePrices).map(([categoryKey, items]) => {
+                {filteredPriceEntries.map(([categoryKey, items]) => {
                   const catAliases = CATEGORY_ALIASES[categoryKey] || [categoryKey.toLowerCase()];
                   const categoryFzrOffers = fzrAllOffersCache.filter((o) =>
                     catAliases.includes(String(o.category_id).toLowerCase())
                   );
+                  const currentGroup = getGroupForCategory(categoryKey);
 
                   return (
                     <div key={categoryKey} className={`overflow-hidden ${glassSubCard}`}>
-                      <button
-                        onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
-                        className="w-full flex justify-between items-center p-5"
-                      >
-                        <h3 className="text-white font-bold text-sm uppercase">{categoryNames[categoryKey] || categoryKey}</h3>
-                        <span className="text-xs font-bold text-[#C3A9E0]">{items.length} items</span>
-                      </button>
+                      <div className="w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-5">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
+                          className="text-left flex-1"
+                        >
+                          <h3 className="text-white font-bold text-sm uppercase">
+                            {categoryNames[categoryKey] || formatCategoryDisplayName(categoryKey)}
+                          </h3>
+                          <p className="text-[10px] text-[#C3A9E0]/60 font-mono">{categoryKey}</p>
+                        </button>
+
+                        <div className="flex items-center gap-3">
+                          <select
+                            value={currentGroup}
+                            onChange={(e) =>
+                              setCategoryGroups((prev) => ({
+                                ...prev,
+                                [categoryKey]: e.target.value as CategoryGroup,
+                              }))
+                            }
+                            className={`px-3 py-1.5 text-[11px] font-bold ${glassInput}`}
+                          >
+                            <option value="game" className="bg-[#191252]">🎮 Topup Games</option>
+                            <option value="voucher" className="bg-[#191252]">💳 Gift Card &amp; Voucher</option>
+                            <option value="vpn" className="bg-[#191252]">🛡️ VPN &amp; Apps</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
+                            className="text-xs font-bold text-[#C3A9E0] px-2.5 py-1.5 rounded-lg bg-[#191252]/60 border border-[#C3A9E0]/20"
+                          >
+                            {items.length} items {expandedCategory === categoryKey ? '▲' : '▼'}
+                          </button>
+                        </div>
+                      </div>
 
                       {expandedCategory === categoryKey && (
                         <div className="p-6 border-t border-[#C3A9E0]/15 bg-[#191252]/45">
                           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
                             {(items as any[]).map((item) => {
                               const itemKey = `${categoryKey}::${item.id}`;
-                              const isLive = !!liveSyncedKeys[itemKey];
+                              const isLive = !!liveSyncedKeys[itemKey] || item.bonus === 'FZR Auto';
                               return (
                                 <div key={item.id} className="p-4 rounded-2xl border border-[#C3A9E0]/20 bg-[#281E76]/55">
                                   <div className="flex items-center justify-between gap-2 mb-3">

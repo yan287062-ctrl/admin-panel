@@ -8,6 +8,8 @@ const supabaseUrl = 'https://admin.painggyishop.cyou/api/supabase';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlamZoc3V3YWptemlrbXVkbWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NjA4NzUsImV4cCI6MjEwMzMzNjg3NX0.x3EVXbqCmrq0yiGlKI6GrWadKWU9TuXKs5F3w8uJNQA';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+type CategoryGroup = 'game' | 'voucher' | 'vpn';
+
 const CATEGORY_ALIASES: Record<string, string[]> = {
   mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global', 'mlbb'],
   mobile_legends_brazil: ['mobile_legends_brazil', 'mlbb_brazil', 'mlbb_br'],
@@ -27,6 +29,49 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   netflix_us: ['netflix_us', 'netflix'],
   minecraft_minecoins: ['minecraft_minecoins', 'minecraft'],
 };
+
+function detectCategoryGroup(slug: string, title = ''): CategoryGroup {
+  const s = `${slug} ${title}`.toLowerCase();
+  if (
+    s.includes('vpn') ||
+    s.includes('express') ||
+    s.includes('jumpjump') ||
+    s.includes('nord') ||
+    s.includes('surfshark') ||
+    s.includes('capcut') ||
+    s.includes('spotify') ||
+    s.includes('youtube') ||
+    s.includes('canva')
+  ) {
+    return 'vpn';
+  }
+  if (
+    s.includes('gift') ||
+    s.includes('voucher') ||
+    s.includes('card') ||
+    s.includes('itunes') ||
+    s.includes('app_store') ||
+    s.includes('app store') ||
+    s.includes('google_play') ||
+    s.includes('google play') ||
+    s.includes('netflix') ||
+    s.includes('roblox') ||
+    s.includes('robux') ||
+    s.includes('minecraft') ||
+    s.includes('minecoin') ||
+    s.includes('discord') ||
+    s.includes('telegram') ||
+    s.includes('smile') ||
+    s.includes('steam') ||
+    s.includes('razer') ||
+    s.includes('psn') ||
+    s.includes('playstation') ||
+    s.includes('xbox')
+  ) {
+    return 'voucher';
+  }
+  return 'game';
+}
 
 function normalizeLabel(s: string) {
   return String(s || '')
@@ -48,25 +93,25 @@ function getPackageSignatures(text: string): string[] {
   if (lower.includes('twilight') && lower.includes('pass')) sigs.add('twilight_pass');
   if (lower.includes('weekly') && lower.includes('card')) sigs.add('weekly_card');
 
-  // e.g. "50_5_diamonds_first_top_up_bonus" or "78_8_diamonds"
-  const idPlus = lower.match(/^(\d+)_(\d+)_(diamonds?|crystals?|uc|stars?)/);
+  const idPlus = lower.match(/(\d+)_(\d+)_(diamonds?|crystals?|uc|stars?)/);
   if (idPlus) {
-    const total = Number(idPlus[1]) + Number(idPlus[2]);
+    const base = Number(idPlus[1]);
+    const bonus = Number(idPlus[2]);
     const unit = idPlus[3].replace(/s$/, '');
-    sigs.add(`${total}_${unit}`);
+    sigs.add(`${base + bonus}_${unit}`);
+    sigs.add(`${base}_${unit}`);
   }
 
-  // e.g. "50 + 5 Diamonds" or "50 Diamonds + 5 Bonus"
   const titlePlus = lower.match(/(\d+)\s*(?:diamonds?|crystals?|uc|stars?)?\s*\+\s*(\d+)/);
   if (titlePlus) {
-    const total = Number(titlePlus[1]) + Number(titlePlus[2]);
-    if (lower.includes('diamond')) sigs.add(`${total}_diamond`);
-    else if (lower.includes('crystal')) sigs.add(`${total}_crystal`);
-    else sigs.add(`${total}_diamond`);
+    const base = Number(titlePlus[1]);
+    const bonus = Number(titlePlus[2]);
+    const unit = lower.includes('crystal') ? 'crystal' : lower.includes('uc') ? 'uc' : lower.includes('star') ? 'star' : 'diamond';
+    sigs.add(`${base + bonus}_${unit}`);
+    sigs.add(`${base}_${unit}`);
   }
 
-  // e.g. "55 Diamonds", "60 UC", "100 Stars"
-  const singleNum = lower.match(/^(\d+)\s*[_\s-]*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr)/);
+  const singleNum = lower.match(/(\d+)\s*[_\s-]*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr|brl)/);
   if (singleNum) {
     const num = Number(singleNum[1]);
     const unit = singleNum[2].replace(/\s+/g, '').replace(/s$/, '');
@@ -78,18 +123,21 @@ function getPackageSignatures(text: string): string[] {
 
 function parseUsdPrice(o: any): number {
   const candidates = [
-    o?.price,
+    o?.reseller_price,
+    o?.final_price,
+    o?.discounted_price,
+    o?.net_price,
+    o?.user_price,
     o?.price_usd,
     o?.usd_price,
-    o?.reseller_price,
-    o?.sell_price,
-    o?.final_price,
-    o?.user_price,
+    o?.price,
     o?.usd,
     o?.cost,
     o?.amount,
     o?.unit_price,
     o?.rate,
+    o?.pricing?.reseller_price,
+    o?.pricing?.final_price,
     o?.pricing?.usd,
     o?.pricing?.price,
     o?.price?.usd,
@@ -121,13 +169,14 @@ async function fetchAllFzrOffers() {
     : catJson?.topups || catJson?.categories || catJson?.items || catJson?.data || [];
 
   const allOffers: any[] = [];
-  const BATCH_SIZE = 4;
+  const BATCH_SIZE = 6;
 
   for (let i = 0; i < categories.length; i += BATCH_SIZE) {
     const batch = categories.slice(i, i + BATCH_SIZE);
     const batchResults = await Promise.all(
       batch.map(async (c: any) => {
         const cid = String(c.category_id || c.id || c.slug || c.code || '');
+        const cname = String(c.title || c.name || cid);
         if (!cid) return [];
         const r = await fetch(
           `${FZR_BASE}/api/v2/topups/offers?category_id=${encodeURIComponent(cid)}`,
@@ -139,6 +188,7 @@ async function fetchAllFzrOffers() {
         return list.map((o: any) => ({
           ...o,
           category_id: String(o.category_id || cid),
+          category_name: cname,
           offer_id: String(o.offer_id || o.id || ''),
           title: String(o.title || o.name || o.offer_id || ''),
           usd: parseUsdPrice(o),
@@ -147,7 +197,7 @@ async function fetchAllFzrOffers() {
     );
     allOffers.push(...batchResults.flat());
     if (i + BATCH_SIZE < categories.length) {
-      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 100));
     }
   }
 
@@ -158,13 +208,19 @@ export async function GET() {
   try {
     const { data: dbItems, error } = await supabase.from('game_prices').select('*');
     if (error) throw error;
-    if (!dbItems || dbItems.length === 0) {
-      return NextResponse.json({ ok: false, message: 'No items in game_prices table yet' });
+
+    const configRow = (dbItems || []).find((r: any) => r.id === '__pricing_config__');
+    const groupRow = (dbItems || []).find((r: any) => r.id === '__group_config__');
+    let groupMap: Record<string, CategoryGroup> = {};
+    if (groupRow?.bonus) {
+      try {
+        groupMap = JSON.parse(groupRow.bonus);
+      } catch {}
     }
 
-    const configRow = dbItems.find((r: any) => r.id === '__pricing_config__');
     const rate = Number(configRow?.price) > 0 ? Number(configRow.price) : 4460;
     const margin = configRow?.base_usd !== undefined && configRow?.base_usd !== null ? Number(configRow.base_usd) : 10;
+    const autoImportAllFzr = String(configRow?.bonus || '').includes('auto_import_fzr');
 
     const liveOffers = await fetchAllFzrOffers();
     if (!liveOffers || liveOffers.length === 0) {
@@ -192,9 +248,10 @@ export async function GET() {
       }
     });
 
-    const updates: any[] = [];
-    for (const item of dbItems) {
-      if (item.id === '__pricing_config__') continue;
+    const dedupMap = new Map<string, any>();
+
+    for (const item of dbItems || []) {
+      if (item.id === '__pricing_config__' || item.id === '__group_config__') continue;
 
       const catRaw = String(item.category || '');
       const catCandidates = CATEGORY_ALIASES[catRaw] || [catRaw.toLowerCase()];
@@ -210,27 +267,6 @@ export async function GET() {
             if (matchedUsd) break;
           }
         }
-        // ±2 diamond tolerance (e.g. 343 vs 344, 514 vs 516, 705 vs 706)
-        if (!matchedUsd) {
-          const dm = (item.name || '').toLowerCase().match(/^(\d+)\s*diamonds?/);
-          if (dm) {
-            const n = Number(dm[1]);
-            for (const delta of [1, -1, 2, -2]) {
-              matchedUsd = byCatAndSig.get(`${c}::${n + delta}_diamond`);
-              if (matchedUsd) break;
-            }
-          }
-        }
-        // Weekly Pass x N multiplier
-        if (!matchedUsd) {
-          const wpMult = (item.name || '').toLowerCase().match(/weekly\s*pass\s*x\s*(\d+)/);
-          if (wpMult) {
-            const singleWp = byCatAndSig.get(`${c}::weekly_pass`);
-            if (singleWp && singleWp > 0) {
-              matchedUsd = Number((singleWp * Number(wpMult[1])).toFixed(4));
-            }
-          }
-        }
         if (matchedUsd && matchedUsd > 0) break;
       }
 
@@ -238,7 +274,7 @@ export async function GET() {
       if (effectiveUsd > 0) {
         const costInMmk = effectiveUsd * rate;
         const newSellPrice = Math.ceil(costInMmk + costInMmk * (margin / 100));
-        updates.push({
+        dedupMap.set(`${item.category}::${item.id}`, {
           id: item.id,
           category: item.category,
           name: item.name,
@@ -249,6 +285,40 @@ export async function GET() {
       }
     }
 
+    if (autoImportAllFzr) {
+      liveOffers.forEach((o: any) => {
+        const cid = String(o.category_id || '').trim();
+        const oid = String(o.offer_id || o.id || '').trim();
+        const usd = Number(o.usd || 0);
+        if (!cid || !oid || usd <= 0) return;
+
+        if (!groupMap[cid]) {
+          groupMap[cid] = detectCategoryGroup(cid, String(o.category_name || ''));
+        }
+
+        const costInMmk = usd * rate;
+        const newSellPrice = Math.ceil(costInMmk + costInMmk * (margin / 100));
+        dedupMap.set(`${cid}::${oid}`, {
+          id: oid,
+          category: cid,
+          name: String(o.title || o.name || oid),
+          bonus: 'FZR Auto',
+          base_usd: usd,
+          price: newSellPrice,
+        });
+      });
+    }
+
+    dedupMap.set('__system__::__group_config__', {
+      id: '__group_config__',
+      category: '__system__',
+      name: 'Category Group Mapping',
+      bonus: JSON.stringify(groupMap),
+      price: 0,
+      base_usd: 0,
+    });
+
+    const updates = Array.from(dedupMap.values());
     if (updates.length > 0) {
       const { error: upsertErr } = await supabase.from('game_prices').upsert(updates);
       if (upsertErr) throw upsertErr;
