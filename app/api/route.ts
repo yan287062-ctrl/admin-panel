@@ -25,6 +25,10 @@ function parseUsdPrice(o: any): number {
     o?.price,
     o?.price_usd,
     o?.usd_price,
+    o?.reseller_price,
+    o?.sell_price,
+    o?.final_price,
+    o?.user_price,
     o?.usd,
     o?.cost,
     o?.amount,
@@ -32,6 +36,8 @@ function parseUsdPrice(o: any): number {
     o?.rate,
     o?.pricing?.usd,
     o?.pricing?.price,
+    o?.price?.usd,
+    o?.price?.amount,
   ];
   for (const val of candidates) {
     if (typeof val === 'number' && val > 0) return val;
@@ -201,7 +207,8 @@ export async function GET(req: NextRequest) {
         : d?.topups || d?.categories || d?.items || d?.data || [];
 
       const allOffers: any[] = [];
-      const BATCH_SIZE = 5;
+      let rawSample: any = null;
+      const BATCH_SIZE = 4;
 
       for (let i = 0; i < categories.length; i += BATCH_SIZE) {
         const batch = categories.slice(i, i + BATCH_SIZE);
@@ -212,12 +219,13 @@ export async function GET(req: NextRequest) {
             const r = await safeJsonFetch(
               `${FZR_BASE}/api/v2/topups/offers?category_id=${encodeURIComponent(cid)}`,
               { method: 'GET', headers: getFzrHeaders(), cache: 'no-store' },
-              1
+              2
             );
             if (!r.ok) return [];
             const list = Array.isArray(r.data)
               ? r.data
               : r.data?.offers || r.data?.items || r.data?.data || [];
+            if (!rawSample && list.length > 0) rawSample = list[0];
             return list.map((o: any) => ({
               ...o,
               category_id: String(o.category_id || cid),
@@ -228,13 +236,16 @@ export async function GET(req: NextRequest) {
           })
         );
         allOffers.push(...batchResults.flat());
+        if (i + BATCH_SIZE < categories.length) {
+          await new Promise((r) => setTimeout(r, 150));
+        }
       }
 
       return NextResponse.json({
         ok: true,
         categoriesCount: categories.length,
         offersCount: allOffers.length,
-        sampleOffer: allOffers[0] || null,
+        sampleOffer: rawSample,
         categories,
         offers: allOffers,
       });
