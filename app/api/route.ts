@@ -22,18 +22,21 @@ function getFzrHeaders(extraHeaders?: Record<string, string>) {
 
 function parseUsdPrice(o: any): number {
   const candidates = [
-    o?.price,
+    o?.reseller_price,
+    o?.final_price,
+    o?.discounted_price,
+    o?.net_price,
+    o?.user_price,
     o?.price_usd,
     o?.usd_price,
-    o?.reseller_price,
-    o?.sell_price,
-    o?.final_price,
-    o?.user_price,
+    o?.price,
     o?.usd,
     o?.cost,
     o?.amount,
     o?.unit_price,
     o?.rate,
+    o?.pricing?.reseller_price,
+    o?.pricing?.final_price,
     o?.pricing?.usd,
     o?.pricing?.price,
     o?.price?.usd,
@@ -215,6 +218,7 @@ export async function GET(req: NextRequest) {
         const batchResults = await Promise.all(
           batch.map(async (c: any) => {
             const cid = String(c.category_id || c.id || c.slug || c.code || '');
+            const cname = String(c.title || c.name || cid);
             if (!cid) return [];
             const r = await safeJsonFetch(
               `${FZR_BASE}/api/v2/topups/offers?category_id=${encodeURIComponent(cid)}`,
@@ -229,6 +233,7 @@ export async function GET(req: NextRequest) {
             return list.map((o: any) => ({
               ...o,
               category_id: String(o.category_id || cid),
+              category_name: cname,
               offer_id: String(o.offer_id || o.id || ''),
               title: String(o.title || o.name || o.offer_id || ''),
               usd: parseUsdPrice(o),

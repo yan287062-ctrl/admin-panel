@@ -419,7 +419,7 @@ const initialGamePrices: Record<string, any[]> = {
 };
 
 const CATEGORY_ALIASES: Record<string, string[]> = {
-  mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global'],
+  mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global', 'mlbb'],
   mobile_legends_brazil: ['mobile_legends_brazil', 'mlbb_brazil', 'mlbb_br'],
   mobile_legends_philippines: ['mobile_legends_philippines', 'mlbb_philippines', 'mlbb_ph'],
   pubg_mobile_manual: ['pubg_mobile_manual', 'pubg_mobile', 'pubg_mobile_global', 'pubg'],
@@ -429,6 +429,18 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   genshin_impact_global: ['genshin_impact_global', 'genshin_impact'],
   genshin_impact_login: ['genshin_impact_login', 'genshin_impact'],
   smileCoin: ['smilecoin', 'smile_coin', 'smile_one'],
+  roblox_global: ['roblox_global', 'roblox'],
+  roblox_id: ['roblox_id', 'roblox_indonesia'],
+  roblox_robux_us: ['roblox_robux_us', 'roblox_us'],
+  discord_global: ['discord_global', 'discord'],
+  app_store_itunes_us: ['app_store_itunes_us', 'app_store_us', 'itunes_us'],
+  netflix_us: ['netflix_us', 'netflix'],
+  minecraft_minecoins: ['minecraft_minecoins', 'minecraft'],
+  eafc_mobile_id: ['eafc_mobile_id', 'eafc_id'],
+  eafc_mobile_my: ['eafc_mobile_my', 'eafc_my'],
+  heartopia: ['heartopia'],
+  capcut: ['capcut'],
+  aniimo: ['aniimo'],
 };
 
 const getGameLogo = (gameName: string) => {
@@ -469,31 +481,51 @@ function normalizeLabel(s: string) {
     .replace(/[^a-z0-9]+/g, '');
 }
 
-function getPackageSignature(name: string) {
-  const lower = String(name || '').toLowerCase();
-  if (lower.includes('weekly') && lower.includes('pass')) {
+function getPackageSignatures(text: string): string[] {
+  const lower = String(text || '').toLowerCase().trim();
+  const sigs = new Set<string>();
+  if (!lower) return [];
+
+  sigs.add(normalizeLabel(lower));
+
+  if (lower.includes('weekly') && (lower.includes('pass') || lower.includes('diamond_pass'))) {
     const mult = lower.match(/x\s*(\d+)/);
-    return mult ? `weekly_pass_${mult[1]}` : 'weekly_pass';
+    sigs.add(mult ? `weekly_pass_${mult[1]}` : 'weekly_pass');
   }
-  if (lower.includes('twilight') && lower.includes('pass')) return 'twilight_pass';
-  if (lower.includes('weekly') && lower.includes('card')) return 'weekly_card';
+  if (lower.includes('twilight') && lower.includes('pass')) sigs.add('twilight_pass');
+  if (lower.includes('weekly') && lower.includes('card')) sigs.add('weekly_card');
 
-  const plusMatch = lower.match(/(\d+)\s*\+\s*(\d+)/);
-  if (plusMatch) {
-    const total = Number(plusMatch[1]) + Number(plusMatch[2]);
-    if (lower.includes('diamond')) return `${total}_diamonds`;
-    if (lower.includes('crystal')) return `${total}_crystals`;
-    return `${total}_qty`;
+  const idPlus = lower.match(/(\d+)_(\d+)_(diamonds?|crystals?|uc|stars?)/);
+  if (idPlus) {
+    const base = Number(idPlus[1]);
+    const bonus = Number(idPlus[2]);
+    const unit = idPlus[3].replace(/s$/, '');
+    sigs.add(`${base + bonus}_${unit}`);
+    sigs.add(`${base}_${unit}`);
   }
 
-  const singleNum = lower.match(/^(\d+)\s*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr)/);
+  const titlePlus = lower.match(/(\d+)\s*(?:diamonds?|crystals?|uc|stars?)?\s*\+\s*(\d+)/);
+  if (titlePlus) {
+    const base = Number(titlePlus[1]);
+    const bonus = Number(titlePlus[2]);
+    const unit = lower.includes('crystal') ? 'crystal' : lower.includes('uc') ? 'uc' : lower.includes('star') ? 'star' : 'diamond';
+    sigs.add(`${base + bonus}_${unit}`);
+    sigs.add(`${base}_${unit}`);
+  }
+
+  const singleNum = lower.match(/(\d+)\s*[_\s-]*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr|brl)/);
   if (singleNum) {
     const num = Number(singleNum[1]);
     const unit = singleNum[2].replace(/\s+/g, '').replace(/s$/, '');
-    return `${num}_${unit}`;
+    sigs.add(`${num}_${unit}`);
   }
 
-  return normalizeLabel(name);
+  const brlPrefix = lower.match(/brl\s*[_\s-]*(\d+)/);
+  if (brlPrefix) {
+    sigs.add(`${Number(brlPrefix[1])}_brl`);
+  }
+
+  return Array.from(sigs);
 }
 
 export default function AdminPanel() {
@@ -506,6 +538,10 @@ export default function AdminPanel() {
   const [walletTopups, setWalletTopups] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [gamePrices, setGamePrices] = useState(initialGamePrices);
+  const [liveSyncedKeys, setLiveSyncedKeys] = useState<Record<string, boolean>>({});
+  const [fzrAllOffersCache, setFzrAllOffersCache] = useState<any[]>([]);
+  const [fzrInspectCategory, setFzrInspectCategory] = useState('mobile_legends_global');
+  const [manualFzrOfferLinks, setManualFzrOfferLinks] = useState<Record<string, string>>({});
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -570,6 +606,13 @@ export default function AdminPanel() {
   const [stats, setStats] = useState({
     todaySales: 0, monthSales: 0, totalSales: 0, pendingOrders: 0, totalWalletAmount: 0, topGame: 'N/A', completionRate: 0, doneOrdersCount: 0, totalOrdersCount: 0
   });
+
+  useEffect(() => {
+    try {
+      const savedLinks = localStorage.getItem('painggyi_fzr_manual_links');
+      if (savedLinks) setManualFzrOfferLinks(JSON.parse(savedLinks));
+    } catch {}
+  }, []);
 
   const fetchRealPrices = async () => {
     try {
@@ -824,47 +867,90 @@ export default function AdminPanel() {
       }
 
       const liveOffers: any[] = data.offers || [];
+      setFzrAllOffersCache(liveOffers);
+
       const byCatAndOffer = new Map<string, number>();
-      const byCatAndName = new Map<string, number>();
       const byCatAndSig = new Map<string, number>();
 
       liveOffers.forEach((o: any) => {
         const cid = String(o.category_id || '').toLowerCase();
         const oid = String(o.offer_id || o.id || '').toLowerCase();
-        const title = normalizeLabel(o.title || o.name || '');
-        const sig = getPackageSignature(o.title || o.name || '');
         const usd = Number(o.usd ?? o.price ?? o.price_usd ?? o.usd_price ?? 0);
         if (usd > 0 && cid) {
           if (oid) byCatAndOffer.set(`${cid}::${oid}`, usd);
-          if (title) byCatAndName.set(`${cid}::${title}`, usd);
-          if (sig && !byCatAndSig.has(`${cid}::${sig}`)) byCatAndSig.set(`${cid}::${sig}`, usd);
+          const allSigs = new Set([
+            ...getPackageSignatures(o.title || o.name || ''),
+            ...getPackageSignatures(oid),
+          ]);
+          allSigs.forEach((sig) => {
+            if (sig && !byCatAndSig.has(`${cid}::${sig}`)) {
+              byCatAndSig.set(`${cid}::${sig}`, usd);
+            }
+          });
         }
       });
 
       const updatedPrices = JSON.parse(JSON.stringify(gamePrices));
+      const nextLiveMap: Record<string, boolean> = {};
       let matchedCount = 0;
 
       Object.keys(updatedPrices).forEach((catKey) => {
         const catCandidates = CATEGORY_ALIASES[catKey] || [catKey.toLowerCase()];
         updatedPrices[catKey] = updatedPrices[catKey].map((item: any) => {
+          const itemKey = `${catKey}::${item.id}`;
+          const manualLinkedKey = manualFzrOfferLinks[itemKey];
           const idLower = String(item.id || '').toLowerCase();
-          const normName = normalizeLabel(item.name || '');
-          const sig = getPackageSignature(item.name || '');
+          const itemSigs = getPackageSignatures(item.name || '');
 
           let liveUsd: number | undefined;
-          for (const c of catCandidates) {
-            liveUsd =
-              byCatAndOffer.get(`${c}::${idLower}`) ??
-              byCatAndName.get(`${c}::${normName}`) ??
-              byCatAndSig.get(`${c}::${sig}`);
-            if (liveUsd && liveUsd > 0) break;
+          if (manualLinkedKey) {
+            liveUsd = byCatAndOffer.get(manualLinkedKey.toLowerCase());
+          }
+          if (!liveUsd) {
+            for (const c of catCandidates) {
+              liveUsd = byCatAndOffer.get(`${c}::${idLower}`);
+              if (!liveUsd) {
+                for (const sig of itemSigs) {
+                  liveUsd = byCatAndSig.get(`${c}::${sig}`);
+                  if (liveUsd) break;
+                }
+              }
+              if (!liveUsd) {
+                const dm = (item.name || '').toLowerCase().match(/(\d+)\s*diamonds?/);
+                if (dm) {
+                  const n = Number(dm[1]);
+                  for (const delta of [1, -1, 2, -2]) {
+                    liveUsd = byCatAndSig.get(`${c}::${n + delta}_diamond`);
+                    if (liveUsd) break;
+                  }
+                }
+              }
+              if (!liveUsd) {
+                const wpMult = (item.name || '').toLowerCase().match(/weekly\s*pass\s*x\s*(\d+)/);
+                if (wpMult) {
+                  const singleWp = byCatAndSig.get(`${c}::weekly_pass`);
+                  if (singleWp && singleWp > 0) {
+                    liveUsd = Number((singleWp * Number(wpMult[1])).toFixed(4));
+                  }
+                }
+              }
+              if (liveUsd && liveUsd > 0) break;
+            }
           }
 
           if (liveUsd && liveUsd > 0) {
             matchedCount++;
+            nextLiveMap[itemKey] = true;
             const costInMmk = liveUsd * bulkRate;
             const finalPrice = Math.ceil(costInMmk + costInMmk * (bulkMargin / 100));
             return { ...item, base_usd: liveUsd, price: finalPrice };
+          }
+
+          const fallbackUsd = Number(item.base_usd) || 0;
+          if (fallbackUsd > 0) {
+            const costInMmk = fallbackUsd * bulkRate;
+            const finalPrice = Math.ceil(costInMmk + costInMmk * (bulkMargin / 100));
+            return { ...item, price: finalPrice };
           }
           return item;
         });
@@ -880,6 +966,7 @@ export default function AdminPanel() {
       }
 
       setGamePrices(updatedPrices);
+      setLiveSyncedKeys(nextLiveMap);
 
       const allItems: any[] = [
         {
@@ -908,12 +995,41 @@ export default function AdminPanel() {
       if (!saveRes.success) throw new Error(saveRes.error);
 
       setPriceSyncNotice(
-        `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး MMK ဈေးနှုန်းများ Auto ပြင်ဆင် Save လုပ်ပြီးပါပြီ!`
+        `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအမှန်များ ဆွဲယူပြီး Rate ${bulkRate} Ks / Profit ${bulkMargin}% ဖြင့် Save လုပ်ပြီးပါပြီ!`
       );
     } catch (err: any) {
       setPriceSyncDebug('❌ Sync Error: ' + err.message);
     } finally {
       setIsSyncingFzrPrices(false);
+    }
+  };
+
+  const handleLinkFzrOfferToItem = (categoryKey: string, itemId: string, compositeKey: string) => {
+    const itemKey = `${categoryKey}::${itemId}`;
+    const updatedLinks = { ...manualFzrOfferLinks };
+    if (!compositeKey) {
+      delete updatedLinks[itemKey];
+    } else {
+      updatedLinks[itemKey] = compositeKey;
+    }
+    setManualFzrOfferLinks(updatedLinks);
+    try {
+      localStorage.setItem('painggyi_fzr_manual_links', JSON.stringify(updatedLinks));
+    } catch {}
+
+    const matchedOffer = fzrAllOffersCache.find(
+      (o) => `${String(o.category_id).toLowerCase()}::${String(o.offer_id).toLowerCase()}` === compositeKey.toLowerCase()
+    );
+    if (matchedOffer && Number(matchedOffer.usd) > 0) {
+      const usd = Number(matchedOffer.usd);
+      const finalPrice = Math.ceil(usd * bulkRate + usd * bulkRate * (bulkMargin / 100));
+      setGamePrices((prev) => ({
+        ...prev,
+        [categoryKey]: prev[categoryKey].map((it) =>
+          it.id === itemId ? { ...it, base_usd: usd, price: finalPrice } : it
+        ),
+      }));
+      setLiveSyncedKeys((prev) => ({ ...prev, [itemKey]: true }));
     }
   };
 
@@ -951,7 +1067,15 @@ export default function AdminPanel() {
     }
     setGamePrices(prev => ({
       ...prev,
-      [category]: prev[category].map(item => item.id === id ? { ...item, [field]: sanitizedPrice } : item)
+      [category]: prev[category].map(item => {
+        if (item.id !== id) return item;
+        if (field === 'base_usd') {
+          const usdVal = Number(sanitizedPrice) || 0;
+          const autoMmk = usdVal > 0 ? Math.ceil(usdVal * bulkRate + usdVal * bulkRate * (bulkMargin / 100)) : item.price;
+          return { ...item, base_usd: sanitizedPrice, price: autoMmk };
+        }
+        return { ...item, [field]: sanitizedPrice };
+      })
     }));
   };
 
@@ -1216,12 +1340,16 @@ export default function AdminPanel() {
   };
 
   const categoryNames: Record<string, string> = {
-    mobile_legends_global: 'Mobile Legends (Global)', mobile_legends_brazil: 'Mobile Legends (BR)', pubg_mobile_manual: 'PUBG UC', telegram: 'Telegram Premium', genshin_impact_global: 'Genshin Impact (Global)',
+    mobile_legends_global: 'Mobile Legends (Global)', mobile_legends_brazil: 'Mobile Legends (BR)', mobile_legends_philippines: 'Mobile Legends (PH)', pubg_mobile_manual: 'PUBG UC', telegram: 'Telegram Premium', genshin_impact_global: 'Genshin Impact (Global)',
     magic_chess_gogo_global: 'Magic Chess Go Go', ucPack: 'UC Packs', heartopia: 'Heartopia', eafc_mobile_id: 'EAFC Mobile (ID)', eafc_mobile_my: 'EAFC Mobile (MY)',
     genshin_impact_login: 'Genshin Impact (Login)', capcut: 'CapCut', discord_global: 'Discord (Global)', app_store_itunes_us: 'App Store & iTunes (US)', netflix_us: 'Netflix (US)',
     roblox_global: 'Roblox (Global)', roblox_id: 'Roblox (ID)', roblox_robux_us: 'Roblox Robux (US)', minecraft_minecoins: 'Minecraft (Minecoins)', smileCoin: 'Smile Coin', aniimo: 'Aniimo',
     spotify: 'Spotify Premium', jumpjump: 'Jump Jump VPN', expressvpn: 'Express VPN'
   };
+
+  const uniqueFzrCategories = Array.from(
+    new Map(fzrAllOffersCache.map((o) => [String(o.category_id), String(o.category_name || o.category_id)])).entries()
+  );
 
   if (!isLoggedIn) {
     return (
@@ -1745,7 +1873,7 @@ export default function AdminPanel() {
                 </div>
               )}
 
-              <div className={`p-6 mb-8 flex flex-col md:flex-row gap-6 items-end ${glassIridescentCard}`}>
+              <div className={`p-6 mb-6 flex flex-col md:flex-row gap-6 items-end ${glassIridescentCard}`}>
                 <div className="flex-1 w-full">
                   <label className="block text-xs font-bold text-[#C3A9E0] uppercase mb-2">Exchange Rate (USD to MMK)</label>
                   <input
@@ -1772,45 +1900,128 @@ export default function AdminPanel() {
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {Object.entries(gamePrices).map(([categoryKey, items]) => (
-                  <div key={categoryKey} className={`overflow-hidden ${glassSubCard}`}>
-                    <button
-                      onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
-                      className="w-full flex justify-between items-center p-5"
+              {fzrAllOffersCache.length > 0 && (
+                <div className={`p-5 mb-8 space-y-3 ${glassSubCard}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-black uppercase text-[#8ee3fc]">
+                        📋 FazerCards Live USD Price List ({fzrAllOffersCache.length} Offers)
+                      </h3>
+                      <p className="text-[11px] text-[#C3A9E0]/75">
+                        FazerCards ထဲက ယနေ့ USD ဈေးအမှန်များကို ဒီမှာ တိုက်ရိုက်စစ်နိုင်ပါတယ်
+                      </p>
+                    </div>
+                    <select
+                      value={fzrInspectCategory}
+                      onChange={(e) => setFzrInspectCategory(e.target.value)}
+                      className={`px-3.5 py-2 text-xs font-bold ${glassInput}`}
                     >
-                      <h3 className="text-white font-bold text-sm uppercase">{categoryNames[categoryKey] || categoryKey}</h3>
-                      <span className="text-xs font-bold text-[#C3A9E0]">{items.length} items</span>
-                    </button>
-
-                    {expandedCategory === categoryKey && (
-                      <div className="p-6 border-t border-[#C3A9E0]/15 bg-[#191252]/45">
-                        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
-                          {(items as any[]).map((item) => (
-                            <div key={item.id} className="p-4 rounded-2xl border border-[#C3A9E0]/20 bg-[#281E76]/55">
-                              <h3 className="text-white/95 font-bold text-xs mb-3 uppercase truncate">{item.name}</h3>
-                              <div className="flex gap-3">
-                                <input
-                                  type="text"
-                                  placeholder="Base USD"
-                                  value={item.base_usd || ''}
-                                  onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'base_usd')}
-                                  className={`w-full py-2 px-3 text-sm font-bold ${glassInput}`}
-                                />
-                                <input
-                                  type="text"
-                                  value={item.price || ''}
-                                  onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'price')}
-                                  className={`w-full py-2 px-3 text-[#8ee3fc] text-sm font-black ${glassInput}`}
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                      {uniqueFzrCategories.map(([cid, cname]) => (
+                        <option key={cid} value={cid} className="bg-[#191252]">
+                          {cname} ({cid})
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto pr-1">
+                    {fzrAllOffersCache
+                      .filter((o) => String(o.category_id) === String(fzrInspectCategory))
+                      .map((o, idx) => (
+                        <div
+                          key={`${o.offer_id}-${idx}`}
+                          className="p-2.5 rounded-xl bg-[#191252]/75 border border-[#C3A9E0]/20 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="truncate">
+                            <p className="font-bold text-white truncate">{o.title}</p>
+                            <p className="text-[10px] text-[#C3A9E0]/60 truncate">{o.offer_id}</p>
+                          </div>
+                          <span className="font-black text-emerald-300 shrink-0">${Number(o.usd).toFixed(4)}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                {Object.entries(gamePrices).map(([categoryKey, items]) => {
+                  const catAliases = CATEGORY_ALIASES[categoryKey] || [categoryKey.toLowerCase()];
+                  const categoryFzrOffers = fzrAllOffersCache.filter((o) =>
+                    catAliases.includes(String(o.category_id).toLowerCase())
+                  );
+
+                  return (
+                    <div key={categoryKey} className={`overflow-hidden ${glassSubCard}`}>
+                      <button
+                        onClick={() => setExpandedCategory(expandedCategory === categoryKey ? null : categoryKey)}
+                        className="w-full flex justify-between items-center p-5"
+                      >
+                        <h3 className="text-white font-bold text-sm uppercase">{categoryNames[categoryKey] || categoryKey}</h3>
+                        <span className="text-xs font-bold text-[#C3A9E0]">{items.length} items</span>
+                      </button>
+
+                      {expandedCategory === categoryKey && (
+                        <div className="p-6 border-t border-[#C3A9E0]/15 bg-[#191252]/45">
+                          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+                            {(items as any[]).map((item) => {
+                              const itemKey = `${categoryKey}::${item.id}`;
+                              const isLive = !!liveSyncedKeys[itemKey];
+                              return (
+                                <div key={item.id} className="p-4 rounded-2xl border border-[#C3A9E0]/20 bg-[#281E76]/55">
+                                  <div className="flex items-center justify-between gap-2 mb-3">
+                                    <h3 className="text-white/95 font-bold text-xs uppercase truncate">{item.name}</h3>
+                                    {isLive ? (
+                                      <span className="shrink-0 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                                        ● LIVE FZR
+                                      </span>
+                                    ) : (
+                                      <span className="shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#191252]/80 text-[#C3A9E0]/70 border border-[#C3A9E0]/25">
+                                        MANUAL
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex gap-3">
+                                    <input
+                                      type="text"
+                                      placeholder="Base USD"
+                                      value={item.base_usd || ''}
+                                      onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'base_usd')}
+                                      className={`w-full py-2 px-3 text-sm font-bold ${glassInput}`}
+                                    />
+                                    <input
+                                      type="text"
+                                      value={item.price || ''}
+                                      onChange={(e) => handlePriceChange(categoryKey as keyof typeof gamePrices, item.id, e.target.value, 'price')}
+                                      className={`w-full py-2 px-3 text-[#8ee3fc] text-sm font-black ${glassInput}`}
+                                    />
+                                  </div>
+                                  {categoryFzrOffers.length > 0 && (
+                                    <select
+                                      value={manualFzrOfferLinks[itemKey] || ''}
+                                      onChange={(e) => handleLinkFzrOfferToItem(categoryKey, item.id, e.target.value)}
+                                      className={`mt-2.5 w-full py-1.5 px-2.5 text-[11px] font-semibold ${glassInput}`}
+                                    >
+                                      <option value="" className="bg-[#191252]">
+                                        {isLive ? '✓ Auto-matched FZR Offer' : 'Link FZR Offer manually...'}
+                                      </option>
+                                      {categoryFzrOffers.map((fo, i) => {
+                                        const val = `${String(fo.category_id).toLowerCase()}::${String(fo.offer_id).toLowerCase()}`;
+                                        return (
+                                          <option key={`${val}-${i}`} value={val} className="bg-[#191252]">
+                                            {fo.title} (${Number(fo.usd).toFixed(4)})
+                                          </option>
+                                        );
+                                      })}
+                                    </select>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

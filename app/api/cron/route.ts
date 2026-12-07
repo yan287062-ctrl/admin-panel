@@ -9,7 +9,7 @@ const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 const CATEGORY_ALIASES: Record<string, string[]> = {
-  mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global'],
+  mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global', 'mlbb'],
   mobile_legends_brazil: ['mobile_legends_brazil', 'mlbb_brazil', 'mlbb_br'],
   mobile_legends_philippines: ['mobile_legends_philippines', 'mlbb_philippines', 'mlbb_ph'],
   pubg_mobile_manual: ['pubg_mobile_manual', 'pubg_mobile', 'pubg_mobile_global', 'pubg'],
@@ -19,6 +19,13 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   genshin_impact_global: ['genshin_impact_global', 'genshin_impact'],
   genshin_impact_login: ['genshin_impact_login', 'genshin_impact'],
   smileCoin: ['smilecoin', 'smile_coin', 'smile_one'],
+  roblox_global: ['roblox_global', 'roblox'],
+  roblox_id: ['roblox_id', 'roblox_indonesia'],
+  roblox_robux_us: ['roblox_robux_us', 'roblox_us'],
+  discord_global: ['discord_global', 'discord'],
+  app_store_itunes_us: ['app_store_itunes_us', 'app_store_us', 'itunes_us'],
+  netflix_us: ['netflix_us', 'netflix'],
+  minecraft_minecoins: ['minecraft_minecoins', 'minecraft'],
 };
 
 function normalizeLabel(s: string) {
@@ -27,31 +34,46 @@ function normalizeLabel(s: string) {
     .replace(/[^a-z0-9]+/g, '');
 }
 
-function getPackageSignature(name: string) {
-  const lower = String(name || '').toLowerCase();
-  if (lower.includes('weekly') && lower.includes('pass')) {
+function getPackageSignatures(text: string): string[] {
+  const lower = String(text || '').toLowerCase().trim();
+  const sigs = new Set<string>();
+  if (!lower) return [];
+
+  sigs.add(normalizeLabel(lower));
+
+  if (lower.includes('weekly') && (lower.includes('pass') || lower.includes('diamond_pass'))) {
     const mult = lower.match(/x\s*(\d+)/);
-    return mult ? `weekly_pass_${mult[1]}` : 'weekly_pass';
+    sigs.add(mult ? `weekly_pass_${mult[1]}` : 'weekly_pass');
   }
-  if (lower.includes('twilight') && lower.includes('pass')) return 'twilight_pass';
-  if (lower.includes('weekly') && lower.includes('card')) return 'weekly_card';
+  if (lower.includes('twilight') && lower.includes('pass')) sigs.add('twilight_pass');
+  if (lower.includes('weekly') && lower.includes('card')) sigs.add('weekly_card');
 
-  const plusMatch = lower.match(/(\d+)\s*\+\s*(\d+)/);
-  if (plusMatch) {
-    const total = Number(plusMatch[1]) + Number(plusMatch[2]);
-    if (lower.includes('diamond')) return `${total}_diamonds`;
-    if (lower.includes('crystal')) return `${total}_crystals`;
-    return `${total}_qty`;
+  // e.g. "50_5_diamonds_first_top_up_bonus" or "78_8_diamonds"
+  const idPlus = lower.match(/^(\d+)_(\d+)_(diamonds?|crystals?|uc|stars?)/);
+  if (idPlus) {
+    const total = Number(idPlus[1]) + Number(idPlus[2]);
+    const unit = idPlus[3].replace(/s$/, '');
+    sigs.add(`${total}_${unit}`);
   }
 
-  const singleNum = lower.match(/^(\d+)\s*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr)/);
+  // e.g. "50 + 5 Diamonds" or "50 Diamonds + 5 Bonus"
+  const titlePlus = lower.match(/(\d+)\s*(?:diamonds?|crystals?|uc|stars?)?\s*\+\s*(\d+)/);
+  if (titlePlus) {
+    const total = Number(titlePlus[1]) + Number(titlePlus[2]);
+    if (lower.includes('diamond')) sigs.add(`${total}_diamond`);
+    else if (lower.includes('crystal')) sigs.add(`${total}_crystal`);
+    else sigs.add(`${total}_diamond`);
+  }
+
+  // e.g. "55 Diamonds", "60 UC", "100 Stars"
+  const singleNum = lower.match(/^(\d+)\s*[_\s-]*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr)/);
   if (singleNum) {
     const num = Number(singleNum[1]);
     const unit = singleNum[2].replace(/\s+/g, '').replace(/s$/, '');
-    return `${num}_${unit}`;
+    sigs.add(`${num}_${unit}`);
   }
 
-  return normalizeLabel(name);
+  return Array.from(sigs);
 }
 
 function parseUsdPrice(o: any): number {
@@ -150,19 +172,23 @@ export async function GET() {
     }
 
     const byCatAndOffer = new Map<string, number>();
-    const byCatAndName = new Map<string, number>();
     const byCatAndSig = new Map<string, number>();
 
     liveOffers.forEach((o: any) => {
       const cid = String(o.category_id || '').toLowerCase();
       const oid = String(o.offer_id || o.id || '').toLowerCase();
-      const title = normalizeLabel(o.title || o.name || '');
-      const sig = getPackageSignature(o.title || o.name || '');
       const usd = Number(o.usd || parseUsdPrice(o) || 0);
       if (usd > 0 && cid) {
         if (oid) byCatAndOffer.set(`${cid}::${oid}`, usd);
-        if (title) byCatAndName.set(`${cid}::${title}`, usd);
-        if (sig && !byCatAndSig.has(`${cid}::${sig}`)) byCatAndSig.set(`${cid}::${sig}`, usd);
+        const allSigs = new Set([
+          ...getPackageSignatures(o.title || o.name || ''),
+          ...getPackageSignatures(oid),
+        ]);
+        allSigs.forEach((sig) => {
+          if (sig && !byCatAndSig.has(`${cid}::${sig}`)) {
+            byCatAndSig.set(`${cid}::${sig}`, usd);
+          }
+        });
       }
     });
 
@@ -173,27 +199,51 @@ export async function GET() {
       const catRaw = String(item.category || '');
       const catCandidates = CATEGORY_ALIASES[catRaw] || [catRaw.toLowerCase()];
       const id = String(item.id || '').toLowerCase();
-      const normName = normalizeLabel(item.name || '');
-      const sig = getPackageSignature(item.name || '');
+      const itemSigs = getPackageSignatures(item.name || '');
 
       let matchedUsd: number | undefined;
       for (const c of catCandidates) {
-        matchedUsd =
-          byCatAndOffer.get(`${c}::${id}`) ??
-          byCatAndName.get(`${c}::${normName}`) ??
-          byCatAndSig.get(`${c}::${sig}`);
+        matchedUsd = byCatAndOffer.get(`${c}::${id}`);
+        if (!matchedUsd) {
+          for (const sig of itemSigs) {
+            matchedUsd = byCatAndSig.get(`${c}::${sig}`);
+            if (matchedUsd) break;
+          }
+        }
+        // ±2 diamond tolerance (e.g. 343 vs 344, 514 vs 516, 705 vs 706)
+        if (!matchedUsd) {
+          const dm = (item.name || '').toLowerCase().match(/^(\d+)\s*diamonds?/);
+          if (dm) {
+            const n = Number(dm[1]);
+            for (const delta of [1, -1, 2, -2]) {
+              matchedUsd = byCatAndSig.get(`${c}::${n + delta}_diamond`);
+              if (matchedUsd) break;
+            }
+          }
+        }
+        // Weekly Pass x N multiplier
+        if (!matchedUsd) {
+          const wpMult = (item.name || '').toLowerCase().match(/weekly\s*pass\s*x\s*(\d+)/);
+          if (wpMult) {
+            const singleWp = byCatAndSig.get(`${c}::weekly_pass`);
+            if (singleWp && singleWp > 0) {
+              matchedUsd = Number((singleWp * Number(wpMult[1])).toFixed(4));
+            }
+          }
+        }
         if (matchedUsd && matchedUsd > 0) break;
       }
 
-      if (matchedUsd && matchedUsd > 0) {
-        const costInMmk = matchedUsd * rate;
+      const effectiveUsd = matchedUsd && matchedUsd > 0 ? matchedUsd : Number(item.base_usd) || 0;
+      if (effectiveUsd > 0) {
+        const costInMmk = effectiveUsd * rate;
         const newSellPrice = Math.ceil(costInMmk + costInMmk * (margin / 100));
         updates.push({
           id: item.id,
           category: item.category,
           name: item.name,
           bonus: item.bonus,
-          base_usd: matchedUsd,
+          base_usd: effectiveUsd,
           price: newSellPrice,
         });
       }
