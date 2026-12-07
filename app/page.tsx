@@ -418,6 +418,19 @@ const initialGamePrices: Record<string, any[]> = {
   ]
 };
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  mobile_legends_global: ['mobile_legends_global', 'mobile_legends', 'mlbb_global'],
+  mobile_legends_brazil: ['mobile_legends_brazil', 'mlbb_brazil', 'mlbb_br'],
+  mobile_legends_philippines: ['mobile_legends_philippines', 'mlbb_philippines', 'mlbb_ph'],
+  pubg_mobile_manual: ['pubg_mobile_manual', 'pubg_mobile', 'pubg_mobile_global', 'pubg'],
+  ucPack: ['ucpack', 'pubg_mobile_uc_pack', 'pubg_uc_pack', 'pubg_mobile'],
+  telegram: ['telegram', 'telegram_stars', 'telegram_premium'],
+  magic_chess_gogo_global: ['magic_chess_gogo_global', 'magic_chess_go_go', 'magic_chess'],
+  genshin_impact_global: ['genshin_impact_global', 'genshin_impact'],
+  genshin_impact_login: ['genshin_impact_login', 'genshin_impact'],
+  smileCoin: ['smilecoin', 'smile_coin', 'smile_one'],
+};
+
 const getGameLogo = (gameName: string) => {
   const name = gameName?.toLowerCase() || '';
   if (name.includes('mobile legends') || name.includes('mlbb') || name.includes('mob')) return '/mlbb.png';
@@ -454,6 +467,33 @@ function normalizeLabel(s: string) {
   return String(s || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '');
+}
+
+function getPackageSignature(name: string) {
+  const lower = String(name || '').toLowerCase();
+  if (lower.includes('weekly') && lower.includes('pass')) {
+    const mult = lower.match(/x\s*(\d+)/);
+    return mult ? `weekly_pass_${mult[1]}` : 'weekly_pass';
+  }
+  if (lower.includes('twilight') && lower.includes('pass')) return 'twilight_pass';
+  if (lower.includes('weekly') && lower.includes('card')) return 'weekly_card';
+
+  const plusMatch = lower.match(/(\d+)\s*\+\s*(\d+)/);
+  if (plusMatch) {
+    const total = Number(plusMatch[1]) + Number(plusMatch[2]);
+    if (lower.includes('diamond')) return `${total}_diamonds`;
+    if (lower.includes('crystal')) return `${total}_crystals`;
+    return `${total}_qty`;
+  }
+
+  const singleNum = lower.match(/^(\d+)\s*(diamonds?|uc|stars?|robux|minecoins?|fc\s*points?|usd|idr)/);
+  if (singleNum) {
+    const num = Number(singleNum[1]);
+    const unit = singleNum[2].replace(/\s+/g, '').replace(/s$/, '');
+    return `${num}_${unit}`;
+  }
+
+  return normalizeLabel(name);
 }
 
 export default function AdminPanel() {
@@ -506,6 +546,7 @@ export default function AdminPanel() {
   const [bulkMargin, setBulkMargin] = useState(10);
   const [isSyncingFzrPrices, setIsSyncingFzrPrices] = useState(false);
   const [priceSyncNotice, setPriceSyncNotice] = useState('');
+  const [priceSyncDebug, setPriceSyncDebug] = useState('');
 
   const [calcRate, setCalcRate] = useState(4460);
   const [calcUsd, setCalcUsd] = useState('');
@@ -774,6 +815,7 @@ export default function AdminPanel() {
   const syncLiveFzrPricesNow = async () => {
     setIsSyncingFzrPrices(true);
     setPriceSyncNotice('');
+    setPriceSyncDebug('');
     try {
       const res = await fetch('/api?action=all_offers');
       const data = await res.json();
@@ -783,18 +825,19 @@ export default function AdminPanel() {
 
       const liveOffers: any[] = data.offers || [];
       const byCatAndOffer = new Map<string, number>();
-      const byOfferOnly = new Map<string, number>();
       const byCatAndName = new Map<string, number>();
+      const byCatAndSig = new Map<string, number>();
 
       liveOffers.forEach((o: any) => {
         const cid = String(o.category_id || '').toLowerCase();
         const oid = String(o.offer_id || o.id || '').toLowerCase();
         const title = normalizeLabel(o.title || o.name || '');
-        const usd = Number(o.price ?? o.usd_price ?? o.cost ?? o.amount_usd ?? 0);
-        if (usd > 0) {
-          if (cid && oid) byCatAndOffer.set(`${cid}::${oid}`, usd);
-          if (oid && !byOfferOnly.has(oid)) byOfferOnly.set(oid, usd);
-          if (cid && title) byCatAndName.set(`${cid}::${title}`, usd);
+        const sig = getPackageSignature(o.title || o.name || '');
+        const usd = Number(o.usd ?? o.price ?? o.price_usd ?? o.usd_price ?? 0);
+        if (usd > 0 && cid) {
+          if (oid) byCatAndOffer.set(`${cid}::${oid}`, usd);
+          if (title) byCatAndName.set(`${cid}::${title}`, usd);
+          if (sig && !byCatAndSig.has(`${cid}::${sig}`)) byCatAndSig.set(`${cid}::${sig}`, usd);
         }
       });
 
@@ -802,26 +845,39 @@ export default function AdminPanel() {
       let matchedCount = 0;
 
       Object.keys(updatedPrices).forEach((catKey) => {
-        const catLower = catKey.toLowerCase();
+        const catCandidates = CATEGORY_ALIASES[catKey] || [catKey.toLowerCase()];
         updatedPrices[catKey] = updatedPrices[catKey].map((item: any) => {
           const idLower = String(item.id || '').toLowerCase();
           const normName = normalizeLabel(item.name || '');
-          const liveUsd =
-            byCatAndOffer.get(`${catLower}::${idLower}`) ??
-            byCatAndName.get(`${catLower}::${normName}`) ??
-            byOfferOnly.get(idLower);
+          const sig = getPackageSignature(item.name || '');
 
-          const nextUsd = liveUsd && liveUsd > 0 ? liveUsd : Number(item.base_usd) || 0;
-          if (liveUsd && liveUsd > 0) matchedCount++;
+          let liveUsd: number | undefined;
+          for (const c of catCandidates) {
+            liveUsd =
+              byCatAndOffer.get(`${c}::${idLower}`) ??
+              byCatAndName.get(`${c}::${normName}`) ??
+              byCatAndSig.get(`${c}::${sig}`);
+            if (liveUsd && liveUsd > 0) break;
+          }
 
-          if (nextUsd > 0) {
-            const costInMmk = nextUsd * bulkRate;
+          if (liveUsd && liveUsd > 0) {
+            matchedCount++;
+            const costInMmk = liveUsd * bulkRate;
             const finalPrice = Math.ceil(costInMmk + costInMmk * (bulkMargin / 100));
-            return { ...item, base_usd: nextUsd, price: finalPrice };
+            return { ...item, base_usd: liveUsd, price: finalPrice };
           }
           return item;
         });
       });
+
+      if (matchedCount === 0) {
+        setPriceSyncDebug(
+          `⚠️ FZR API Response: Categories=${data.categoriesCount ?? 0}, Offers=${liveOffers.length}, Sample=${JSON.stringify(
+            data.sampleOffer || {}
+          )}`
+        );
+        return;
+      }
 
       setGamePrices(updatedPrices);
 
@@ -852,10 +908,10 @@ export default function AdminPanel() {
       if (!saveRes.success) throw new Error(saveRes.error);
 
       setPriceSyncNotice(
-        `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး MMK ဈေးနှုန်းများ Auto ပြင်ဆင် Save လုပ်ပြီးပါပြီ! (နေ့စဉ် Auto Cron လည်း ချိတ်ဆက်ပြီး)`
+        `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအသစ်များ ဆွဲယူပြီး MMK ဈေးနှုန်းများ Auto ပြင်ဆင် Save လုပ်ပြီးပါပြီ!`
       );
     } catch (err: any) {
-      alert('❌ Sync Error: ' + err.message);
+      setPriceSyncDebug('❌ Sync Error: ' + err.message);
     } finally {
       setIsSyncingFzrPrices(false);
     }
@@ -1674,6 +1730,12 @@ export default function AdminPanel() {
               {priceSyncNotice && (
                 <div className="bg-[#4C9AB2]/20 border border-[#4C9AB2]/55 text-[#9ce8ff] p-4 rounded-2xl text-xs font-bold text-center mb-6">
                   {priceSyncNotice}
+                </div>
+              )}
+
+              {priceSyncDebug && (
+                <div className="bg-amber-500/20 border border-amber-400/55 text-amber-100 p-4 rounded-2xl text-xs font-mono break-all mb-6">
+                  {priceSyncDebug}
                 </div>
               )}
 
