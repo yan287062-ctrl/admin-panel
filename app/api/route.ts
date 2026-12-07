@@ -4,10 +4,42 @@ import { createClient } from '@supabase/supabase-js';
 const TELEGRAM_BOT_TOKEN = '8911924033:AAHoXq6poQPUBkOhT1nOLRr2ZmrCDbH_2lc';
 const TELEGRAM_CHAT_ID = '1934339791';
 const FAZER_API_KEY = 'fc_b81b5a48bd470b2a29e6de1b';
+const FZR_BASE = 'https://api.fzr.cards';
 
 const supabaseUrl = 'https://admin.painggyishop.cyou/api/supabase';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlamZoc3V3YWptemlrbXVkbWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NjA4NzUsImV4cCI6MjEwMzMzNjg3NX0.x3EVXbqCmrq0yiGlKI6GrWadKWU9TuXKs5F3w8uJNQA';
 const supabase = createClient(supabaseUrl, supabaseKey);
+
+async function safeJsonFetch(url: string, init: RequestInit) {
+  const res = await fetch(url, init);
+  const rawText = await res.text();
+  try {
+    const parsed = JSON.parse(rawText);
+    return { ok: res.ok, status: res.status, data: parsed };
+  } catch {
+    const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 220);
+    return {
+      ok: false,
+      status: res.status,
+      data: {
+        ok: false,
+        success: false,
+        httpStatus: res.status,
+        endpoint: url,
+        error: `Non-JSON response (HTTP ${res.status}): ${snippet}`,
+      },
+    };
+  }
+}
+
+function getFzrHeaders(extraHeaders?: Record<string, string>) {
+  return {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    Authorization: `Bearer ${FAZER_API_KEY}`,
+    ...(extraHeaders || {}),
+  };
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,64 +47,95 @@ export async function GET(req: NextRequest) {
     const action = searchParams.get('action') || 'balance';
 
     if (action === 'balance') {
-      const candidateUrls = [
-        'https://reseller.fazercards.com/api/v1/balance',
-        'https://reseller.fazercards.com/api/v1/user',
-        'https://reseller.fazercards.com/api/v1/profile',
-        'https://reseller.fazercards.com/api/v1/account',
+      const candidatePaths = [
+        '/api/v2/account',
+        '/api/v2/account/balance',
+        '/api/v2/me',
+        '/api/v2/balance',
       ];
 
-      for (const url of candidateUrls) {
-        try {
-          const res = await fetch(url, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${FAZER_API_KEY}`,
-            },
-            cache: 'no-store',
+      for (const path of candidatePaths) {
+        const result = await safeJsonFetch(`${FZR_BASE}${path}`, {
+          method: 'GET',
+          headers: getFzrHeaders(),
+          cache: 'no-store',
+        });
+
+        if (result.ok && result.data) {
+          const d = result.data;
+          const bal =
+            d?.balance ??
+            d?.usd_balance ??
+            d?.usd ??
+            d?.account?.balance ??
+            d?.account?.usd_balance ??
+            d?.data?.balance ??
+            d?.data?.usd_balance ??
+            d?.data?.usd;
+
+          return NextResponse.json({
+            ok: true,
+            source: path,
+            balance: bal ?? 0,
+            data: d,
           });
-          if (res.ok) {
-            const data = await res.json();
-            return NextResponse.json({ ok: true, source: url, data });
-          }
-        } catch {
-          // Try next endpoint
         }
       }
 
       return NextResponse.json(
-        { ok: false, error: 'FazerCards reseller API balance endpoint မတွေ့ပါ' },
+        { ok: false, error: 'Balance endpoint not found on api.fzr.cards' },
         { status: 404 }
       );
     }
 
     if (action === 'categories') {
-      const res = await fetch('https://reseller.fazercards.com/api/v1/categories', {
+      const result = await safeJsonFetch(`${FZR_BASE}/api/v2/topups`, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${FAZER_API_KEY}`,
-        },
+        headers: getFzrHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
+
+      if (!result.ok) {
+        return NextResponse.json(result.data, { status: result.status || 502 });
+      }
+
+      const d = result.data;
+      const categories = Array.isArray(d)
+        ? d
+        : d?.topups || d?.categories || d?.items || d?.data || [];
+
+      return NextResponse.json({
+        ok: true,
+        categories,
+        raw: d,
+      });
     }
 
     if (action === 'offers') {
       const categoryId = searchParams.get('category_id') || '';
-      const url = `https://reseller.fazercards.com/api/v1/offers${categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : ''}`;
-      const res = await fetch(url, {
+      const url = `${FZR_BASE}/api/v2/topups/offers${
+        categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : ''
+      }`;
+      const result = await safeJsonFetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${FAZER_API_KEY}`,
-        },
+        headers: getFzrHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
+
+      if (!result.ok) {
+        return NextResponse.json(result.data, { status: result.status || 502 });
+      }
+
+      const d = result.data;
+      const offers = Array.isArray(d)
+        ? d
+        : d?.offers || d?.items || d?.data || [];
+
+      return NextResponse.json({
+        ok: true,
+        offers,
+        raw: d,
+      });
     }
 
     if (action === 'order') {
@@ -80,16 +143,15 @@ export async function GET(req: NextRequest) {
       if (!orderId) {
         return NextResponse.json({ ok: false, error: 'orderId is required' }, { status: 400 });
       }
-      const res = await fetch(`https://reseller.fazercards.com/api/v1/order/${encodeURIComponent(orderId)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${FAZER_API_KEY}`,
-        },
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
+      const result = await safeJsonFetch(
+        `${FZR_BASE}/api/v2/orders/${encodeURIComponent(orderId)}`,
+        {
+          method: 'GET',
+          headers: getFzrHeaders(),
+          cache: 'no-store',
+        }
+      );
+      return NextResponse.json(result.data, { status: result.status || 502 });
     }
 
     return NextResponse.json({ ok: false, error: 'Unsupported action' }, { status: 400 });
@@ -104,15 +166,11 @@ export async function POST(req: Request) {
 
     if (body?.source === 'fzr_admin') {
       const { category_id, offer_id, fields = {}, idempotencyKey } = body;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${FAZER_API_KEY}`,
-      };
-      if (idempotencyKey) {
-        headers['Idempotency-Key'] = String(idempotencyKey);
-      }
+      const headers = getFzrHeaders(
+        idempotencyKey ? { 'Idempotency-Key': String(idempotencyKey) } : undefined
+      );
 
-      const fzrRes = await fetch('https://reseller.fazercards.com/api/v1/order', {
+      const fzrResult = await safeJsonFetch(`${FZR_BASE}/api/v2/topups/order`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -121,36 +179,34 @@ export async function POST(req: Request) {
           fields,
         }),
       });
-      const fzrData = await fzrRes.json();
-      return NextResponse.json(fzrData, { status: fzrRes.status });
+      return NextResponse.json(fzrResult.data, { status: fzrResult.status || 502 });
     }
 
     const { order_id, player_id, zone_id, item_name, game_name, price } = body;
 
-    const fazerResponse = await fetch('https://reseller.fazercards.com/api/v1/order', {
+    const fazerResult = await safeJsonFetch(`${FZR_BASE}/api/v2/topups/order`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${FAZER_API_KEY}`
-      },
+      headers: getFzrHeaders(order_id ? { 'Idempotency-Key': `order_${order_id}` } : undefined),
       body: JSON.stringify({
-        game: game_name,
-        item: item_name,
-        player_id: player_id,
-        zone_id: zone_id || ''
-      })
+        category_id: String(game_name || ''),
+        offer_id: String(item_name || ''),
+        fields: {
+          additionalProp1: String(player_id || ''),
+          ...(zone_id ? { additionalProp2: String(zone_id) } : {}),
+        },
+      }),
     });
 
-    const fazerData = await fazerResponse.json();
+    const fazerData = fazerResult.data || {};
     let statusMsg = '';
     let isSuccess = false;
 
-    if (fazerData.ok || fazerData.success) {
+    if (fazerResult.ok && (fazerData.ok || fazerData.success || fazerData.order)) {
       isSuccess = true;
       statusMsg = '✅ FazerCards တွင် အောင်မြင်စွာ ဝယ်ယူပြီးပါပြီ။ (Auto-Topup Success)';
       await supabase.from('orders').update({ status: 'success' }).eq('id', order_id);
     } else {
-      statusMsg = `❌ ဝယ်ယူမှု ကျရှုံးပါသည်: ${fazerData.message || 'Unknown Error'}`;
+      statusMsg = `❌ ဝယ်ယူမှု ကျရှုံးပါသည်: ${fazerData.message || fazerData.error || 'Unknown Error'}`;
       await supabase.from('orders').update({ status: 'pending' }).eq('id', order_id);
     }
 
@@ -172,7 +228,10 @@ export async function POST(req: Request) {
       body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'HTML' })
     });
 
-    return NextResponse.json({ success: isSuccess, message: isSuccess ? "FazerCards သို့ အော်ဒါဝင်ပြီး Telegram သို့ Report ပို့ပြီးပါပြီ ✅" : statusMsg });
+    return NextResponse.json({
+      success: isSuccess,
+      message: isSuccess ? 'FazerCards သို့ အော်ဒါဝင်ပြီး Telegram သို့ Report ပို့ပြီးပါပြီ ✅' : statusMsg,
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
