@@ -20,6 +20,30 @@ function getFzrHeaders(extraHeaders?: Record<string, string>) {
   };
 }
 
+function parseUsdPrice(o: any): number {
+  const candidates = [
+    o?.price,
+    o?.price_usd,
+    o?.usd_price,
+    o?.usd,
+    o?.cost,
+    o?.amount,
+    o?.unit_price,
+    o?.rate,
+    o?.pricing?.usd,
+    o?.pricing?.price,
+  ];
+  for (const val of candidates) {
+    if (typeof val === 'number' && val > 0) return val;
+    if (typeof val === 'string') {
+      const cleaned = val.replace(/[^0-9.]/g, '');
+      const num = parseFloat(cleaned);
+      if (!Number.isNaN(num) && num > 0) return num;
+    }
+  }
+  return 0;
+}
+
 async function safeJsonFetch(url: string, init: RequestInit, retries = 2) {
   let lastError: any = null;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -176,37 +200,41 @@ export async function GET(req: NextRequest) {
         ? d
         : d?.topups || d?.categories || d?.items || d?.data || [];
 
-      const allOffersRes = await safeJsonFetch(`${FZR_BASE}/api/v2/topups/offers`, {
-        method: 'GET',
-        headers: getFzrHeaders(),
-        cache: 'no-store',
-      });
+      const allOffers: any[] = [];
+      const BATCH_SIZE = 5;
 
-      let allOffers: any[] = [];
-      if (allOffersRes.ok) {
-        const od = allOffersRes.data;
-        allOffers = Array.isArray(od) ? od : od?.offers || od?.items || od?.data || [];
-      }
-
-      if (allOffers.length === 0 && categories.length > 0) {
-        const perCat = await Promise.all(
-          categories.map(async (c: any) => {
-            const cid = String(c.category_id || c.id || '');
+      for (let i = 0; i < categories.length; i += BATCH_SIZE) {
+        const batch = categories.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.all(
+          batch.map(async (c: any) => {
+            const cid = String(c.category_id || c.id || c.slug || c.code || '');
             if (!cid) return [];
             const r = await safeJsonFetch(
               `${FZR_BASE}/api/v2/topups/offers?category_id=${encodeURIComponent(cid)}`,
-              { method: 'GET', headers: getFzrHeaders(), cache: 'no-store' }
+              { method: 'GET', headers: getFzrHeaders(), cache: 'no-store' },
+              1
             );
             if (!r.ok) return [];
-            const list = Array.isArray(r.data) ? r.data : r.data?.offers || r.data?.items || r.data?.data || [];
-            return list.map((o: any) => ({ ...o, category_id: o.category_id || cid }));
+            const list = Array.isArray(r.data)
+              ? r.data
+              : r.data?.offers || r.data?.items || r.data?.data || [];
+            return list.map((o: any) => ({
+              ...o,
+              category_id: String(o.category_id || cid),
+              offer_id: String(o.offer_id || o.id || ''),
+              title: String(o.title || o.name || o.offer_id || ''),
+              usd: parseUsdPrice(o),
+            }));
           })
         );
-        allOffers = perCat.flat();
+        allOffers.push(...batchResults.flat());
       }
 
       return NextResponse.json({
         ok: true,
+        categoriesCount: categories.length,
+        offersCount: allOffers.length,
+        sampleOffer: allOffers[0] || null,
         categories,
         offers: allOffers,
       });
