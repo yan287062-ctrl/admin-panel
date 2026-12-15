@@ -30,7 +30,7 @@ interface StoreSettings {
 
 const DEFAULT_STORE_SETTINGS: StoreSettings = {
   maintenance_mode: false,
-  maintenance_message: 'á€†á€­á€¯á€„á€ºá€…á€”á€…á€º á€á€±á€á€¹á€á€•á€¼á€¯á€•á€¼á€„á€ºá€”á€±á€•á€«á€žá€Šá€ºá‹ á€™á€€á€¼á€¬á€™á€® á€•á€¼á€”á€ºá€œá€Šá€ºá€–á€½á€„á€·á€ºá€œá€¾á€…á€ºá€•á€«á€™á€Šá€ºá‹',
+  maintenance_message: 'ဆိုင်စနစ် ခေတ္တပြုပြင်နေပါသည်။ မကြာမီ ပြန်လည်ဖွင့်လှစ်ပါမည်။',
   kpay_name: 'U Ye Paing Oo',
   kpay_phone: '',
   kpay_qr: '',
@@ -241,21 +241,56 @@ const getGameLogo = (gameName: string) => {
   return '/default-game.png';
 };
 
-// Design Tokens (OripioFin Light Green)
-const whiteCard = 'bg-white border border-[#EAECEF] rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.04)]';
-const softInnerCard = 'bg-[#F8F9FB] border border-[#ECEEF2] rounded-xl';
-const lightInput = 'bg-white border border-[#E2E6EC] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F7D4E] focus:ring-2 focus:ring-[#0F7D4E]/15 outline-none transition-all';
-const emeraldBtn = 'bg-[#0F7D4E] hover:bg-[#0B663F] text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50';
-const darkBtn = 'bg-gradient-to-r from-[#181A1F] to-[#2B2F38] hover:opacity-95 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50';
-const ghostBtn = 'bg-white hover:bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] font-semibold rounded-xl transition-all';
-
-function getStatusMeta(status: string) {
+function getStatusMeta(status: string, isDark: boolean) {
   const s = String(status || '').toLowerCase();
-  if (s === 'done' || s === 'success') return { label: 'Completed', dot: 'bg-[#10B981]', text: 'text-[#059669]', pill: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]' };
-  if (s === 'pending') return { label: 'Pending', dot: 'bg-[#F59E0B]', text: 'text-[#D97706]', pill: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]' };
-  if (s === 'approved') return { label: 'In Progress', dot: 'bg-[#3B82F6]', text: 'text-[#2563EB]', pill: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' };
-  if (s === 'refunded') return { label: 'Refunded', dot: 'bg-[#6366F1]', text: 'text-[#4F46E5]', pill: 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]' };
-  return { label: status || 'Failed', dot: 'bg-[#EF4444]', text: 'text-[#DC2626]', pill: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' };
+  if (s === 'done' || s === 'success' || s === 'completed') {
+    return {
+      label: 'Completed',
+      dot: 'bg-[#10B981]',
+      text: isDark ? 'text-emerald-400' : 'text-[#059669]',
+      pill: isDark
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
+    };
+  }
+  if (s === 'pending') {
+    return {
+      label: 'Pending',
+      dot: 'bg-[#F59E0B]',
+      text: isDark ? 'text-amber-400' : 'text-[#D97706]',
+      pill: isDark
+        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+        : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
+    };
+  }
+  if (s === 'approved' || s === 'processing') {
+    return {
+      label: 'In Progress',
+      dot: 'bg-[#3B82F6]',
+      text: isDark ? 'text-blue-400' : 'text-[#2563EB]',
+      pill: isDark
+        ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+        : 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
+    };
+  }
+  if (s === 'refunded') {
+    return {
+      label: 'Refunded',
+      dot: 'bg-[#6366F1]',
+      text: isDark ? 'text-indigo-400' : 'text-[#4F46E5]',
+      pill: isDark
+        ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+        : 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]',
+    };
+  }
+  return {
+    label: status || 'Failed',
+    dot: 'bg-[#EF4444]',
+    text: isDark ? 'text-red-400' : 'text-[#DC2626]',
+    pill: isDark
+      ? 'bg-red-500/15 text-red-300 border-red-500/30'
+      : 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
+  };
 }
 
 function normalizeLabel(s: string) {
@@ -302,7 +337,16 @@ function formatCompactMmk(n: number) {
   return String(Math.round(n));
 }
 
+function formatSignedMmk(n: number) {
+  const val = Math.round(Number(n) || 0);
+  if (val > 0) return `+${val.toLocaleString()}`;
+  if (val < 0) return `-${Math.abs(val).toLocaleString()}`;
+  return '0';
+}
+
 export default function AdminPanel() {
+  const [isDark, setIsDark] = useState(false);
+
   const [authChecking, setAuthChecking] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState('Admin');
@@ -324,13 +368,12 @@ export default function AdminPanel() {
   const [priceCategorySearch, setPriceCategorySearch] = useState('');
   const [liveSyncedKeys, setLiveSyncedKeys] = useState<Record<string, boolean>>({});
   const [fzrAllOffersCache, setFzrAllOffersCache] = useState<any[]>([]);
-  const [fzrInspectCategory, setFzrInspectCategory] = useState('mobile_legends_global');
   const [manualFzrOfferLinks, setManualFzrOfferLinks] = useState<Record<string, string>>({});
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Feature 3: Slip Duplicate & AI Checker State
+  // Slip Duplicate & AI Checker State
   const [slipModal, setSlipModal] = useState<{
     url: string;
     orderId?: string;
@@ -344,7 +387,7 @@ export default function AdminPanel() {
   const [slipSaveMsg, setSlipSaveMsg] = useState('');
   const [verifiedSlips, setVerifiedSlips] = useState<any[]>([]);
 
-  // Feature 4: Security Audit Log & Blacklist State
+  // Security Audit Log & Blacklist State
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [blacklist, setBlacklist] = useState<any[]>([]);
   const [banInput, setBanInput] = useState('');
@@ -352,7 +395,7 @@ export default function AdminPanel() {
   const [banReason, setBanReason] = useState('');
   const [auditSearch, setAuditSearch] = useState('');
 
-  // Feature 5: Storefront Quick Controls & Promo Codes State
+  // Storefront Controls & Promo Codes State
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState('');
@@ -430,6 +473,69 @@ export default function AdminPanel() {
   const [annMessage, setAnnMessage] = useState('');
   const [annType, setAnnType] = useState('promo');
   const [isSendingAnn, setIsSendingAnn] = useState(false);
+
+  // Load Theme Preference
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('painggyi_admin_theme');
+      if (savedTheme === 'dark') setIsDark(true);
+    } catch {}
+  }, []);
+
+  const toggleTheme = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('painggyi_admin_theme', next ? 'dark' : 'light');
+      } catch {}
+      return next;
+    });
+  };
+
+  // Theme-Aware Design Tokens
+  const t = {
+    pageBg: isDark ? 'bg-[#0B0F14] text-slate-100' : 'bg-[#F6F7F9] text-[#111827]',
+    loginBg: isDark ? 'bg-[#0B0F14] text-slate-100' : 'bg-[#F3F5F8] text-[#111827]',
+    surface: isDark ? 'bg-[#121821] border-[#222B38]' : 'bg-white border-[#EAECEF]',
+    card: isDark
+      ? 'bg-[#121821] border border-[#222B38] rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]'
+      : 'bg-white border border-[#EAECEF] rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.04)]',
+    innerCard: isDark
+      ? 'bg-[#19212D] border border-[#263141] rounded-xl'
+      : 'bg-[#F8F9FB] border border-[#ECEEF2] rounded-xl',
+    input: isDark
+      ? 'bg-[#0E141C] border border-[#283445] rounded-xl text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all'
+      : 'bg-white border border-[#E2E6EC] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F7D4E] focus:ring-2 focus:ring-[#0F7D4E]/15 outline-none transition-all',
+    emeraldBtn:
+      'bg-[#0F7D4E] hover:bg-[#0B663F] text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50',
+    darkBtn: isDark
+      ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50'
+      : 'bg-gradient-to-r from-[#181A1F] to-[#2B2F38] hover:opacity-95 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50',
+    ghostBtn: isDark
+      ? 'bg-[#19212D] hover:bg-[#222D3D] text-slate-200 border border-[#2A3647] font-semibold rounded-xl transition-all'
+      : 'bg-white hover:bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] font-semibold rounded-xl transition-all',
+    textMain: isDark ? 'text-slate-100' : 'text-[#111827]',
+    textSub: isDark ? 'text-slate-400' : 'text-[#6B7280]',
+    textMuted: isDark ? 'text-slate-500' : 'text-[#9CA3AF]',
+    textAccent: isDark ? 'text-emerald-400' : 'text-[#0F7D4E]',
+    divider: isDark ? 'border-[#222B38]' : 'border-[#EAECEF]',
+    softDivider: isDark ? 'border-[#1E2633]' : 'border-[#F0F1F4]',
+    divideY: isDark ? 'divide-[#1E2633]' : 'divide-[#F1F3F6]',
+    tableHead: isDark ? 'bg-[#161E29] text-slate-400 border-[#222B38]' : 'bg-[#F8F9FB] text-[#6B7280] border-[#EAECEF]',
+    tableRowHover: isDark ? 'hover:bg-[#19212D]/70' : 'hover:bg-[#FAFBFD]',
+    noticeOk: isDark
+      ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
+      : 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]',
+    noticeWarn: isDark
+      ? 'bg-amber-500/15 border border-amber-500/30 text-amber-300'
+      : 'bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]',
+    noticeDanger: isDark
+      ? 'bg-red-500/15 border border-red-500/40 text-red-300'
+      : 'bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]',
+    preBox: isDark
+      ? 'bg-[#0B0F14] border border-[#243040] text-emerald-300'
+      : 'bg-[#F8F9FB] border border-[#E5E7EB] text-[#111827]',
+  };
 
   useEffect(() => {
     const checkSession = async () => {
@@ -574,7 +680,7 @@ export default function AdminPanel() {
       const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setJcStatusMsg(data.error || 'JCPlay Live data á€†á€½á€²á€šá€°á á€™á€›á€•á€«á‹');
+        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
         return;
       }
       const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
@@ -597,33 +703,67 @@ export default function AdminPanel() {
     }
   }, [isLoggedIn]);
 
-  // ==================== FEATURE 1: REAL NET PROFIT ENGINE ====================
-  const itemCostLookup = useMemo(() => {
-    const map = new Map<string, number>();
-    Object.values(gamePrices).forEach((items) => {
+  // ==================== REAL NET PROFIT ENGINE (ACCURATE MATCHING) ====================
+  const { costByCatAndName, costByUniqueName } = useMemo(() => {
+    const byCat = new Map<string, number>();
+    const nameCounts = new Map<string, number>();
+    const byName = new Map<string, number>();
+
+    Object.entries(gamePrices).forEach(([cat, items]) => {
+      const normCat = normalizeLabel(cat);
       (items as any[]).forEach((it) => {
         const usd = Number(it.base_usd || 0);
-        if (usd > 0) {
-          const normName = normalizeLabel(it.name || '');
-          if (normName && !map.has(normName)) map.set(normName, usd);
+        const normName = normalizeLabel(it.name || '');
+        if (usd > 0 && normName) {
+          byCat.set(`${normCat}::${normName}`, usd);
+          nameCounts.set(normName, (nameCounts.get(normName) || 0) + 1);
+          byName.set(normName, usd);
         }
       });
     });
-    return map;
+
+    const uniqueName = new Map<string, number>();
+    byName.forEach((usd, key) => {
+      if (nameCounts.get(key) === 1) uniqueName.set(key, usd);
+    });
+
+    return { costByCatAndName: byCat, costByUniqueName: uniqueName };
   }, [gamePrices]);
 
   const computeOrderEconomics = (order: any) => {
     const sell = Number(order.price) || 0;
+    if (sell <= 0) return { sell: 0, cost: 0, profit: 0, exact: true };
+
     if (Number(order.cost_mmk) > 0) {
       const cost = Number(order.cost_mmk);
       return { sell, cost, profit: sell - cost, exact: true };
     }
-    const matchedUsd = itemCostLookup.get(normalizeLabel(order.item_name || ''));
+
+    const normGame = normalizeLabel(order.game_name || '');
+    const normItem = normalizeLabel(order.item_name || '');
+    let matchedUsd: number | undefined;
+
+    if (normGame && normItem) {
+      costByCatAndName.forEach((usd, k) => {
+        if (matchedUsd) return;
+        const [catNorm, itemNorm] = k.split('::');
+        if (itemNorm === normItem && (catNorm.includes(normGame) || normGame.includes(catNorm))) {
+          matchedUsd = usd;
+        }
+      });
+    }
+    if (!matchedUsd && normItem) {
+      matchedUsd = costByUniqueName.get(normItem);
+    }
+
     if (matchedUsd && matchedUsd > 0) {
       const cost = Math.round(matchedUsd * bulkRate);
-      return { sell, cost, profit: sell - cost, exact: true };
+      // Guard against legacy historical rate distortions (e.g. old orders sold at lower FX)
+      if (cost > 0 && cost <= sell * 1.05) {
+        return { sell, cost, profit: sell - cost, exact: true };
+      }
     }
-    // Fallback estimation from configured margin
+
     const safeMargin = Math.max(0, Number(bulkMargin) || 10);
     const estCost = Math.round(sell / (1 + safeMargin / 100));
     return { sell, cost: estCost, profit: sell - estCost, exact: false };
@@ -647,8 +787,9 @@ export default function AdminPanel() {
 
     orders.forEach((order) => {
       const t = new Date(order.created_at).getTime();
-      if (order.status === 'pending') pendingOrders++;
-      else if (order.status === 'done' || order.status === 'success') {
+      const s = String(order.status || '').toLowerCase();
+      if (s === 'pending') pendingOrders++;
+      else if (s === 'done' || s === 'success' || s === 'completed') {
         doneOrdersCount++;
         const econ = computeOrderEconomics(order);
         totalSales += econ.sell;
@@ -678,7 +819,6 @@ export default function AdminPanel() {
       .filter((w) => w.status === 'done')
       .reduce((s, w) => s + (Number(w.amount) || 0), 0);
     const pendingWallets = walletTopups.filter((w) => w.status === 'pending').length;
-    const completionRate = orders.length > 0 ? Math.round((doneOrdersCount / orders.length) * 100) : 0;
     const avgMarginPct = totalSales > 0 ? ((totalProfit / totalSales) * 100).toFixed(1) : '0.0';
 
     return {
@@ -694,15 +834,17 @@ export default function AdminPanel() {
       totalWalletAmount,
       topGame: topProfitGames[0]?.name || 'N/A',
       topProfitGames,
-      completionRate,
       doneOrdersCount,
       totalOrdersCount: orders.length,
     };
-  }, [orders, walletTopups, itemCostLookup, bulkRate, bulkMargin]);
+  }, [orders, walletTopups, costByCatAndName, costByUniqueName, bulkRate, bulkMargin]);
 
   const cashFlowBars = useMemo(() => {
     const now = new Date();
-    const completedOrders = orders.filter((o) => o.status === 'done' || o.status === 'success');
+    const completedOrders = orders.filter((o) => {
+      const s = String(o.status || '').toLowerCase();
+      return s === 'done' || s === 'success' || s === 'completed';
+    });
 
     if (chartMode === 'daily') {
       const days: { label: string; fullLabel: string; total: number; profit: number; count: number }[] = [];
@@ -712,8 +854,8 @@ export default function AdminPanel() {
         const dayEnd = dayStart + 86400000;
         let total = 0, profit = 0, count = 0;
         completedOrders.forEach((o) => {
-          const t = new Date(o.created_at).getTime();
-          if (t >= dayStart && t < dayEnd) {
+          const ts = new Date(o.created_at).getTime();
+          if (ts >= dayStart && ts < dayEnd) {
             const econ = computeOrderEconomics(o);
             total += econ.sell;
             profit += econ.profit;
@@ -755,7 +897,7 @@ export default function AdminPanel() {
       });
     }
     return months;
-  }, [orders, chartMode, itemCostLookup, bulkRate, bulkMargin]);
+  }, [orders, chartMode, costByCatAndName, costByUniqueName, bulkRate, bulkMargin]);
 
   const maxChartVal = useMemo(() => {
     const mx = Math.max(...cashFlowBars.map((b) => b.total), 0);
@@ -776,7 +918,7 @@ export default function AdminPanel() {
 
   const activeBarIdx = hoveredBarIdx !== null ? hoveredBarIdx : peakBarIdx;
 
-  // ==================== FEATURE 3: SLIP CHECKER ACTIONS ====================
+  // ==================== SLIP CHECKER ACTIONS ====================
   const openSlipChecker = (url: string, meta?: { orderId?: string; walletId?: string; expectedAmount?: number }) => {
     setSlipModal({ url, ...meta });
     setSlipCheckResult(null);
@@ -786,7 +928,7 @@ export default function AdminPanel() {
 
   const runSlipCheck = async (useManual = false) => {
     if (!slipModal) return;
-    if (useManual && !manualSlipRef.trim()) return alert('Ref ID á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (useManual && !manualSlipRef.trim()) return alert('Ref ID ထည့်ပါ။');
     setSlipCheckLoading(true);
     setSlipCheckResult(null);
     setSlipSaveMsg('');
@@ -814,7 +956,7 @@ export default function AdminPanel() {
   };
 
   const saveVerifiedSlipRef = async () => {
-    if (!manualSlipRef.trim()) return alert('Ref ID á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!manualSlipRef.trim()) return alert('Ref ID ထည့်ပါ။');
     setSlipSaveMsg('');
     try {
       await adminMutation({
@@ -826,14 +968,14 @@ export default function AdminPanel() {
         wallet_id: slipModal?.walletId || null,
         slip_url: slipModal?.url || null,
       });
-      setSlipSaveMsg('âœ… Ref ID á€€á€­á€¯ Verified Database á€‘á€² á€™á€¾á€á€ºá€á€™á€ºá€¸á€á€„á€ºá€•á€¼á€®á€¸á€•á€«á€•á€¼á€® (á€”á€±á€¬á€€á€ºá€‘á€•á€º á€•á€¼á€”á€ºá€žá€¯á€¶á€¸á€œá€»á€¾á€„á€º Duplicate á€•á€¼á€•á€«á€™á€Šá€º)á‹');
+      setSlipSaveMsg('✅ Ref ID ကို Verified Database ထဲ မှတ်တမ်းတင်ပြီးပါပြီ (ပြန်သုံးလျှင် Duplicate ပြပါမည်)။');
       fetchSecurity();
     } catch (err: any) {
-      setSlipSaveMsg('âŒ ' + err.message);
+      setSlipSaveMsg('❌ ' + err.message);
     }
   };
 
-  // ==================== FEATURE 4: BLACKLIST ACTIONS ====================
+  // ==================== BLACKLIST ACTIONS ====================
   const bannedSet = useMemo(() => {
     const s = new Set<string>();
     blacklist.forEach((b) => s.add(String(b.identifier || '').toLowerCase()));
@@ -843,7 +985,7 @@ export default function AdminPanel() {
   const handleAddBan = async (e?: React.FormEvent, quickIdentifier?: string, quickType: 'email' | 'player_id' = 'email') => {
     if (e) e.preventDefault();
     const target = (quickIdentifier ?? banInput).trim().toLowerCase();
-    if (!target) return alert('Email á€žá€­á€¯á€·á€™á€Ÿá€¯á€á€º Player ID á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!target) return alert('Email သို့မဟုတ် Player ID ထည့်ပါ။');
     const reason = quickIdentifier ? 'Banned from Users tab' : banReason.trim() || 'Suspicious / Spam activity';
     try {
       await adminMutation({ action: 'blacklist_add', identifier: target, type: quickIdentifier ? quickType : banType, reason });
@@ -858,7 +1000,7 @@ export default function AdminPanel() {
   };
 
   const handleRemoveBan = async (id?: number, identifier?: string) => {
-    if (!window.confirm('Ban á€–á€¼á€¯á€á€ºá€•á€±á€¸á€™á€Šá€ºá€™á€¾á€¬ á€žá€±á€á€»á€¬á€•á€«á€žá€œá€¬á€¸?')) return;
+    if (!window.confirm('Ban ဖြုတ်ပေးမည်မှာ သေချာပါသလား?')) return;
     try {
       await adminMutation({ action: 'blacklist_remove', id, identifier });
       fetchSecurity();
@@ -867,7 +1009,7 @@ export default function AdminPanel() {
     }
   };
 
-  // ==================== FEATURE 5: STOREFRONT CONTROLS & PROMO ACTIONS ====================
+  // ==================== STOREFRONT CONTROLS & PROMO ACTIONS ====================
   const saveStoreSettings = async (overrideSettings?: StoreSettings) => {
     setSavingSettings(true);
     setSettingsMsg('');
@@ -875,10 +1017,10 @@ export default function AdminPanel() {
     try {
       await adminMutation({ action: 'save_store_settings', settings: payload });
       setStoreSettings(payload);
-      setSettingsMsg('âœ… Storefront Settings á€žá€­á€™á€ºá€¸á€†á€Šá€ºá€¸á€•á€¼á€®á€¸á€•á€«á€•á€¼á€®!');
+      setSettingsMsg('✅ Storefront Settings သိမ်းဆည်းပြီးပါပြီ!');
       setTimeout(() => setSettingsMsg(''), 3000);
     } catch (err: any) {
-      setSettingsMsg('âŒ ' + err.message);
+      setSettingsMsg('❌ ' + err.message);
     } finally {
       setSavingSettings(false);
     }
@@ -895,7 +1037,7 @@ export default function AdminPanel() {
 
   const handleCreatePromo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPromoCode.trim()) return alert('Promo Code á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!newPromoCode.trim()) return alert('Promo Code ထည့်ပါ။');
     try {
       await adminMutation({
         action: 'promo_create',
@@ -912,7 +1054,7 @@ export default function AdminPanel() {
     }
   };
 
-  // ==================== AUTH & EXISTING ACTIONS ====================
+  // ==================== AUTH & CORE ACTIONS ====================
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -954,7 +1096,7 @@ export default function AdminPanel() {
     try {
       await adminMutation({ action: 'update_order_status', id: order.id, status: 'approved' });
       fetchOrders();
-      alert('â³ Bot á€žá€­á€¯á€· á€¡á€±á€¬á€ºá€’á€«á€•á€­á€¯á€·á€”á€±á€•á€«á€žá€Šá€º... á€€á€»á€±á€¸á€‡á€°á€¸á€•á€¼á€¯á á€á€±á€á€¹á€á€…á€±á€¬á€„á€·á€ºá€•á€«á‹');
+      alert('⏳ Bot သို့ အော်ဒါပို့နေပါသည်... ကျေးဇူးပြု၍ ခေတ္တစောင့်ပါ။');
       const response = await fetch('/api/autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -969,9 +1111,9 @@ export default function AdminPanel() {
         }),
       });
       const result = await response.json();
-      if (result.success) alert('âœ… ' + result.message);
+      if (result.success) alert('✅ ' + result.message);
       else {
-        alert('âŒ Bot Error: ' + (result.message || result.error));
+        alert('❌ Bot Error: ' + (result.message || result.error));
         await adminMutation({ action: 'update_order_status', id: order.id, status: 'pending' });
       }
       fetchOrders();
@@ -994,7 +1136,7 @@ export default function AdminPanel() {
   };
 
   const deleteOrder = async (id: string) => {
-    if (!window.confirm('á€žá€±á€á€»á€¬á€•á€¼á€®á€œá€¬á€¸? á€¡á€±á€¬á€ºá€’á€«á€€á€­á€¯ á€–á€»á€€á€ºá€•á€…á€ºá€•á€«á€™á€Šá€ºá‹')) return;
+    if (!window.confirm('သေချာပြီလား? အော်ဒါကို ဖျက်ပစ်ပါမည်။')) return;
     try {
       await adminMutation({ action: 'delete_order', id });
       fetchOrders();
@@ -1004,11 +1146,11 @@ export default function AdminPanel() {
   };
 
   const refundOrder = async (order: any) => {
-    if (!order.user_email) return alert('á€’á€®á€¡á€±á€¬á€ºá€’á€«á€€ Email á€™á€•á€«á€á€²á€·á€¡á€á€½á€€á€º Wallet á€‘á€² á€„á€½á€±á€•á€¼á€”á€ºá€¡á€™á€ºá€¸á€œá€­á€¯á€· á€™á€›á€•á€«á‹');
-    if (!window.confirm(`${order.user_email} á€›á€²á€· Wallet á€žá€­á€¯á€· á€„á€½á€± ${order.price} Ks á€•á€¼á€”á€ºá€¡á€™á€ºá€¸á€™á€Šá€ºá€™á€¾á€¬ á€žá€±á€á€»á€¬á€•á€«á€žá€œá€¬á€¸?`)) return;
+    if (!order.user_email) return alert('ဒီအော်ဒါက Email မပါတဲ့အတွက် Wallet ထဲ ငွေပြန်အမ်းလို့ မရပါ။');
+    if (!window.confirm(`${order.user_email} ရဲ့ Wallet သို့ ငွေ ${order.price} Ks ပြန်အမ်းမည်မှာ သေချာပါသလား?`)) return;
     try {
       await adminMutation({ action: 'refund_order', id: order.id });
-      alert('âœ… á€„á€½á€±á€•á€¼á€”á€ºá€¡á€™á€ºá€¸á€á€¼á€„á€ºá€¸ (Refund) á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«á€žá€Šá€º!');
+      alert('✅ ငွေပြန်အမ်းခြင်း (Refund) အောင်မြင်ပါသည်!');
       fetchOrders();
       fetchUsers();
     } catch (err: any) {
@@ -1017,19 +1159,19 @@ export default function AdminPanel() {
   };
 
   const approveWalletTopup = async (id: string, email: string, amount: number) => {
-    if (!window.confirm(`${email} á€žá€­á€¯á€· á€„á€½á€± ${amount} Ks á€–á€¼á€Šá€·á€ºá€žá€½á€„á€ºá€¸á€•á€±á€¸á€™á€Šá€ºá€™á€¾á€¬ á€žá€±á€á€»á€¬á€•á€«á€žá€œá€¬á€¸?`)) return;
+    if (!window.confirm(`${email} သို့ ငွေ ${amount} Ks ဖြည့်သွင်းပေးမည်မှာ သေချာပါသလား?`)) return;
     try {
       await adminMutation({ action: 'approve_wallet', id });
       fetchWalletTopups();
       fetchUsers();
-      alert('âœ… Wallet á€žá€­á€¯á€· á€„á€½á€±á€–á€¼á€Šá€·á€ºá€žá€½á€„á€ºá€¸á€á€¼á€„á€ºá€¸ á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«á€žá€Šá€º!');
+      alert('✅ Wallet သို့ ငွေဖြည့်သွင်းခြင်း အောင်မြင်ပါသည်!');
     } catch (err: any) {
       alert('Error approving wallet: ' + err.message);
     }
   };
 
   const deleteWalletTopup = async (id: string) => {
-    if (!window.confirm('á€„á€½á€±á€–á€¼á€Šá€·á€ºá€™á€¾á€á€ºá€á€™á€ºá€¸á€€á€­á€¯ á€–á€»á€€á€ºá€•á€…á€ºá€•á€«á€™á€Šá€ºá€œá€¬á€¸?')) return;
+    if (!window.confirm('ငွေဖြည့်မှတ်တမ်းကို ဖျက်ပစ်ပါမည်လား?')) return;
     try {
       await adminMutation({ action: 'delete_wallet', id });
       fetchWalletTopups();
@@ -1041,7 +1183,7 @@ export default function AdminPanel() {
   const handleManualWalletAdjust = async (mode: 'add' | 'sub') => {
     if (!adjustUser) return;
     const amt = Number(adjustAmount);
-    if (!amt || amt <= 0) return alert('á€„á€½á€±á€•á€™á€¬á€ á€™á€¾á€”á€ºá€€á€”á€ºá€…á€½á€¬ á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!amt || amt <= 0) return alert('ငွေပမာဏ မှန်ကန်စွာ ထည့်ပါ။');
     setIsAdjustingWallet(true);
     try {
       await adminMutation({ action: 'adjust_wallet', email: adjustUser.email, amount: amt, mode });
@@ -1056,7 +1198,7 @@ export default function AdminPanel() {
   };
 
   const downloadCSV = (data: any[], filename: string) => {
-    if (data.length === 0) return alert('á€‘á€¯á€á€ºá€šá€°á€…á€›á€¬ á€’á€±á€á€¬á€™á€›á€¾á€­á€•á€«á‹');
+    if (data.length === 0) return alert('ထုတ်ယူစရာ ဒေတာမရှိပါ။');
     const headers = Object.keys(data[0]).join(',');
     const rows = data.map((obj) => Object.values(obj).map((val) => `"${val}"`).join(',')).join('\n');
     const blob = new Blob([headers + '\n' + rows], { type: 'text/csv;charset=utf-8;' });
@@ -1132,7 +1274,7 @@ export default function AdminPanel() {
   };
 
   const applyBulkPricing = () => {
-    if (!window.confirm(`Rate: ${bulkRate} Ks | Profit: ${bulkMargin}% á€–á€¼á€„á€·á€º Base USD á€›á€¾á€­á€žá€±á€¬ Item á€¡á€¬á€¸á€œá€¯á€¶á€¸ á€á€½á€€á€ºá€™á€Šá€ºá€œá€¬á€¸?`)) return;
+    if (!window.confirm(`Rate: ${bulkRate} Ks | Profit: ${bulkMargin}% ဖြင့် Base USD ရှိသော Item အားလုံး တွက်မည်လား?`)) return;
     const updatedPrices = { ...gamePrices };
     let changedCount = 0;
     Object.keys(updatedPrices).forEach((cat) => {
@@ -1146,7 +1288,7 @@ export default function AdminPanel() {
       });
     });
     setGamePrices(updatedPrices);
-    alert(`âœ… á€•á€…á€¹á€…á€Šá€ºá€¸ ${changedCount} á€á€¯ Auto á€á€½á€€á€ºá€á€»á€€á€ºá€•á€¼á€®á€¸á€•á€«á€•á€¼á€®á‹ 'Save All Changes' á€€á€­á€¯ á€†á€€á€ºá€”á€¾á€­á€•á€ºá€•á€«á‹`);
+    alert(`✅ ပစ္စည်း ${changedCount} ခု Auto တွက်ချက်ပြီးပါပြီ။ 'Save Prices' ကို ဆက်နှိပ်ပါ။`);
   };
 
   const importAllFzrItems = async () => {
@@ -1156,9 +1298,9 @@ export default function AdminPanel() {
     try {
       const res = await fetch('/api?action=all_offers', { credentials: 'same-origin' });
       const data = await res.json();
-      if (!res.ok || !data?.ok) throw new Error(data?.error || 'FazerCards offers á€†á€½á€²á€šá€°á á€™á€›á€•á€«');
+      if (!res.ok || !data?.ok) throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
       const liveOffers: any[] = data.offers || [];
-      if (liveOffers.length === 0) throw new Error('FazerCards API á€™á€¾ Offer list á€™á€›á€›á€¾á€­á€•á€«');
+      if (liveOffers.length === 0) throw new Error('FazerCards API မှ Offer list မရရှိပါ');
       setFzrAllOffersCache(liveOffers);
 
       const updatedPrices: Record<string, any[]> = JSON.parse(JSON.stringify(gamePrices));
@@ -1211,9 +1353,9 @@ export default function AdminPanel() {
 
       const allItems = buildDedupedItemsPayload(updatedPrices, true, nextGroups);
       await adminMutation({ action: 'save_prices', items: allItems });
-      setPriceSyncNotice(`âœ… Category ${importedCategories.size} á€á€¯á€”á€¾á€„á€·á€º Item ${importedCount} á€á€¯á€œá€¯á€¶á€¸ Save á€œá€¯á€•á€ºá€•á€¼á€®á€¸á€•á€«á€•á€¼á€®!`);
+      setPriceSyncNotice(`✅ Category ${importedCategories.size} ခုနှင့် Item ${importedCount} ခုလုံး Save လုပ်ပြီးပါပြီ!`);
     } catch (err: any) {
-      setPriceSyncDebug('âŒ Import Error: ' + err.message);
+      setPriceSyncDebug('❌ Import Error: ' + err.message);
     } finally {
       setIsImportingAllFzr(false);
     }
@@ -1226,7 +1368,7 @@ export default function AdminPanel() {
     try {
       const res = await fetch('/api?action=all_offers', { credentials: 'same-origin' });
       const data = await res.json();
-      if (!res.ok || !data?.ok) throw new Error(data?.error || 'FazerCards offers á€†á€½á€²á€šá€°á á€™á€›á€•á€«');
+      if (!res.ok || !data?.ok) throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
       const liveOffers: any[] = data.offers || [];
       setFzrAllOffersCache(liveOffers);
 
@@ -1285,15 +1427,15 @@ export default function AdminPanel() {
       });
 
       if (matchedCount === 0) {
-        setPriceSyncDebug(`âš ï¸ Matched 0 items. Categories=${data.categoriesCount ?? 0}, Offers=${liveOffers.length}`);
+        setPriceSyncDebug(`⚠️ Matched 0 items. Categories=${data.categoriesCount ?? 0}, Offers=${liveOffers.length}`);
         return;
       }
       setGamePrices(updatedPrices);
       setLiveSyncedKeys(nextLiveMap);
       await adminMutation({ action: 'save_prices', items: buildDedupedItemsPayload(updatedPrices) });
-      setPriceSyncNotice(`âœ… Live Item ${matchedCount} á€á€¯á á€šá€”á€±á€· USD á€ˆá€±á€¸á€¡á€™á€¾á€”á€ºá€™á€»á€¬á€¸ Save á€œá€¯á€•á€ºá€•á€¼á€®á€¸á€•á€«á€•á€¼á€®!`);
+      setPriceSyncNotice(`✅ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအမှန်များ Save လုပ်ပြီးပါပြီ!`);
     } catch (err: any) {
-      setPriceSyncDebug('âŒ Sync Error: ' + err.message);
+      setPriceSyncDebug('❌ Sync Error: ' + err.message);
     } finally {
       setIsSyncingFzrPrices(false);
     }
@@ -1355,11 +1497,11 @@ export default function AdminPanel() {
 
   const handleSendAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!annTitle || !annMessage) return alert('á€á€±á€«á€„á€ºá€¸á€…á€‰á€ºá€”á€¾á€„á€·á€º á€…á€¬á€žá€¬á€¸ á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!annTitle || !annMessage) return alert('ခေါင်းစဉ်နှင့် စာသား ထည့်ပါ။');
     setIsSendingAnn(true);
     try {
       await adminMutation({ action: 'send_announcement', title: annTitle, message: annMessage, type: annType });
-      alert('âœ… á€€á€¼á€±á€„á€¼á€¬á€á€»á€€á€º á€•á€±á€¸á€•á€­á€¯á€·á€•á€¼á€®á€¸á€•á€«á€•á€¼á€®!');
+      alert('✅ ကြေငြာချက် ပေးပို့ပြီးပါပြီ!');
       setAnnTitle('');
       setAnnMessage('');
     } catch (err: any) {
@@ -1371,7 +1513,7 @@ export default function AdminPanel() {
 
   const handleJcplayDirectOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!jcSelectedPkgId) return alert('Package á€á€…á€ºá€á€¯ á€›á€½á€±á€¸á€á€»á€šá€ºá€•á€«á‹');
+    if (!jcSelectedPkgId) return alert('Package တစ်ခု ရွေးချယ်ပါ။');
     const chosen = jcProducts.find((p) => String(p.id) === String(jcSelectedPkgId));
     if (!chosen) return;
     setJcOrdering(true);
@@ -1382,6 +1524,7 @@ export default function AdminPanel() {
       const res = await fetch('/api/admin/jcplay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
           userEmail: 'admin@painggyishop.cyou',
           accountInfo: jcAccountInfo || 'Admin Direct Order',
@@ -1395,7 +1538,7 @@ export default function AdminPanel() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setJcStatusMsg('âŒ ' + (data.error || 'Order á€™á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«'));
+        setJcStatusMsg('❌ ' + (data.error || 'Order မအောင်မြင်ပါ'));
         return;
       }
       setJcIssuedCodes(data.codes || []);
@@ -1404,10 +1547,10 @@ export default function AdminPanel() {
         setJcLastOrderId(oid);
         setJcQueryOrderId(oid);
       }
-      setJcStatusMsg('âœ… JCPlay Order á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«á€•á€¼á€®!');
+      setJcStatusMsg('✅ JCPlay Order အောင်မြင်ပါပြီ!');
       fetchJcplayData(jcSelectedProduct);
     } catch (err: any) {
-      setJcStatusMsg('âŒ Error: ' + err.message);
+      setJcStatusMsg('❌ Error: ' + err.message);
     } finally {
       setJcOrdering(false);
     }
@@ -1415,18 +1558,19 @@ export default function AdminPanel() {
 
   const handleJcplayQueryOrder = async () => {
     if (!jcQueryOrderId.trim()) return;
-    setJcStatusMsg('Order á€…á€…á€ºá€†á€±á€¸á€”á€±á€•á€«á€žá€Šá€º...');
+    setJcStatusMsg('Order စစ်ဆေးနေပါသည်...');
     try {
       const res = await fetch('/api/admin/jcplay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ action: 'query', orderId: jcQueryOrderId.trim() }),
       });
       const data = await res.json();
       setJcQueryResult(data);
-      setJcStatusMsg(data.ok ? 'âœ… Order Status á€›á€›á€¾á€­á€•á€«á€•á€¼á€®á‹' : 'âŒ Query á€™á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«á‹');
+      setJcStatusMsg(data.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
     } catch (err: any) {
-      setJcStatusMsg('âŒ Error: ' + err.message);
+      setJcStatusMsg('❌ Error: ' + err.message);
     }
   };
 
@@ -1460,7 +1604,7 @@ export default function AdminPanel() {
       const data = await res.json();
       if (!res.ok || data?.ok === false) {
         setFzrCategories([]);
-        setFzrStatusMsg('â„¹ï¸ category_id á€”á€²á€· offer_id á€€á€­á€¯ á€€á€­á€¯á€šá€ºá€á€­á€¯á€„á€ºá€›á€­á€¯á€€á€ºá€‘á€Šá€·á€ºá€•á€¼á€®á€¸ Order á€á€„á€ºá€”á€­á€¯á€„á€ºá€•á€«á€á€šá€ºá‹');
+        setFzrStatusMsg('ℹ️ category_id နဲ့ offer_id ကို ကိုယ်တိုင်ရိုက်ထည့်ပြီး Order တင်နိုင်ပါတယ်။');
         return;
       }
       const cats = Array.isArray(data) ? data : data?.data || data?.categories || [];
@@ -1471,7 +1615,7 @@ export default function AdminPanel() {
         await fetchFzrOffers(String(firstCatId));
       }
     } catch (err: any) {
-      setFzrStatusMsg('âŒ Catalog Error: ' + err.message);
+      setFzrStatusMsg('❌ Catalog Error: ' + err.message);
     } finally {
       setFzrLoadingCatalog(false);
     }
@@ -1479,7 +1623,7 @@ export default function AdminPanel() {
 
   const handleFzrAutoOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fzrCategoryId.trim() || !fzrOfferId.trim()) return alert('category_id á€”á€²á€· offer_id á€‘á€Šá€·á€ºá€•á€«á‹');
+    if (!fzrCategoryId.trim() || !fzrOfferId.trim()) return alert('category_id နဲ့ offer_id ထည့်ပါ။');
     setFzrOrdering(true);
     setFzrOrderResult(null);
     setFzrStatusMsg('');
@@ -1507,10 +1651,10 @@ export default function AdminPanel() {
       setFzrOrderResult(data);
       const oid = String(data?.order?.id || data?.order_id || data?.id || data?.data?.id || '');
       if (oid) setFzrQueryOrderId(oid);
-      setFzrStatusMsg(data?.ok !== false && res.ok ? 'âœ… FazerCards Order á€•á€­á€¯á€·á€•á€¼á€®á€¸á€•á€«á€•á€¼á€®!' : 'âŒ FazerCards Order Error');
+      setFzrStatusMsg(data?.ok !== false && res.ok ? '✅ FazerCards Order ပို့ပြီးပါပြီ!' : '❌ FazerCards Order Error');
       fetchFzrBalance();
     } catch (err: any) {
-      setFzrStatusMsg('âŒ Error: ' + err.message);
+      setFzrStatusMsg('❌ Error: ' + err.message);
     } finally {
       setFzrOrdering(false);
     }
@@ -1518,14 +1662,14 @@ export default function AdminPanel() {
 
   const handleFzrQueryOrder = async () => {
     if (!fzrQueryOrderId.trim()) return;
-    setFzrStatusMsg('Order á€…á€…á€ºá€†á€±á€¸á€”á€±á€•á€«á€žá€Šá€º...');
+    setFzrStatusMsg('Order စစ်ဆေးနေပါသည်...');
     try {
       const res = await fetch(`/api?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`, { credentials: 'same-origin' });
       const data = await res.json();
       setFzrQueryResult(data);
-      setFzrStatusMsg(res.ok ? 'âœ… Order Status á€›á€›á€¾á€­á€•á€«á€•á€¼á€®á‹' : 'âŒ Query á€™á€¡á€±á€¬á€„á€ºá€™á€¼á€„á€ºá€•á€«á‹');
+      setFzrStatusMsg(res.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
     } catch (err: any) {
-      setFzrStatusMsg('âŒ Error: ' + err.message);
+      setFzrStatusMsg('❌ Error: ' + err.message);
     }
   };
 
@@ -1619,10 +1763,6 @@ export default function AdminPanel() {
     ...dynamicCategoryNames,
   };
 
-  const uniqueFzrCategories = Array.from(
-    new Map(fzrAllOffersCache.map((o) => [String(o.category_id), String(o.category_name || o.category_id)])).entries()
-  );
-
   const filteredPriceEntries = Object.entries(gamePrices).filter(([catKey, items]) => {
     const grp = getGroupForCategory(catKey);
     if (priceGroupFilter !== 'all' && grp !== priceGroupFilter) return false;
@@ -1653,27 +1793,27 @@ export default function AdminPanel() {
     {
       title: 'MAIN MENU',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: 'âŠž' },
-        { id: 'orders', label: 'Transactions', icon: 'â‡„', badge: stats.pendingOrders > 0 ? stats.pendingOrders : undefined },
-        { id: 'wallet', label: 'Wallet Topups', icon: 'â—«', badge: stats.pendingWallets > 0 ? stats.pendingWallets : undefined },
-        { id: 'users', label: 'Users', icon: 'â—Ž', badge: usersList.length },
+        { id: 'dashboard', label: 'Dashboard', icon: '⊞' },
+        { id: 'orders', label: 'Transactions', icon: '⇄', badge: stats.pendingOrders > 0 ? stats.pendingOrders : undefined },
+        { id: 'wallet', label: 'Wallet Topups', icon: '◫', badge: stats.pendingWallets > 0 ? stats.pendingWallets : undefined },
+        { id: 'users', label: 'Users', icon: '◎', badge: usersList.length },
       ],
     },
     {
       title: 'SHOP CONTROLS',
       items: [
-        { id: 'mapping', label: 'Prices & Stock', icon: 'â—ˆ' },
-        { id: 'store', label: 'Store & Promos', icon: 'âš™', badge: storeSettings.maintenance_mode ? 'OFF' : undefined },
-        { id: 'security', label: 'Security & Logs', icon: 'ðŸ›¡', badge: blacklist.length > 0 ? blacklist.length : undefined },
-        { id: 'calculator', label: 'Profit Calc', icon: 'â–¤' },
-        { id: 'announcements', label: 'Broadcast', icon: 'âœ¦' },
+        { id: 'mapping', label: 'Prices & Stock', icon: '◈' },
+        { id: 'store', label: 'Store & Promos', icon: '⚙', badge: storeSettings.maintenance_mode ? 'OFF' : undefined },
+        { id: 'security', label: 'Security & Logs', icon: '🛡', badge: blacklist.length > 0 ? blacklist.length : undefined },
+        { id: 'calculator', label: 'Profit Calc', icon: '▤' },
+        { id: 'announcements', label: 'Broadcast', icon: '✦' },
       ],
     },
     {
       title: 'INTEGRATIONS',
       items: [
-        { id: 'jcplay', label: 'JCPlay Auto', icon: 'â–' },
-        { id: 'fzr', label: 'FazerCards API', icon: 'âš¡' },
+        { id: 'jcplay', label: 'JCPlay Auto', icon: '❖' },
+        { id: 'fzr', label: 'FazerCards API', icon: '⚡' },
       ],
     },
   ];
@@ -1694,10 +1834,10 @@ export default function AdminPanel() {
 
   if (authChecking) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#F3F5F8] text-[#111827] font-sans">
-        <div className="flex items-center gap-3 px-5 py-3 bg-white border border-[#E5E7EB] rounded-2xl shadow-sm">
+      <main className={`min-h-screen flex items-center justify-center font-sans ${t.loginBg}`}>
+        <div className={`flex items-center gap-3 px-5 py-3 rounded-2xl border shadow-sm ${t.surface}`}>
           <span className="w-2.5 h-2.5 rounded-full bg-[#0F7D4E] animate-ping" />
-          <span className="text-xs font-bold text-[#374151]">Verifying secure session...</span>
+          <span className={`text-xs font-bold ${t.textMain}`}>Verifying secure session...</span>
         </div>
       </main>
     );
@@ -1705,8 +1845,19 @@ export default function AdminPanel() {
 
   if (!isLoggedIn) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4 bg-[#F3F5F8] text-[#111827] font-sans">
-        <form onSubmit={handleLogin} className="w-full max-w-sm bg-white border border-[#E5E7EB] rounded-3xl p-8 shadow-[0_12px_40px_rgba(16,24,40,0.08)]">
+      <main className={`min-h-screen flex items-center justify-center p-4 font-sans transition-colors ${t.loginBg}`}>
+        <div className="fixed top-4 right-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${t.ghostBtn}`}
+          >
+            <span>{isDark ? '☀️' : '🌙'}</span>
+            <span>{isDark ? 'Light' : 'Dark'}</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleLogin} className={`w-full max-w-sm border rounded-3xl p-8 shadow-[0_12px_40px_rgba(16,24,40,0.12)] ${t.surface}`}>
           <div className="flex items-center justify-center gap-2.5 mb-6">
             <div className="w-11 h-11 rounded-2xl bg-[#0F7D4E] flex items-center justify-center text-white font-black text-lg shadow-sm overflow-hidden">
               <img
@@ -1720,25 +1871,41 @@ export default function AdminPanel() {
               />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-[#111827] leading-tight">PaingGyiShop</h1>
-              <p className="text-[11px] font-semibold text-[#0F7D4E]">ðŸ”’ Protected Admin Console</p>
+              <h1 className={`text-lg font-extrabold leading-tight ${t.textMain}`}>PaingGyiShop</h1>
+              <p className={`text-[11px] font-semibold ${t.textAccent}`}>🔒 Protected Admin Console</p>
             </div>
           </div>
           {loginError && (
-            <div className="mb-4 p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-semibold text-center">
+            <div className={`mb-4 p-3 rounded-xl text-xs font-semibold text-center ${t.noticeDanger}`}>
               {loginError}
             </div>
           )}
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#374151] mb-1.5">Username</label>
-              <input type="text" autoComplete="username" placeholder="Admin username" value={username} onChange={(e) => setUsername(e.target.value)} className={`w-full px-3.5 py-2.5 text-sm ${lightInput}`} required />
+              <label className={`block text-xs font-semibold mb-1.5 ${t.textSub}`}>Username</label>
+              <input
+                type="text"
+                autoComplete="username"
+                placeholder="Admin username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className={`w-full px-3.5 py-2.5 text-sm ${t.input}`}
+                required
+              />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#374151] mb-1.5">Password</label>
-              <input type="password" autoComplete="current-password" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" value={password} onChange={(e) => setPassword(e.target.value)} className={`w-full px-3.5 py-2.5 text-sm ${lightInput}`} required />
+              <label className={`block text-xs font-semibold mb-1.5 ${t.textSub}`}>Password</label>
+              <input
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`w-full px-3.5 py-2.5 text-sm ${t.input}`}
+                required
+              />
             </div>
-            <button type="submit" disabled={isLoggingIn} className={`w-full py-3 text-sm mt-2 ${emeraldBtn}`}>
+            <button type="submit" disabled={isLoggingIn} className={`w-full py-3 text-sm mt-2 ${t.emeraldBtn}`}>
               {isLoggingIn ? 'Signing In...' : 'Sign In Securely'}
             </button>
           </div>
@@ -1748,9 +1915,9 @@ export default function AdminPanel() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F6F7F9] text-[#111827] font-sans flex flex-col lg:flex-row h-screen overflow-hidden selection:bg-[#0F7D4E]/15">
+    <main className={`min-h-screen font-sans flex flex-col lg:flex-row h-screen overflow-hidden transition-colors selection:bg-[#0F7D4E]/20 ${t.pageBg}`}>
       {/* LEFT SIDEBAR */}
-      <aside className="hidden lg:flex w-64 bg-white border-r border-[#EAECEF] flex-col shrink-0 z-20">
+      <aside className={`hidden lg:flex w-64 border-r flex-col shrink-0 z-20 ${t.surface}`}>
         <div className="h-16 px-5 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-[#0F7D4E] text-white flex items-center justify-center font-black text-xs shadow-sm overflow-hidden shrink-0">
             <img
@@ -1759,22 +1926,22 @@ export default function AdminPanel() {
               className="w-full h-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement!.innerHTML = '<span>âš¡</span>';
+                e.currentTarget.parentElement!.innerHTML = '<span>⚡</span>';
               }}
             />
           </div>
-          <span className="font-extrabold text-[16px] tracking-tight text-[#111827]">PaingGyiShop</span>
+          <span className={`font-extrabold text-[16px] tracking-tight ${t.textMain}`}>PaingGyiShop</span>
         </div>
 
         <div className="px-4 pb-3">
           <div className="relative flex items-center">
-            <span className="absolute left-3 text-[#9CA3AF] text-xs">ðŸ”</span>
+            <span className={`absolute left-3 text-xs ${t.textMuted}`}>🔍</span>
             <input
               type="text"
               placeholder="Search menu..."
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
-              className="w-full bg-[#F7F8FA] border border-[#EAECEF] rounded-xl pl-8 pr-3 py-2 text-xs text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0F7D4E]"
+              className={`w-full pl-8 pr-3 py-2 text-xs ${t.input}`}
             />
           </div>
         </div>
@@ -1785,7 +1952,7 @@ export default function AdminPanel() {
             if (items.length === 0) return null;
             return (
               <div key={section.title}>
-                <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">{section.title}</p>
+                <p className={`px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textMuted}`}>{section.title}</p>
                 <div className="space-y-1">
                   {items.map((item) => {
                     const isActive = activeTab === item.id;
@@ -1795,16 +1962,28 @@ export default function AdminPanel() {
                         onClick={() => switchTab(item.id)}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold transition-all ${
                           isActive
-                            ? 'bg-gradient-to-r from-[#181A1F] via-[#23262F] to-[#2F333E] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]'
-                            : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
+                            ? isDark
+                              ? 'bg-[#0F7D4E] text-white shadow-[0_6px_16px_rgba(15,125,78,0.35)]'
+                              : 'bg-gradient-to-r from-[#181A1F] via-[#23262F] to-[#2F333E] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]'
+                            : isDark
+                              ? 'text-slate-300 hover:text-white hover:bg-[#19212D]'
+                              : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
-                          <span className={`text-sm ${isActive ? 'text-white' : 'text-[#6B7280]'}`}>{item.icon}</span>
+                          <span className={`text-sm ${isActive ? 'text-white' : t.textSub}`}>{item.icon}</span>
                           <span>{item.label}</span>
                         </span>
                         {item.badge !== undefined && (
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/15 text-white' : item.badge === 'OFF' ? 'bg-[#FEE2E2] text-[#DC2626]' : 'text-[#6B7280]'}`}>
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : item.badge === 'OFF'
+                                  ? 'bg-red-500/20 text-red-400'
+                                  : t.textSub
+                            }`}
+                          >
                             {item.badge}
                           </span>
                         )}
@@ -1816,24 +1995,39 @@ export default function AdminPanel() {
             );
           })}
           <div>
-            <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">GENERAL</p>
-            <button onClick={handleLogout} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold text-[#4B5563] hover:text-[#DC2626] hover:bg-[#FEF2F2]">
-              <span>â†ª</span>
+            <p className={`px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textMuted}`}>GENERAL</p>
+            <button
+              onClick={handleLogout}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-all ${
+                isDark ? 'text-slate-300 hover:text-red-400 hover:bg-red-500/10' : 'text-[#4B5563] hover:text-[#DC2626] hover:bg-[#FEF2F2]'
+              }`}
+            >
+              <span>↪</span>
               <span>Log out</span>
             </button>
           </div>
         </nav>
 
         <div className="p-3.5">
-          <div className="bg-[#F8F9FB] border border-[#EAECEF] rounded-2xl p-3.5">
-            <div className="flex items-center justify-between text-xs font-bold text-[#111827]">
+          <div className={`p-3.5 ${t.innerCard}`}>
+            <div className={`flex items-center justify-between text-xs font-bold ${t.textMain}`}>
               <span>Store Status</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] ${storeSettings.maintenance_mode ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#ECFDF5] text-[#059669]'}`}>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] ${
+                  storeSettings.maintenance_mode
+                    ? isDark
+                      ? 'bg-red-500/20 text-red-300'
+                      : 'bg-[#FEE2E2] text-[#DC2626]'
+                    : isDark
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-[#ECFDF5] text-[#059669]'
+                }`}
+              >
                 {storeSettings.maintenance_mode ? 'Maintenance' : 'Live'}
               </span>
             </div>
-            <p className="text-[11px] text-[#6B7280] mt-1">1 USD = {bulkRate.toLocaleString()} Ks â€¢ {bulkMargin}%</p>
-            <button onClick={() => switchTab('store')} className={`w-full mt-2.5 py-1.5 text-[11px] ${emeraldBtn}`}>
+            <p className={`text-[11px] mt-1 ${t.textSub}`}>1 USD = {bulkRate.toLocaleString()} Ks • {bulkMargin}%</p>
+            <button onClick={() => switchTab('store')} className={`w-full mt-2.5 py-1.5 text-[11px] ${t.emeraldBtn}`}>
               Quick Controls
             </button>
           </div>
@@ -1842,42 +2036,60 @@ export default function AdminPanel() {
 
       {/* MAIN SHELL */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="h-16 px-4 lg:px-7 bg-white border-b border-[#EAECEF] flex items-center justify-between gap-3 shrink-0">
+        <header className={`h-16 px-4 lg:px-7 border-b flex items-center justify-between gap-3 shrink-0 ${t.surface}`}>
           <div className="flex items-center gap-2.5 text-xs min-w-0">
-            <button onClick={() => switchTab('dashboard')} className="w-7 h-7 rounded-lg border border-[#EAECEF] bg-white hover:bg-[#F3F4F6] flex items-center justify-center text-[#6B7280] shrink-0">
-              â†
+            <button
+              onClick={() => switchTab('dashboard')}
+              className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${t.ghostBtn}`}
+            >
+              ←
             </button>
             <div className="flex items-center gap-1.5 truncate">
-              <span className="text-[#9CA3AF] font-medium hidden sm:inline">PaingGyiShop</span>
-              <span className="text-[#D1D5DB] hidden sm:inline">â€º</span>
-              <span className="font-bold text-[#111827] truncate">{tabBreadcrumbs[activeTab]}</span>
+              <span className={`font-medium hidden sm:inline ${t.textMuted}`}>PaingGyiShop</span>
+              <span className={`hidden sm:inline ${t.textMuted}`}>›</span>
+              <span className={`font-bold truncate ${t.textMain}`}>{tabBreadcrumbs[activeTab]}</span>
             </div>
             {storeSettings.maintenance_mode && (
-              <span className="px-2.5 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[10px] font-bold">
-                âš ï¸ Maintenance ON
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${t.noticeDanger}`}>
+                ⚠️ Maintenance ON
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#EAECEF] bg-[#F9FAFB]">
-              <div className="w-7 h-7 rounded-full bg-[#181A1F] text-white flex items-center justify-center text-[10px] font-bold uppercase">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title="Toggle Light / Dark Mode"
+              className={`px-3 py-2 text-xs flex items-center gap-1.5 ${t.ghostBtn}`}
+            >
+              <span>{isDark ? '☀️' : '🌙'}</span>
+              <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+
+            <div className={`hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border ${isDark ? 'bg-[#19212D] border-[#263141]' : 'bg-[#F9FAFB] border-[#EAECEF]'}`}>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold uppercase ${isDark ? 'bg-[#0F7D4E] text-white' : 'bg-[#181A1F] text-white'}`}>
                 {loggedInUser.slice(0, 2)}
               </div>
-              <span className="text-xs font-semibold text-[#111827]">{loggedInUser}</span>
+              <span className={`text-xs font-semibold ${t.textMain}`}>{loggedInUser}</span>
             </div>
-            <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${emeraldBtn}`}>
-              <span>â†»</span>
+
+            <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${t.emeraldBtn}`}>
+              <span>↻</span>
               <span className="hidden sm:inline">Refresh</span>
             </button>
-            <button onClick={handleLogout} className="lg:hidden px-2.5 py-2 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] text-[#DC2626] text-xs font-bold">
+
+            <button
+              onClick={handleLogout}
+              className={`lg:hidden px-2.5 py-2 rounded-xl border text-xs font-bold ${t.noticeDanger}`}
+            >
               Exit
             </button>
           </div>
         </header>
 
         {/* Mobile Nav */}
-        <div className="lg:hidden px-4 py-2.5 bg-white border-b border-[#EAECEF] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <div className={`lg:hidden px-4 py-2.5 border-b flex gap-1.5 overflow-x-auto no-scrollbar shrink-0 ${t.surface}`}>
           {[
             { id: 'dashboard', label: 'Dashboard' },
             { id: 'orders', label: `Orders (${stats.pendingOrders})` },
@@ -1895,7 +2107,13 @@ export default function AdminPanel() {
               key={tab.id}
               onClick={() => switchTab(tab.id as AdminTab)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${
-                activeTab === tab.id ? 'bg-[#181A1F] text-white' : 'bg-[#F3F4F6] text-[#4B5563]'
+                activeTab === tab.id
+                  ? isDark
+                    ? 'bg-[#0F7D4E] text-white'
+                    : 'bg-[#181A1F] text-white'
+                  : isDark
+                    ? 'bg-[#19212D] text-slate-300'
+                    : 'bg-[#F3F4F6] text-[#4B5563]'
               }`}
             >
               {tab.label}
@@ -1909,26 +2127,26 @@ export default function AdminPanel() {
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-xl lg:text-2xl font-extrabold text-[#111827] tracking-tight">Overview &amp; Net Profit</h1>
-                  <p className="text-xs text-[#6B7280] mt-0.5">Live revenue, cost-adjusted net profit &amp; store performance</p>
+                  <h1 className={`text-xl lg:text-2xl font-extrabold tracking-tight ${t.textMain}`}>Overview &amp; Net Profit</h1>
+                  <p className={`text-xs mt-0.5 ${t.textSub}`}>Live revenue, cost-adjusted net profit &amp; store performance</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => setChartMode(chartMode === 'monthly' ? 'daily' : 'monthly')} className={`px-3.5 py-2 text-xs ${ghostBtn}`}>
-                    {chartMode === 'monthly' ? 'This Year âŒ„' : 'Last 7 Days âŒ„'}
+                  <button onClick={() => setChartMode(chartMode === 'monthly' ? 'daily' : 'monthly')} className={`px-3.5 py-2 text-xs ${t.ghostBtn}`}>
+                    {chartMode === 'monthly' ? 'This Year ▾' : 'Last 7 Days ▾'}
                   </button>
-                  <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs ${ghostBtn}`}>
-                    â†» Sync Data
+                  <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs ${t.ghostBtn}`}>
+                    ↻ Sync Data
                   </button>
                 </div>
               </div>
 
-              {/* TOP 3 KPI CARDS WITH NET PROFIT */}
+              {/* TOP 3 KPI CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-2xl overflow-hidden border border-[#0B663F] bg-white shadow-[0_8px_24px_rgba(15,125,78,0.14)] flex flex-col">
+                <div className={`rounded-2xl overflow-hidden border border-[#0B663F] shadow-[0_8px_24px_rgba(15,125,78,0.18)] flex flex-col ${isDark ? 'bg-[#121821]' : 'bg-white'}`}>
                   <div className="p-5 bg-gradient-to-br from-[#128A56] via-[#0D6E44] to-[#064328] text-white flex-1">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white text-[#0F7D4E] flex items-center justify-center text-lg shadow-sm">ðŸ’Ž</div>
+                        <div className="w-10 h-10 rounded-xl bg-white text-[#0F7D4E] flex items-center justify-center text-lg shadow-sm">💎</div>
                         <div>
                           <p className="text-sm font-bold text-white">Net Profit (All-Time)</p>
                           <p className="text-[11px] text-emerald-100/80">Revenue: {stats.totalSales.toLocaleString()} Ks</p>
@@ -1938,126 +2156,136 @@ export default function AdminPanel() {
                     </div>
                     <div className="mt-5 flex items-baseline gap-2.5 flex-wrap">
                       <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-white">
-                        +{stats.totalProfit.toLocaleString()} <span className="text-sm font-semibold text-emerald-100">Ks</span>
+                        {formatSignedMmk(stats.totalProfit)} <span className="text-sm font-semibold text-emerald-100">Ks</span>
                       </p>
                     </div>
                   </div>
-                  <button onClick={() => switchTab('orders')} className="px-5 py-3 bg-white hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151]">
+                  <button
+                    onClick={() => switchTab('orders')}
+                    className={`px-5 py-3 flex items-center justify-between text-xs font-semibold transition-colors ${
+                      isDark ? 'bg-[#121821] hover:bg-[#19212D] text-slate-200' : 'bg-white hover:bg-[#F9FAFB] text-[#374151]'
+                    }`}
+                  >
                     <span>See profit breakdown</span>
-                    <span>â†’</span>
+                    <span>→</span>
                   </button>
                 </div>
 
-                <div className={`${whiteCard} overflow-hidden flex flex-col`}>
+                <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#0F7D4E] flex items-center justify-center text-lg">ðŸ“ˆ</div>
+                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${isDark ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#0F7D4E]'}`}>📈</div>
                         <div>
-                          <p className="text-sm font-bold text-[#111827]">This Month Profit</p>
-                          <p className="text-[11px] text-[#6B7280]">Sales: {stats.monthSales.toLocaleString()} Ks</p>
+                          <p className={`text-sm font-bold ${t.textMain}`}>This Month Profit</p>
+                          <p className={`text-[11px] ${t.textSub}`}>Sales: {stats.monthSales.toLocaleString()} Ks</p>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-bold">{stats.doneOrdersCount} done</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-[#ECFDF5] text-[#059669]'}`}>{stats.doneOrdersCount} done</span>
                     </div>
                     <div className="mt-5 flex items-baseline gap-2 flex-wrap">
-                      <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-[#0F7D4E]">
-                        +{stats.monthProfit.toLocaleString()} <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      <p className={`text-2xl lg:text-[28px] font-extrabold tracking-tight ${stats.monthProfit < 0 ? 'text-red-500' : t.textAccent}`}>
+                        {formatSignedMmk(stats.monthProfit)} <span className={`text-sm font-semibold ${t.textSub}`}>Ks</span>
                       </p>
                     </div>
                   </div>
-                  <button onClick={() => switchTab('orders')} className="px-5 py-3 border-t border-[#F0F1F4] hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151]">
-                    <span>Today Profit: +{stats.todayProfit.toLocaleString()} Ks</span>
-                    <span>â†’</span>
+                  <button
+                    onClick={() => switchTab('orders')}
+                    className={`px-5 py-3 border-t flex items-center justify-between text-xs font-semibold ${t.softDivider} ${t.tableRowHover} ${t.textMain}`}
+                  >
+                    <span>Today Profit: {formatSignedMmk(stats.todayProfit)} Ks</span>
+                    <span>→</span>
                   </button>
                 </div>
 
-                <div className={`${whiteCard} overflow-hidden flex flex-col`}>
+                <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] text-[#111827] flex items-center justify-center text-lg">ðŸ¦</div>
+                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${isDark ? 'bg-[#19212D] border-[#2A3647]' : 'bg-[#F3F4F6] border-[#E5E7EB]'}`}>🏦</div>
                         <div>
-                          <p className="text-sm font-bold text-[#111827]">Wallet Deposits</p>
-                          <p className="text-[11px] text-[#6B7280]">Top Profit: {stats.topGame}</p>
+                          <p className={`text-sm font-bold ${t.textMain}`}>Wallet Deposits</p>
+                          <p className={`text-[11px] ${t.textSub}`}>Top Profit: {stats.topGame}</p>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151] text-[10px] font-bold">{usersList.length} users</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isDark ? 'bg-[#19212D] text-slate-300' : 'bg-[#F3F4F6] text-[#374151]'}`}>{usersList.length} users</span>
                     </div>
                     <div className="mt-5 flex items-baseline gap-2 flex-wrap">
-                      <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-[#111827]">
-                        {stats.totalWalletAmount.toLocaleString()} <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      <p className={`text-2xl lg:text-[28px] font-extrabold tracking-tight ${t.textMain}`}>
+                        {stats.totalWalletAmount.toLocaleString()} <span className={`text-sm font-semibold ${t.textSub}`}>Ks</span>
                       </p>
                     </div>
                   </div>
-                  <button onClick={() => switchTab('wallet')} className="px-5 py-3 border-t border-[#F0F1F4] hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151]">
+                  <button
+                    onClick={() => switchTab('wallet')}
+                    className={`px-5 py-3 border-t flex items-center justify-between text-xs font-semibold ${t.softDivider} ${t.tableRowHover} ${t.textMain}`}
+                  >
                     <span>Manage wallet topups</span>
-                    <span>â†’</span>
+                    <span>→</span>
                   </button>
                 </div>
               </div>
 
               {/* MIDDLE ROW: WALLETS + CASH FLOW */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className={`lg:col-span-5 p-5 ${whiteCard}`}>
+                <div className={`lg:col-span-5 p-5 ${t.card}`}>
                   <div className="flex items-start justify-between mb-4">
                     <div>
-                      <h2 className="text-base font-bold text-[#111827]">My Wallets &amp; APIs</h2>
-                      <p className="text-[11px] text-[#6B7280] mt-0.5">Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
+                      <h2 className={`text-base font-bold ${t.textMain}`}>My Wallets &amp; APIs</h2>
+                      <p className={`text-[11px] mt-0.5 ${t.textSub}`}>Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
                     </div>
-                    <button onClick={() => switchTab('mapping')} className="px-3 py-1.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[11px] font-semibold text-[#374151]">
+                    <button onClick={() => switchTab('mapping')} className={`px-3 py-1.5 rounded-full text-[11px] ${t.ghostBtn}`}>
                       + Sync Prices
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <div onClick={() => switchTab('fzr')} className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40`}>
+                    <div onClick={() => switchTab('fzr')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <span className="w-5 h-5 rounded-full bg-[#ECFDF5] text-[#0F7D4E] flex items-center justify-center text-[10px]">âš¡</span>
-                        <span className="text-xs font-bold text-[#374151]">FZR USD</span>
+                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-[10px]">⚡</span>
+                        <span className={`text-xs font-bold ${t.textSub}`}>FZR USD</span>
                       </div>
-                      <p className="text-lg font-extrabold text-[#111827]">{fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(2)}` : '---'}</p>
-                      <p className="text-[10px] font-bold text-[#059669] mt-1.5">Active</p>
+                      <p className={`text-lg font-extrabold ${t.textMain}`}>{fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(2)}` : '---'}</p>
+                      <p className="text-[10px] font-bold text-emerald-500 mt-1.5">Active</p>
                     </div>
 
-                    <div onClick={() => switchTab('jcplay')} className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40`}>
+                    <div onClick={() => switchTab('jcplay')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <span className="w-5 h-5 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center text-[10px]">ðŸŽŸ</span>
-                        <span className="text-xs font-bold text-[#374151]">JCPlay</span>
+                        <span className="w-5 h-5 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center text-[10px]">🎟</span>
+                        <span className={`text-xs font-bold ${t.textSub}`}>JCPlay</span>
                       </div>
-                      <p className="text-lg font-extrabold text-[#111827]">{jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(2)}` : '---'}</p>
-                      <p className="text-[10px] font-bold text-[#059669] mt-1.5">Active</p>
+                      <p className={`text-lg font-extrabold ${t.textMain}`}>{jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(2)}` : '---'}</p>
+                      <p className="text-[10px] font-bold text-emerald-500 mt-1.5">Active</p>
                     </div>
 
-                    <div onClick={() => switchTab('orders')} className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40`}>
+                    <div onClick={() => switchTab('orders')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <span className="w-5 h-5 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center text-[10px]">â‚­</span>
-                        <span className="text-xs font-bold text-[#374151]">Today Sales</span>
+                        <span className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-[10px]">₭</span>
+                        <span className={`text-xs font-bold ${t.textSub}`}>Today Sales</span>
                       </div>
-                      <p className="text-lg font-extrabold text-[#111827] truncate">{stats.todaySales.toLocaleString()}</p>
-                      <p className="text-[10px] font-bold text-[#059669] mt-1.5">+{stats.todayProfit.toLocaleString()} profit</p>
+                      <p className={`text-lg font-extrabold truncate ${t.textMain}`}>{stats.todaySales.toLocaleString()}</p>
+                      <p className="text-[10px] font-bold text-emerald-500 mt-1.5">{formatSignedMmk(stats.todayProfit)} profit</p>
                     </div>
 
-                    <div onClick={() => { setOrderStatusFilter('pending'); switchTab('orders'); }} className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40`}>
+                    <div onClick={() => { setOrderStatusFilter('pending'); switchTab('orders'); }} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <span className="w-5 h-5 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center text-[10px]">â³</span>
-                        <span className="text-xs font-bold text-[#374151]">Pending</span>
+                        <span className="w-5 h-5 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center text-[10px]">⏳</span>
+                        <span className={`text-xs font-bold ${t.textSub}`}>Pending</span>
                       </div>
-                      <p className="text-lg font-extrabold text-[#111827]">{stats.pendingOrders} <span className="text-xs font-medium text-[#6B7280]">orders</span></p>
-                      <p className={`text-[10px] font-bold mt-1.5 ${stats.pendingOrders > 0 ? 'text-[#D97706]' : 'text-[#059669]'}`}>
+                      <p className={`text-lg font-extrabold ${t.textMain}`}>{stats.pendingOrders} <span className={`text-xs font-medium ${t.textSub}`}>orders</span></p>
+                      <p className={`text-[10px] font-bold mt-1.5 ${stats.pendingOrders > 0 ? 'text-amber-500' : 'text-emerald-500'}`}>
                         {stats.pendingOrders > 0 ? 'Action Needed' : 'All Clear'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Top Profitable Games Mini Breakdown */}
                   {stats.topProfitGames.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-[#F0F1F4] space-y-2">
-                      <p className="text-[11px] font-bold uppercase text-[#6B7280]">Top Profitable Games</p>
+                    <div className={`mt-4 pt-4 border-t space-y-2 ${t.softDivider}`}>
+                      <p className={`text-[11px] font-bold uppercase ${t.textSub}`}>Top Profitable Games</p>
                       {stats.topProfitGames.map((g) => (
                         <div key={g.name} className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#374151] truncate">{g.name} ({g.count})</span>
-                          <span className="font-bold text-[#0F7D4E]">+{g.profit.toLocaleString()} Ks</span>
+                          <span className={`font-semibold truncate ${t.textMain}`}>{g.name} ({g.count})</span>
+                          <span className={`font-bold ${g.profit < 0 ? 'text-red-500' : t.textAccent}`}>{formatSignedMmk(g.profit)} Ks</span>
                         </div>
                       ))}
                     </div>
@@ -2065,29 +2293,29 @@ export default function AdminPanel() {
                 </div>
 
                 {/* Cash Flow + Profit Bar Chart */}
-                <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${whiteCard}`}>
+                <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${t.card}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
-                      <p className="text-xs font-semibold text-[#6B7280]">Cash Flow &amp; Profit</p>
-                      <h2 className="text-2xl lg:text-[28px] font-extrabold text-[#111827] tracking-tight mt-0.5">
-                        {cashFlowBars.reduce((s, b) => s + b.total, 0).toLocaleString()} <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      <p className={`text-xs font-semibold ${t.textSub}`}>Cash Flow &amp; Profit</p>
+                      <h2 className={`text-2xl lg:text-[28px] font-extrabold tracking-tight mt-0.5 ${t.textMain}`}>
+                        {cashFlowBars.reduce((s, b) => s + b.total, 0).toLocaleString()} <span className={`text-sm font-semibold ${t.textSub}`}>Ks</span>
                       </h2>
-                      <p className="text-xs font-bold text-[#0F7D4E] mt-0.5">
-                        Est. Net Profit: +{cashFlowBars.reduce((s, b) => s + b.profit, 0).toLocaleString()} Ks
+                      <p className={`text-xs font-bold mt-0.5 ${t.textAccent}`}>
+                        Est. Net Profit: {formatSignedMmk(cashFlowBars.reduce((s, b) => s + b.profit, 0))} Ks
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 bg-[#F3F4F6] p-1 rounded-full border border-[#EAECEF]">
-                      <button onClick={() => { setChartMode('daily'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'daily' ? 'bg-[#0F7D4E] text-white' : 'text-[#6B7280]'}`}>
+                    <div className={`flex items-center gap-1 p-1 rounded-full border ${isDark ? 'bg-[#19212D] border-[#263141]' : 'bg-[#F3F4F6] border-[#EAECEF]'}`}>
+                      <button onClick={() => { setChartMode('daily'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'daily' ? 'bg-[#0F7D4E] text-white' : t.textSub}`}>
                         Daily
                       </button>
-                      <button onClick={() => { setChartMode('monthly'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'monthly' ? 'bg-[#0F7D4E] text-white' : 'text-[#6B7280]'}`}>
-                        â€¢ Monthly
+                      <button onClick={() => { setChartMode('monthly'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'monthly' ? 'bg-[#0F7D4E] text-white' : t.textSub}`}>
+                        • Monthly
                       </button>
                     </div>
                   </div>
 
                   <div className="relative pt-12 pb-2 flex items-end gap-3 h-56">
-                    <div className="hidden sm:flex flex-col justify-between h-full text-[10px] font-medium text-[#9CA3AF] pr-2 pb-6 select-none">
+                    <div className={`hidden sm:flex flex-col justify-between h-full text-[10px] font-medium pr-2 pb-6 select-none ${t.textMuted}`}>
                       <span>{formatCompactMmk(maxChartVal)}</span>
                       <span>{formatCompactMmk(maxChartVal * 0.75)}</span>
                       <span>{formatCompactMmk(maxChartVal * 0.5)}</span>
@@ -2106,7 +2334,7 @@ export default function AdminPanel() {
                             className="flex flex-col items-center justify-end h-full relative group cursor-pointer"
                           >
                             {isHighlighted && (
-                              <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
+                              <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] border border-slate-700 text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
                                 <p className="text-[9px] text-slate-400 font-medium">{bar.fullLabel}</p>
                                 <div className="flex justify-between gap-3 text-[11px] font-bold mt-0.5">
                                   <span className="text-slate-300">Sales</span>
@@ -2114,7 +2342,7 @@ export default function AdminPanel() {
                                 </div>
                                 <div className="flex justify-between gap-3 text-[10px] text-emerald-400 font-bold">
                                   <span>Profit</span>
-                                  <span>+{bar.profit.toLocaleString()} Ks</span>
+                                  <span>{formatSignedMmk(bar.profit)} Ks</span>
                                 </div>
                               </div>
                             )}
@@ -2123,14 +2351,18 @@ export default function AdminPanel() {
                                 style={{ height: `${pct}%` }}
                                 className={`w-full max-w-[48px] rounded-t-xl transition-all duration-300 relative ${
                                   isHighlighted
-                                    ? 'bg-gradient-to-b from-[#0E7D4E] via-[#2B9A69] to-[#D1EFE0]'
-                                    : 'bg-gradient-to-b from-[#E3EBE6] to-[#F3F6F4] group-hover:from-[#C4E0D1]'
+                                    ? isDark
+                                      ? 'bg-gradient-to-b from-emerald-400 via-emerald-600 to-emerald-950/60'
+                                      : 'bg-gradient-to-b from-[#0E7D4E] via-[#2B9A69] to-[#D1EFE0]'
+                                    : isDark
+                                      ? 'bg-gradient-to-b from-[#263547] to-[#161F2B] group-hover:from-emerald-800'
+                                      : 'bg-gradient-to-b from-[#E3EBE6] to-[#F3F6F4] group-hover:from-[#C4E0D1]'
                                 }`}
                               >
-                                {isHighlighted && <span className="w-3 h-3 rounded-full bg-[#0F7D4E] border-2 border-white shadow-md absolute -top-1.5 left-1/2 -translate-x-1/2" />}
+                                {isHighlighted && <span className="w-3 h-3 rounded-full bg-[#10B981] border-2 border-white shadow-md absolute -top-1.5 left-1/2 -translate-x-1/2" />}
                               </div>
                             </div>
-                            <span className={`text-[11px] font-semibold ${isHighlighted ? 'text-[#111827] font-bold' : 'text-[#9CA3AF]'}`}>{bar.label}</span>
+                            <span className={`text-[11px] font-semibold ${isHighlighted ? `${t.textMain} font-bold` : t.textMuted}`}>{bar.label}</span>
                           </div>
                         );
                       })}
@@ -2140,18 +2372,18 @@ export default function AdminPanel() {
               </div>
 
               {/* RECENT ACTIVITIES */}
-              <div className={`${whiteCard} overflow-hidden`}>
-                <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0F1F4]">
-                  <h2 className="text-base font-bold text-[#111827]">Recent Activities</h2>
+              <div className={`${t.card} overflow-hidden`}>
+                <div className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b ${t.softDivider}`}>
+                  <h2 className={`text-base font-bold ${t.textMain}`}>Recent Activities</h2>
                   <div className="flex items-center gap-2">
-                    <input type="text" placeholder="ðŸ” Search order, ID, game..." value={dashActivitySearch} onChange={(e) => setDashActivitySearch(e.target.value)} className={`px-3 py-2 text-xs sm:w-60 ${lightInput}`} />
-                    <button onClick={() => switchTab('orders')} className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}>View All â†’</button>
+                    <input type="text" placeholder="🔍 Search order, ID, game..." value={dashActivitySearch} onChange={(e) => setDashActivitySearch(e.target.value)} className={`px-3 py-2 text-xs sm:w-60 ${t.input}`} />
+                    <button onClick={() => switchTab('orders')} className={`px-3.5 py-2 text-xs shrink-0 ${t.ghostBtn}`}>View All →</button>
                   </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F8F9FB] text-[11px] font-semibold text-[#6B7280] border-b border-[#EAECEF]">
+                      <tr className={`text-[11px] font-semibold border-b ${t.tableHead}`}>
                         <th className="py-3 px-5">Activity</th>
                         <th className="py-3 px-4">Account</th>
                         <th className="py-3 px-4">Price &amp; Profit</th>
@@ -2159,28 +2391,30 @@ export default function AdminPanel() {
                         <th className="py-3 px-5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F1F3F6] text-xs">
+                    <tbody className={`divide-y text-xs ${t.divideY}`}>
                       {dashRecentActivities.map((order) => {
-                        const st = getStatusMeta(order.status);
+                        const st = getStatusMeta(order.status, isDark);
                         const econ = computeOrderEconomics(order);
                         return (
-                          <tr key={order.id} className="hover:bg-[#FAFBFD]">
+                          <tr key={order.id} className={t.tableRowHover}>
                             <td className="py-3.5 px-5">
                               <div className="flex items-center gap-3">
-                                <img src={getGameLogo(order.game_name)} alt={order.game_name} className="w-8 h-8 rounded-lg object-cover border border-[#EAECEF]" />
+                                <img src={getGameLogo(order.game_name)} alt={order.game_name} className={`w-8 h-8 rounded-lg object-cover border ${t.divider}`} />
                                 <div>
-                                  <p className="font-bold text-[#111827]">{order.item_name}</p>
-                                  <p className="text-[11px] text-[#6B7280]">{order.game_name}</p>
+                                  <p className={`font-bold ${t.textMain}`}>{order.item_name}</p>
+                                  <p className={`text-[11px] ${t.textSub}`}>{order.game_name}</p>
                                 </div>
                               </div>
                             </td>
                             <td className="py-3.5 px-4 font-mono text-[11px]">
-                              <p className="text-[#111827]">{order.player_id}</p>
-                              {order.zone_id && <p className="text-[10px] text-[#0F7D4E] truncate max-w-[140px]">{order.zone_id}</p>}
+                              <p className={t.textMain}>{order.player_id}</p>
+                              {order.zone_id && <p className={`text-[10px] truncate max-w-[140px] ${t.textAccent}`}>{order.zone_id}</p>}
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <p className="font-bold text-[#111827]">{Number(order.price).toLocaleString()} Ks</p>
-                              <p className="text-[10px] font-bold text-[#059669]">+{econ.profit.toLocaleString()} Ks {econ.exact ? '' : '(est)'}</p>
+                              <p className={`font-bold ${t.textMain}`}>{Number(order.price).toLocaleString()} Ks</p>
+                              <p className={`text-[10px] font-bold ${econ.profit < 0 ? 'text-red-500' : t.textAccent}`}>
+                                {formatSignedMmk(econ.profit)} Ks {econ.exact ? '' : '(est)'}
+                              </p>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <span className={`inline-flex items-center gap-1.5 font-semibold ${st.text}`}>
@@ -2192,14 +2426,14 @@ export default function AdminPanel() {
                               {order.slip_url && (
                                 <button
                                   onClick={() => openSlipChecker(order.slip_url, { orderId: String(order.id), expectedAmount: Number(order.price) })}
-                                  className="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[11px] font-semibold"
+                                  className={`px-2.5 py-1 text-[11px] ${t.ghostBtn}`}
                                 >
-                                  ðŸ” Slip
+                                  🔍 Slip
                                 </button>
                               )}
                               {order.status === 'pending' && (
-                                <button onClick={() => markAsDone(order.id)} className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[11px] font-bold">
-                                  âœ“ Done
+                                <button onClick={() => markAsDone(order.id)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${t.noticeOk}`}>
+                                  ✓ Done
                                 </button>
                               )}
                             </td>
@@ -2215,24 +2449,36 @@ export default function AdminPanel() {
 
           {/* ==================== 2. ORDERS ==================== */}
           {activeTab === 'orders' && (
-            <div className={`max-w-[1280px] mx-auto overflow-hidden ${whiteCard}`}>
-              <div className="p-5 border-b border-[#EAECEF] flex flex-col xl:flex-row gap-3 justify-between xl:items-center">
+            <div className={`max-w-[1280px] mx-auto overflow-hidden ${t.card}`}>
+              <div className={`p-5 border-b flex flex-col xl:flex-row gap-3 justify-between xl:items-center ${t.divider}`}>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {['all', 'pending', 'approved', 'done', 'success', 'refunded'].map((st) => (
-                    <button key={st} onClick={() => { setOrderStatusFilter(st); setOrderPage(1); }} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${orderStatusFilter === st ? 'bg-[#181A1F] border-[#181A1F] text-white' : 'bg-white border-[#E5E7EB] text-[#4B5563]'}`}>
+                    <button
+                      key={st}
+                      onClick={() => { setOrderStatusFilter(st); setOrderPage(1); }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${
+                        orderStatusFilter === st
+                          ? isDark
+                            ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
+                            : 'bg-[#181A1F] border-[#181A1F] text-white'
+                          : isDark
+                            ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                            : 'bg-white border-[#E5E7EB] text-[#4B5563]'
+                      }`}
+                    >
                       {st}
                     </button>
                   ))}
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <input type="text" placeholder="Search Email, Game, Player ID..." value={orderSearch} onChange={(e) => { setOrderSearch(e.target.value); setOrderPage(1); }} className={`px-3.5 py-2 text-xs sm:w-64 ${lightInput}`} />
-                  <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}>â¬‡ Export CSV</button>
+                  <input type="text" placeholder="Search Email, Game, Player ID..." value={orderSearch} onChange={(e) => { setOrderSearch(e.target.value); setOrderPage(1); }} className={`px-3.5 py-2 text-xs sm:w-64 ${t.input}`} />
+                  <button onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')} className={`px-3.5 py-2 text-xs shrink-0 ${t.ghostBtn}`}>⬇ Export CSV</button>
                 </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F8F9FB] text-[11px] font-semibold text-[#6B7280] border-b border-[#EAECEF]">
+                    <tr className={`text-[11px] font-semibold border-b ${t.tableHead}`}>
                       <th className="py-3 px-5">Product / Item</th>
                       <th className="py-3 px-4">Customer &amp; ID</th>
                       <th className="py-3 px-4">Price / Profit</th>
@@ -2240,33 +2486,35 @@ export default function AdminPanel() {
                       <th className="py-3 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F6] text-xs">
+                  <tbody className={`divide-y text-xs ${t.divideY}`}>
                     {paginatedOrders.map((order) => {
-                      const st = getStatusMeta(order.status);
+                      const st = getStatusMeta(order.status, isDark);
                       const econ = computeOrderEconomics(order);
                       const isBanned = bannedSet.has(String(order.user_email || '').toLowerCase()) || bannedSet.has(String(order.player_id || '').toLowerCase());
                       return (
-                        <tr key={order.id} className="hover:bg-[#FAFBFD]">
+                        <tr key={order.id} className={t.tableRowHover}>
                           <td className="py-3.5 px-5">
                             <div className="flex items-center gap-3">
-                              <img src={getGameLogo(order.game_name)} alt={order.game_name} className="w-9 h-9 rounded-xl object-cover border border-[#EAECEF]" />
+                              <img src={getGameLogo(order.game_name)} alt={order.game_name} className={`w-9 h-9 rounded-xl object-cover border ${t.divider}`} />
                               <div>
-                                <p className="font-bold text-[#111827]">{order.item_name}</p>
-                                <p className="text-[11px] text-[#6B7280]">#{order.id} â€¢ {order.game_name}</p>
+                                <p className={`font-bold ${t.textMain}`}>{order.item_name}</p>
+                                <p className={`text-[11px] ${t.textSub}`}>#{order.id} • {order.game_name}</p>
                               </div>
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-1.5">
-                              <p className="font-semibold text-[#111827]">{order.user_email || 'Guest'}</p>
-                              {isBanned && <span className="px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#DC2626] text-[9px] font-extrabold">BANNED</span>}
+                              <p className={`font-semibold ${t.textMain}`}>{order.user_email || 'Guest'}</p>
+                              {isBanned && <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold">BANNED</span>}
                             </div>
-                            <p className="font-mono text-[11px] text-[#4B5563]">ID: {order.player_id}{order.zone_id ? ` | ${order.zone_id}` : ''}</p>
-                            <p className="text-[10px] text-[#9CA3AF]">{order.created_at ? new Date(order.created_at).toLocaleString() : ''}</p>
+                            <p className={`font-mono text-[11px] ${t.textSub}`}>ID: {order.player_id}{order.zone_id ? ` | ${order.zone_id}` : ''}</p>
+                            <p className={`text-[10px] ${t.textMuted}`}>{order.created_at ? new Date(order.created_at).toLocaleString() : ''}</p>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <p className="font-extrabold text-[#111827]">{Number(order.price).toLocaleString()} Ks</p>
-                            <p className="text-[10px] font-bold text-[#059669]">+{econ.profit.toLocaleString()} Ks ({order.payment_method})</p>
+                            <p className={`font-extrabold ${t.textMain}`}>{Number(order.price).toLocaleString()} Ks</p>
+                            <p className={`text-[10px] font-bold ${econ.profit < 0 ? 'text-red-500' : t.textAccent}`}>
+                              {formatSignedMmk(econ.profit)} Ks ({order.payment_method})
+                            </p>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>
@@ -2278,21 +2526,21 @@ export default function AdminPanel() {
                             {order.slip_url && (
                               <button
                                 onClick={() => openSlipChecker(order.slip_url, { orderId: String(order.id), expectedAmount: Number(order.price) })}
-                                className="px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs font-semibold"
+                                className={`px-2.5 py-1.5 text-xs ${t.ghostBtn}`}
                               >
-                                ðŸ” Check Slip
+                                🔍 Check Slip
                               </button>
                             )}
                             {order.status === 'pending' && (
                               <>
-                                <button onClick={() => approveOrderForBot(order)} className="px-2.5 py-1.5 rounded-lg bg-[#0F7D4E] text-white text-xs font-semibold">ðŸ¤– Auto</button>
-                                <button onClick={() => markAsDone(order.id)} className="px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-bold">âœ“</button>
+                                <button onClick={() => approveOrderForBot(order)} className="px-2.5 py-1.5 rounded-lg bg-[#0F7D4E] text-white text-xs font-semibold">🤖 Auto</button>
+                                <button onClick={() => markAsDone(order.id)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${t.noticeOk}`}>✓</button>
                               </>
                             )}
                             {order.status !== 'refunded' && (
-                              <button onClick={() => refundOrder(order)} title="Refund" className="px-2.5 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] text-xs font-bold">ðŸ”™</button>
+                              <button onClick={() => refundOrder(order)} title="Refund" className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${t.noticeWarn}`}>🔙</button>
                             )}
-                            <button onClick={() => deleteOrder(order.id)} title="Delete" className="px-2.5 py-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold">ðŸ—‘ï¸</button>
+                            <button onClick={() => deleteOrder(order.id)} title="Delete" className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${t.noticeDanger}`}>🗑️</button>
                           </td>
                         </tr>
                       );
@@ -2301,10 +2549,10 @@ export default function AdminPanel() {
                 </table>
               </div>
               {totalOrderPages > 1 && (
-                <div className="p-4 border-t border-[#F0F1F4] flex items-center justify-center gap-3">
-                  <button onClick={() => setOrderPage((p) => Math.max(1, p - 1))} disabled={orderPage === 1} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Prev</button>
-                  <span className="text-xs font-semibold text-[#6B7280]">Page {orderPage} of {totalOrderPages}</span>
-                  <button onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Next</button>
+                <div className={`p-4 border-t flex items-center justify-center gap-3 ${t.softDivider}`}>
+                  <button onClick={() => setOrderPage((p) => Math.max(1, p - 1))} disabled={orderPage === 1} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Prev</button>
+                  <span className={`text-xs font-semibold ${t.textSub}`}>Page {orderPage} of {totalOrderPages}</span>
+                  <button onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))} disabled={orderPage === totalOrderPages} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Next</button>
                 </div>
               )}
             </div>
@@ -2312,54 +2560,66 @@ export default function AdminPanel() {
 
           {/* ==================== 3. WALLET TOPUPS ==================== */}
           {activeTab === 'wallet' && (
-            <div className={`max-w-[1280px] mx-auto overflow-hidden ${whiteCard}`}>
-              <div className="p-5 border-b border-[#EAECEF] flex flex-col md:flex-row gap-3 justify-between md:items-center">
+            <div className={`max-w-[1280px] mx-auto overflow-hidden ${t.card}`}>
+              <div className={`p-5 border-b flex flex-col md:flex-row gap-3 justify-between md:items-center ${t.divider}`}>
                 <div className="flex items-center gap-1.5">
                   {['all', 'pending', 'done'].map((st) => (
-                    <button key={st} onClick={() => { setWalletStatusFilter(st); setWalletPage(1); }} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${walletStatusFilter === st ? 'bg-[#181A1F] border-[#181A1F] text-white' : 'bg-white border-[#E5E7EB] text-[#4B5563]'}`}>
+                    <button
+                      key={st}
+                      onClick={() => { setWalletStatusFilter(st); setWalletPage(1); }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${
+                        walletStatusFilter === st
+                          ? isDark
+                            ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
+                            : 'bg-[#181A1F] border-[#181A1F] text-white'
+                          : isDark
+                            ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                            : 'bg-white border-[#E5E7EB] text-[#4B5563]'
+                      }`}
+                    >
                       {st === 'done' ? 'Approved' : st}
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
-                  <input type="text" placeholder="Search Email..." value={walletSearch} onChange={(e) => { setWalletSearch(e.target.value); setWalletPage(1); }} className={`px-3.5 py-2 text-xs sm:w-64 ${lightInput}`} />
-                  <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className={`px-3.5 py-2 text-xs ${ghostBtn}`}>â¬‡ CSV</button>
+                  <input type="text" placeholder="Search Email..." value={walletSearch} onChange={(e) => { setWalletSearch(e.target.value); setWalletPage(1); }} className={`px-3.5 py-2 text-xs sm:w-64 ${t.input}`} />
+                  <button onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')} className={`px-3.5 py-2 text-xs ${t.ghostBtn}`}>⬇ CSV</button>
                 </div>
               </div>
-              <div className="divide-y divide-[#F1F3F6]">
+              <div className={`divide-y ${t.divideY}`}>
                 {paginatedWallet.map((topup) => {
-                  const st = getStatusMeta(topup.status);
+                  const st = getStatusMeta(topup.status, isDark);
                   return (
-                    <div key={topup.id} className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFBFD]">
+                    <div key={topup.id} className={`p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${t.tableRowHover}`}>
                       <div>
-                        <h4 className="font-bold text-[#111827] text-sm">{topup.email}</h4>
-                        <p className="text-[11px] text-[#6B7280]">{new Date(topup.created_at).toLocaleString()}</p>
+                        <h4 className={`font-bold text-sm ${t.textMain}`}>{topup.email}</h4>
+                        <p className={`text-[11px] ${t.textSub}`}>{new Date(topup.created_at).toLocaleString()}</p>
                       </div>
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="font-extrabold text-[#0F7D4E] text-sm">+{Number(topup.amount).toLocaleString()} Ks</span>
+                        <span className={`font-extrabold text-sm ${t.textAccent}`}>+{Number(topup.amount).toLocaleString()} Ks</span>
                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>{st.label}</span>
                         {topup.slip_url && (
                           <button
                             onClick={() => openSlipChecker(topup.slip_url, { walletId: String(topup.id), expectedAmount: Number(topup.amount) })}
-                            className={`px-2.5 py-1.5 text-xs ${ghostBtn}`}
+                            className={`px-2.5 py-1.5 text-xs ${t.ghostBtn}`}
                           >
-                            ðŸ” Check Slip
+                            🔍 Check Slip
                           </button>
                         )}
                         {topup.status === 'pending' && (
-                          <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className={`px-3 py-1.5 text-xs ${emeraldBtn}`}>âœ“ Approve</button>
+                          <button onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)} className={`px-3 py-1.5 text-xs ${t.emeraldBtn}`}>✓ Approve</button>
                         )}
-                        <button onClick={() => deleteWalletTopup(topup.id)} className="px-2.5 py-1.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold">ðŸ—‘ï¸</button>
+                        <button onClick={() => deleteWalletTopup(topup.id)} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold ${t.noticeDanger}`}>🗑️</button>
                       </div>
                     </div>
                   );
                 })}
               </div>
               {totalWalletPages > 1 && (
-                <div className="p-4 border-t border-[#F0F1F4] flex items-center justify-center gap-3">
-                  <button onClick={() => setWalletPage((p) => Math.max(1, p - 1))} disabled={walletPage === 1} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Prev</button>
-                  <span className="text-xs font-semibold text-[#6B7280]">Page {walletPage} of {totalWalletPages}</span>
-                  <button onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Next</button>
+                <div className={`p-4 border-t flex items-center justify-center gap-3 ${t.softDivider}`}>
+                  <button onClick={() => setWalletPage((p) => Math.max(1, p - 1))} disabled={walletPage === 1} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Prev</button>
+                  <span className={`text-xs font-semibold ${t.textSub}`}>Page {walletPage} of {totalWalletPages}</span>
+                  <button onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))} disabled={walletPage === totalWalletPages} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Next</button>
                 </div>
               )}
             </div>
@@ -2367,32 +2627,32 @@ export default function AdminPanel() {
 
           {/* ==================== 4. USERS + QUICK BAN ==================== */}
           {activeTab === 'users' && (
-            <div className={`max-w-[1280px] mx-auto p-5 ${whiteCard}`}>
+            <div className={`max-w-[1280px] mx-auto p-5 ${t.card}`}>
               <div className="flex flex-col sm:flex-row gap-3 mb-5 justify-between sm:items-center">
                 <div>
-                  <h2 className="text-base font-bold text-[#111827]">Registered Users</h2>
-                  <p className="text-xs text-[#6B7280]">Total {filteredUsers.length} accounts â€¢ Banned: {blacklist.length}</p>
+                  <h2 className={`text-base font-bold ${t.textMain}`}>Registered Users</h2>
+                  <p className={`text-xs ${t.textSub}`}>Total {filteredUsers.length} accounts • Banned: {blacklist.length}</p>
                 </div>
-                <input type="text" placeholder="Search User Email..." value={userSearch} onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }} className={`px-3.5 py-2 text-xs sm:w-72 ${lightInput}`} />
+                <input type="text" placeholder="Search User Email..." value={userSearch} onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }} className={`px-3.5 py-2 text-xs sm:w-72 ${t.input}`} />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {paginatedUsers.map((user, index) => {
                   const isBanned = bannedSet.has(String(user.email || '').toLowerCase());
                   return (
-                    <div key={user.email || index} className={`p-4 flex items-center justify-between gap-2 ${softInnerCard} ${isBanned ? 'border-[#FECACA] bg-[#FEF2F2]/50' : ''}`}>
+                    <div key={user.email || index} className={`p-4 flex items-center justify-between gap-2 ${t.innerCard} ${isBanned ? 'border-red-500/50' : ''}`}>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <p className="font-bold text-[#111827] text-xs truncate">{user.email}</p>
-                          {isBanned && <span className="px-1.5 py-0.5 rounded bg-[#DC2626] text-white text-[9px] font-bold">BAN</span>}
+                          <p className={`font-bold text-xs truncate ${t.textMain}`}>{user.email}</p>
+                          {isBanned && <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold">BAN</span>}
                         </div>
-                        <p className="font-extrabold text-[#0F7D4E] text-base mt-1">{Number(user.balance).toLocaleString()} <span className="text-[11px] font-medium text-[#6B7280]">Ks</span></p>
+                        <p className={`font-extrabold text-base mt-1 ${t.textAccent}`}>{Number(user.balance).toLocaleString()} <span className={`text-[11px] font-medium ${t.textSub}`}>Ks</span></p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button onClick={() => { setAdjustUser({ email: user.email, balance: Number(user.balance || 0) }); setAdjustAmount(''); }} className={`px-2.5 py-1.5 text-xs ${darkBtn}`}>Â±</button>
+                        <button onClick={() => { setAdjustUser({ email: user.email, balance: Number(user.balance || 0) }); setAdjustAmount(''); }} className={`px-2.5 py-1.5 text-xs ${t.darkBtn}`}>±</button>
                         {isBanned ? (
-                          <button onClick={() => handleRemoveBan(undefined, user.email)} className="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[11px] font-bold">Unban</button>
+                          <button onClick={() => handleRemoveBan(undefined, user.email)} className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold ${t.noticeOk}`}>Unban</button>
                         ) : (
-                          <button onClick={() => handleAddBan(undefined, user.email, 'email')} className="px-2.5 py-1.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[11px] font-bold">Ban</button>
+                          <button onClick={() => handleAddBan(undefined, user.email, 'email')} className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold ${t.noticeDanger}`}>Ban</button>
                         )}
                       </div>
                     </div>
@@ -2401,9 +2661,9 @@ export default function AdminPanel() {
               </div>
               {totalUserPages > 1 && (
                 <div className="mt-5 flex items-center justify-center gap-3">
-                  <button onClick={() => setUserPage((p) => Math.max(1, p - 1))} disabled={userPage === 1} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Prev</button>
-                  <span className="text-xs font-semibold text-[#6B7280]">Page {userPage} of {totalUserPages}</span>
-                  <button onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className={`px-3.5 py-1.5 text-xs ${ghostBtn}`}>Next</button>
+                  <button onClick={() => setUserPage((p) => Math.max(1, p - 1))} disabled={userPage === 1} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Prev</button>
+                  <span className={`text-xs font-semibold ${t.textSub}`}>Page {userPage} of {totalUserPages}</span>
+                  <button onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))} disabled={userPage === totalUserPages} className={`px-3.5 py-1.5 text-xs ${t.ghostBtn}`}>Next</button>
                 </div>
               )}
             </div>
@@ -2412,51 +2672,64 @@ export default function AdminPanel() {
           {/* ==================== 5. PRICES & STOCK TOGGLE ==================== */}
           {activeTab === 'mapping' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
-              <div className={`p-5 ${whiteCard}`}>
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#EAECEF]">
+              <div className={`p-5 ${t.card}`}>
+                <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b ${t.divider}`}>
                   <div>
-                    <h2 className="text-base font-bold text-[#111827]">Price Management, FZR Sync &amp; Stock Control</h2>
-                    <p className="text-xs text-[#6B7280] mt-0.5">Item á€á€…á€ºá€á€¯á€á€»á€„á€ºá€¸á€…á€® á€ˆá€±á€¸á€”á€¾á€¯á€”á€ºá€¸á€•á€¼á€„á€ºá€á€¼á€„á€ºá€¸á€”á€¾á€„á€·á€º In Stock / Out of Stock á€•á€­á€á€º/á€–á€½á€„á€·á€ºá€”á€­á€¯á€„á€ºá€•á€«á€žá€Šá€º</p>
+                    <h2 className={`text-base font-bold ${t.textMain}`}>Price Management, FZR Sync &amp; Stock Control</h2>
+                    <p className={`text-xs mt-0.5 ${t.textSub}`}>Item တစ်ခုချင်းစီ ဈေးနှုန်းပြင်ခြင်းနှင့် In Stock / Out of Stock ပိတ်/ဖွင့်နိုင်ပါသည်</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={importAllFzrItems} disabled={isImportingAllFzr || isSyncingFzrPrices} className={`px-4 py-2.5 text-xs ${emeraldBtn}`}>{isImportingAllFzr ? 'Importing...' : 'ðŸ“¥ Import All FZR'}</button>
-                    <button onClick={syncLiveFzrPricesNow} disabled={isSyncingFzrPrices || isImportingAllFzr} className={`px-4 py-2.5 text-xs ${ghostBtn}`}>{isSyncingFzrPrices ? 'Syncing...' : 'ðŸ”„ Sync Live'}</button>
-                    <button onClick={handleSavePrices} disabled={isSaving} className={`px-5 py-2.5 text-xs ${darkBtn}`}>{isSaving ? 'Saving...' : 'ðŸ’¾ Save Prices'}</button>
+                    <button onClick={importAllFzrItems} disabled={isImportingAllFzr || isSyncingFzrPrices} className={`px-4 py-2.5 text-xs ${t.emeraldBtn}`}>{isImportingAllFzr ? 'Importing...' : '📥 Import All FZR'}</button>
+                    <button onClick={syncLiveFzrPricesNow} disabled={isSyncingFzrPrices || isImportingAllFzr} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{isSyncingFzrPrices ? 'Syncing...' : '🔄 Sync Live'}</button>
+                    <button onClick={handleSavePrices} disabled={isSaving} className={`px-5 py-2.5 text-xs ${t.darkBtn}`}>{isSaving ? 'Saving...' : '💾 Save Prices'}</button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5 items-end">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Exchange Rate (MMK / USD)</label>
-                    <input type="number" value={bulkRate} onChange={(e) => setBulkRate(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`} />
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Exchange Rate (MMK / USD)</label>
+                    <input type="number" value={bulkRate} onChange={(e) => setBulkRate(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-sm font-bold ${t.input}`} />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Profit Margin (%)</label>
-                    <input type="number" value={bulkMargin} onChange={(e) => setBulkMargin(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`} />
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Profit Margin (%)</label>
+                    <input type="number" value={bulkMargin} onChange={(e) => setBulkMargin(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-sm font-bold ${t.input}`} />
                   </div>
-                  <button onClick={applyBulkPricing} className={`py-2.5 px-5 text-xs ${ghostBtn}`}>âœ¨ Auto Calculate All</button>
+                  <button onClick={applyBulkPricing} className={`py-2.5 px-5 text-xs ${t.ghostBtn}`}>✨ Auto Calculate All</button>
                 </div>
 
-                {priceSyncNotice && <div className="mt-4 p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">{priceSyncNotice}</div>}
-                {priceSyncDebug && <div className="mt-4 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-xs font-mono break-all">{priceSyncDebug}</div>}
-                {saveSuccess && <div className="mt-4 p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-bold">âœ… Saved successfully!</div>}
+                {priceSyncNotice && <div className={`mt-4 p-3 rounded-xl text-xs font-semibold ${t.noticeOk}`}>{priceSyncNotice}</div>}
+                {priceSyncDebug && <div className={`mt-4 p-3 rounded-xl text-xs font-mono break-all ${t.noticeWarn}`}>{priceSyncDebug}</div>}
+                {saveSuccess && <div className={`mt-4 p-3 rounded-xl text-xs font-bold ${t.noticeOk}`}>✅ Saved successfully!</div>}
               </div>
 
-              <div className={`p-5 space-y-4 ${whiteCard}`}>
+              <div className={`p-5 space-y-4 ${t.card}`}>
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       { id: 'all', label: `All (${Object.keys(gamePrices).length})` },
-                      { id: 'game', label: `ðŸŽ® Games` },
-                      { id: 'voucher', label: `ðŸ’³ Vouchers` },
-                      { id: 'vpn', label: `ðŸ›¡ï¸ VPN` },
+                      { id: 'game', label: '🎮 Games' },
+                      { id: 'voucher', label: '💳 Vouchers' },
+                      { id: 'vpn', label: '🛡️ VPN' },
                     ].map((pill) => (
-                      <button key={pill.id} type="button" onClick={() => setPriceGroupFilter(pill.id as any)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${priceGroupFilter === pill.id ? 'bg-[#181A1F] border-[#181A1F] text-white' : 'bg-white border-[#E5E7EB] text-[#4B5563]'}`}>
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setPriceGroupFilter(pill.id as any)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                          priceGroupFilter === pill.id
+                            ? isDark
+                              ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
+                              : 'bg-[#181A1F] border-[#181A1F] text-white'
+                            : isDark
+                              ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                              : 'bg-white border-[#E5E7EB] text-[#4B5563]'
+                        }`}
+                      >
                         {pill.label}
                       </button>
                     ))}
                   </div>
-                  <input type="text" placeholder="ðŸ” Search Game or Item..." value={priceCategorySearch} onChange={(e) => setPriceCategorySearch(e.target.value)} className={`px-3.5 py-2 text-xs w-full lg:w-72 ${lightInput}`} />
+                  <input type="text" placeholder="🔍 Search Game or Item..." value={priceCategorySearch} onChange={(e) => setPriceCategorySearch(e.target.value)} className={`px-3.5 py-2 text-xs w-full lg:w-72 ${t.input}`} />
                 </div>
 
                 <div className="space-y-2.5">
@@ -2468,61 +2741,59 @@ export default function AdminPanel() {
                     const oosSet = new Set(storeSettings.out_of_stock_ids || []);
 
                     return (
-                      <div key={categoryKey} className="border border-[#EAECEF] rounded-xl overflow-hidden bg-white">
-                        <div className="w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-[#FAFBFD]">
+                      <div key={categoryKey} className={`border rounded-xl overflow-hidden ${t.surface}`}>
+                        <div className={`w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 ${isDark ? 'bg-[#161E29]' : 'bg-[#FAFBFD]'}`}>
                           <button type="button" onClick={() => setExpandedCategory(isOpen ? null : categoryKey)} className="text-left flex-1">
-                            <h3 className="text-[#111827] font-bold text-sm">{categoryNames[categoryKey] || formatCategoryDisplayName(categoryKey)}</h3>
-                            <p className="text-[11px] text-[#6B7280] font-mono">{categoryKey}</p>
+                            <h3 className={`font-bold text-sm ${t.textMain}`}>{categoryNames[categoryKey] || formatCategoryDisplayName(categoryKey)}</h3>
+                            <p className={`text-[11px] font-mono ${t.textSub}`}>{categoryKey}</p>
                           </button>
                           <div className="flex items-center gap-2.5">
-                            <select value={currentGroup} onChange={(e) => setCategoryGroups((prev) => ({ ...prev, [categoryKey]: e.target.value as CategoryGroup }))} className={`px-2.5 py-1.5 text-[11px] font-semibold ${lightInput}`}>
-                              <option value="game">ðŸŽ® Topup Games</option>
-                              <option value="voucher">ðŸ’³ Gift Card &amp; Voucher</option>
-                              <option value="vpn">ðŸ›¡ï¸ VPN &amp; Apps</option>
+                            <select value={currentGroup} onChange={(e) => setCategoryGroups((prev) => ({ ...prev, [categoryKey]: e.target.value as CategoryGroup }))} className={`px-2.5 py-1.5 text-[11px] font-semibold ${t.input}`}>
+                              <option value="game">🎮 Topup Games</option>
+                              <option value="voucher">💳 Gift Card &amp; Voucher</option>
+                              <option value="vpn">🛡️ VPN &amp; Apps</option>
                             </select>
-                            <button type="button" onClick={() => setExpandedCategory(isOpen ? null : categoryKey)} className={`text-xs px-3 py-1.5 ${ghostBtn}`}>
-                              {items.length} items {isOpen ? 'â–²' : 'â–¼'}
+                            <button type="button" onClick={() => setExpandedCategory(isOpen ? null : categoryKey)} className={`text-xs px-3 py-1.5 ${t.ghostBtn}`}>
+                              {items.length} items {isOpen ? '▲' : '▼'}
                             </button>
                           </div>
                         </div>
 
                         {isOpen && (
-                          <div className="p-4 border-t border-[#EAECEF] bg-white">
+                          <div className={`p-4 border-t ${t.divider}`}>
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                               {(items as any[]).map((item) => {
                                 const itemKey = `${categoryKey}::${item.id}`;
                                 const isLive = !!liveSyncedKeys[itemKey] || item.bonus === 'FZR Auto';
                                 const isOos = oosSet.has(item.id);
                                 return (
-                                  <div key={item.id} className={`p-3.5 ${softInnerCard} ${isOos ? 'opacity-70 border-[#FECACA]' : ''}`}>
+                                  <div key={item.id} className={`p-3.5 ${t.innerCard} ${isOos ? 'opacity-70 border-red-500/40' : ''}`}>
                                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                                      <h4 className="text-[#111827] font-bold text-xs truncate">{item.name}</h4>
+                                      <h4 className={`font-bold text-xs truncate ${t.textMain}`}>{item.name}</h4>
                                       <div className="flex items-center gap-1 shrink-0">
                                         <button
                                           type="button"
                                           onClick={() => toggleItemOutOfStock(item.id)}
-                                          className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
-                                            isOos ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' : 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]'
-                                          }`}
+                                          className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${isOos ? t.noticeDanger : t.noticeOk}`}
                                         >
                                           {isOos ? 'OUT OF STOCK' : 'IN STOCK'}
                                         </button>
-                                        {isLive && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#0F7D4E] border border-[#A7F3D0]">FZR</span>}
+                                        {isLive && <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${t.noticeOk}`}>FZR</span>}
                                       </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                       <div>
-                                        <span className="text-[10px] text-[#6B7280] block mb-1">Base USD</span>
-                                        <input type="text" placeholder="USD" value={item.base_usd || ''} onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'base_usd')} className={`w-full py-1.5 px-2.5 text-xs font-semibold ${lightInput}`} />
+                                        <span className={`text-[10px] block mb-1 ${t.textSub}`}>Base USD</span>
+                                        <input type="text" placeholder="USD" value={item.base_usd || ''} onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'base_usd')} className={`w-full py-1.5 px-2.5 text-xs font-semibold ${t.input}`} />
                                       </div>
                                       <div>
-                                        <span className="text-[10px] text-[#6B7280] block mb-1">Sell MMK</span>
-                                        <input type="text" value={item.price || ''} onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'price')} className={`w-full py-1.5 px-2.5 text-[#0F7D4E] text-xs font-extrabold ${lightInput}`} />
+                                        <span className={`text-[10px] block mb-1 ${t.textSub}`}>Sell MMK</span>
+                                        <input type="text" value={item.price || ''} onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'price')} className={`w-full py-1.5 px-2.5 text-xs font-extrabold ${t.textAccent} ${t.input}`} />
                                       </div>
                                     </div>
                                     {categoryFzrOffers.length > 0 && (
-                                      <select value={manualFzrOfferLinks[itemKey] || ''} onChange={(e) => handleLinkFzrOfferToItem(categoryKey, item.id, e.target.value)} className={`mt-2 w-full py-1.5 px-2.5 text-[11px] ${lightInput}`}>
-                                        <option value="">{isLive ? 'âœ“ Auto-matched FZR Offer' : 'Link FZR Offer...'}</option>
+                                      <select value={manualFzrOfferLinks[itemKey] || ''} onChange={(e) => handleLinkFzrOfferToItem(categoryKey, item.id, e.target.value)} className={`mt-2 w-full py-1.5 px-2.5 text-[11px] ${t.input}`}>
+                                        <option value="">{isLive ? '✓ Auto-matched FZR Offer' : 'Link FZR Offer...'}</option>
                                         {categoryFzrOffers.map((fo, i) => (
                                           <option key={i} value={`${String(fo.category_id).toLowerCase()}::${String(fo.offer_id).toLowerCase()}`}>
                                             {fo.title} (${Number(fo.usd).toFixed(4)})
@@ -2544,28 +2815,23 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== FEATURE 5: STOREFRONT CONTROLS & PROMO CODES ==================== */}
+          {/* ==================== 6. STOREFRONT CONTROLS & PROMO CODES ==================== */}
           {activeTab === 'store' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
-              {settingsMsg && (
-                <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-bold text-[#065F46]">{settingsMsg}</div>
-              )}
+              {settingsMsg && <div className={`p-3.5 rounded-xl text-xs font-bold ${t.noticeOk}`}>{settingsMsg}</div>}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Maintenance Mode & Payment Accounts */}
-                <div className={`p-5 space-y-5 ${whiteCard}`}>
-                  <div className="flex items-center justify-between pb-4 border-b border-[#F0F1F4]">
+                <div className={`p-5 space-y-5 ${t.card}`}>
+                  <div className={`flex items-center justify-between pb-4 border-b ${t.softDivider}`}>
                     <div>
-                      <h2 className="text-base font-bold text-[#111827]">ðŸ› ï¸ Maintenance Mode</h2>
-                      <p className="text-xs text-[#6B7280]">Website Checkout á€€á€­á€¯ á€á€±á€á€¹á€á€•á€­á€á€ºá€‘á€¬á€¸á€›á€”á€º</p>
+                      <h2 className={`text-base font-bold ${t.textMain}`}>🛠️ Maintenance Mode</h2>
+                      <p className={`text-xs ${t.textSub}`}>Website Checkout ကို ခေတ္တပိတ်ထားရန်</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setStoreSettings((s) => ({ ...s, maintenance_mode: !s.maintenance_mode }))}
                       className={`px-4 py-2 rounded-full text-xs font-bold border transition-all ${
-                        storeSettings.maintenance_mode
-                          ? 'bg-[#DC2626] border-[#DC2626] text-white'
-                          : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]'
+                        storeSettings.maintenance_mode ? 'bg-[#DC2626] border-[#DC2626] text-white' : t.noticeOk
                       }`}
                     >
                       {storeSettings.maintenance_mode ? 'ON (Shop Paused)' : 'OFF (Shop Live)'}
@@ -2573,57 +2839,57 @@ export default function AdminPanel() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Maintenance Notice Message</label>
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Maintenance Notice Message</label>
                     <textarea
                       rows={2}
                       value={storeSettings.maintenance_message}
                       onChange={(e) => setStoreSettings((s) => ({ ...s, maintenance_message: e.target.value }))}
-                      className={`w-full px-3.5 py-2.5 text-xs ${lightInput}`}
+                      className={`w-full px-3.5 py-2.5 text-xs ${t.input}`}
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-[#F0F1F4] space-y-3">
-                    <h3 className="text-sm font-bold text-[#111827]">ðŸ’³ KPay &amp; WavePay Accounts</h3>
-                    <div className={`p-3.5 space-y-2.5 ${softInnerCard}`}>
-                      <p className="text-xs font-bold text-[#2563EB]">KBZPay Account</p>
+                  <div className={`pt-2 border-t space-y-3 ${t.softDivider}`}>
+                    <h3 className={`text-sm font-bold ${t.textMain}`}>💳 KPay &amp; WavePay Accounts</h3>
+                    <div className={`p-3.5 space-y-2.5 ${t.innerCard}`}>
+                      <p className="text-xs font-bold text-blue-500">KBZPay Account</p>
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" placeholder="Account Name" value={storeSettings.kpay_name} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_name: e.target.value }))} className={`px-3 py-2 text-xs ${lightInput}`} />
-                        <input type="text" placeholder="09xxxxxxxxx" value={storeSettings.kpay_phone} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_phone: e.target.value }))} className={`px-3 py-2 text-xs ${lightInput}`} />
+                        <input type="text" placeholder="Account Name" value={storeSettings.kpay_name} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_name: e.target.value }))} className={`px-3 py-2 text-xs ${t.input}`} />
+                        <input type="text" placeholder="09xxxxxxxxx" value={storeSettings.kpay_phone} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_phone: e.target.value }))} className={`px-3 py-2 text-xs ${t.input}`} />
                       </div>
-                      <input type="text" placeholder="KPay QR Image URL (optional)" value={storeSettings.kpay_qr} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_qr: e.target.value }))} className={`w-full px-3 py-2 text-xs ${lightInput}`} />
+                      <input type="text" placeholder="KPay QR Image URL (optional)" value={storeSettings.kpay_qr} onChange={(e) => setStoreSettings((s) => ({ ...s, kpay_qr: e.target.value }))} className={`w-full px-3 py-2 text-xs ${t.input}`} />
                     </div>
 
-                    <div className={`p-3.5 space-y-2.5 ${softInnerCard}`}>
-                      <p className="text-xs font-bold text-[#D97706]">WavePay Account</p>
+                    <div className={`p-3.5 space-y-2.5 ${t.innerCard}`}>
+                      <p className="text-xs font-bold text-amber-500">WavePay Account</p>
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" placeholder="Account Name" value={storeSettings.wave_name} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_name: e.target.value }))} className={`px-3 py-2 text-xs ${lightInput}`} />
-                        <input type="text" placeholder="09xxxxxxxxx" value={storeSettings.wave_phone} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_phone: e.target.value }))} className={`px-3 py-2 text-xs ${lightInput}`} />
+                        <input type="text" placeholder="Account Name" value={storeSettings.wave_name} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_name: e.target.value }))} className={`px-3 py-2 text-xs ${t.input}`} />
+                        <input type="text" placeholder="09xxxxxxxxx" value={storeSettings.wave_phone} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_phone: e.target.value }))} className={`px-3 py-2 text-xs ${t.input}`} />
                       </div>
-                      <input type="text" placeholder="WavePay QR Image URL (optional)" value={storeSettings.wave_qr} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_qr: e.target.value }))} className={`w-full px-3 py-2 text-xs ${lightInput}`} />
+                      <input type="text" placeholder="WavePay QR Image URL (optional)" value={storeSettings.wave_qr} onChange={(e) => setStoreSettings((s) => ({ ...s, wave_qr: e.target.value }))} className={`w-full px-3 py-2 text-xs ${t.input}`} />
                     </div>
                   </div>
 
-                  <button onClick={() => saveStoreSettings()} disabled={savingSettings} className={`w-full py-3 text-xs ${emeraldBtn}`}>
-                    {savingSettings ? 'Saving...' : 'ðŸ’¾ Save Storefront Controls'}
+                  <button onClick={() => saveStoreSettings()} disabled={savingSettings} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>
+                    {savingSettings ? 'Saving...' : '💾 Save Storefront Controls'}
                   </button>
                 </div>
 
                 {/* Promo Codes Manager */}
-                <div className={`p-5 space-y-4 ${whiteCard}`}>
+                <div className={`p-5 space-y-4 ${t.card}`}>
                   <div>
-                    <h2 className="text-base font-bold text-[#111827]">ðŸŽŸï¸ Promo / Discount Codes</h2>
-                    <p className="text-xs text-[#6B7280]">Promotion á€€á€¯á€’á€ºá€¡á€žá€…á€º á€‘á€¯á€á€ºá€•á€±á€¸á€á€¼á€„á€ºá€¸á€”á€¾á€„á€·á€º á€–á€½á€„á€·á€º/á€•á€­á€á€º á€‘á€­á€”á€ºá€¸á€á€»á€¯á€•á€ºá€á€¼á€„á€ºá€¸</p>
+                    <h2 className={`text-base font-bold ${t.textMain}`}>🎟️ Promo / Discount Codes</h2>
+                    <p className={`text-xs ${t.textSub}`}>Promotion ကုဒ်အသစ် ထုတ်ပေးခြင်းနှင့် ဖွင့်/ပိတ် ထိန်းချုပ်ခြင်း</p>
                   </div>
 
-                  <form onSubmit={handleCreatePromo} className={`p-4 space-y-3 ${softInnerCard}`}>
+                  <form onSubmit={handleCreatePromo} className={`p-4 space-y-3 ${t.innerCard}`}>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Code</label>
-                        <input type="text" placeholder="PAINGGYI500" value={newPromoCode} onChange={(e) => setNewPromoCode(e.target.value.toUpperCase())} className={`w-full px-3 py-2 text-xs font-bold uppercase ${lightInput}`} required />
+                        <label className={`block text-[10px] font-bold uppercase mb-1 ${t.textSub}`}>Code</label>
+                        <input type="text" placeholder="PAINGGYI500" value={newPromoCode} onChange={(e) => setNewPromoCode(e.target.value.toUpperCase())} className={`w-full px-3 py-2 text-xs font-bold uppercase ${t.input}`} required />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Type</label>
-                        <select value={newPromoType} onChange={(e) => setNewPromoType(e.target.value as any)} className={`w-full px-3 py-2 text-xs font-semibold ${lightInput}`}>
+                        <label className={`block text-[10px] font-bold uppercase mb-1 ${t.textSub}`}>Type</label>
+                        <select value={newPromoType} onChange={(e) => setNewPromoType(e.target.value as any)} className={`w-full px-3 py-2 text-xs font-semibold ${t.input}`}>
                           <option value="flat">Flat (MMK)</option>
                           <option value="percent">Percent (%)</option>
                         </select>
@@ -2631,36 +2897,36 @@ export default function AdminPanel() {
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Discount</label>
-                        <input type="number" value={newPromoVal} onChange={(e) => setNewPromoVal(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${lightInput}`} required />
+                        <label className={`block text-[10px] font-bold uppercase mb-1 ${t.textSub}`}>Discount</label>
+                        <input type="number" value={newPromoVal} onChange={(e) => setNewPromoVal(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${t.input}`} required />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Min Order (Ks)</label>
-                        <input type="number" value={newPromoMin} onChange={(e) => setNewPromoMin(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${lightInput}`} />
+                        <label className={`block text-[10px] font-bold uppercase mb-1 ${t.textSub}`}>Min Order (Ks)</label>
+                        <input type="number" value={newPromoMin} onChange={(e) => setNewPromoMin(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${t.input}`} />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Max Uses</label>
-                        <input type="number" value={newPromoMax} onChange={(e) => setNewPromoMax(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${lightInput}`} />
+                        <label className={`block text-[10px] font-bold uppercase mb-1 ${t.textSub}`}>Max Uses</label>
+                        <input type="number" value={newPromoMax} onChange={(e) => setNewPromoMax(e.target.value)} className={`w-full px-3 py-2 text-xs font-bold ${t.input}`} />
                       </div>
                     </div>
-                    <button type="submit" className={`w-full py-2.5 text-xs ${darkBtn}`}>+ Create Promo Code</button>
+                    <button type="submit" className={`w-full py-2.5 text-xs ${t.darkBtn}`}>+ Create Promo Code</button>
                   </form>
 
                   <div className="space-y-2 max-h-80 overflow-y-auto">
                     {promoCodes.length === 0 ? (
-                      <p className="text-xs text-[#9CA3AF] text-center py-6">Promo Code á€™á€›á€¾á€­á€žá€±á€¸á€•á€«</p>
+                      <p className={`text-xs text-center py-6 ${t.textMuted}`}>Promo Code မရှိသေးပါ</p>
                     ) : (
                       promoCodes.map((p) => (
-                        <div key={p.id} className={`p-3.5 flex items-center justify-between gap-2 ${softInnerCard}`}>
+                        <div key={p.id} className={`p-3.5 flex items-center justify-between gap-2 ${t.innerCard}`}>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-extrabold text-xs text-[#111827]">{p.code}</span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669]">
+                              <span className={`font-mono font-extrabold text-xs ${t.textMain}`}>{p.code}</span>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${t.noticeOk}`}>
                                 -{p.discount_type === 'percent' ? `${p.discount_value}%` : `${Number(p.discount_value).toLocaleString()} Ks`}
                               </span>
                             </div>
-                            <p className="text-[10px] text-[#6B7280] mt-0.5">
-                              Min: {Number(p.min_order_mmk || 0).toLocaleString()} Ks â€¢ Used: {p.used_count || 0}/{p.max_uses}
+                            <p className={`text-[10px] mt-0.5 ${t.textSub}`}>
+                              Min: {Number(p.min_order_mmk || 0).toLocaleString()} Ks • Used: {p.used_count || 0}/{p.max_uses}
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -2669,9 +2935,7 @@ export default function AdminPanel() {
                                 await adminMutation({ action: 'promo_toggle', id: p.id, is_active: !p.is_active });
                                 fetchStore();
                               }}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
-                                p.is_active ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-white border-[#E5E7EB] text-[#6B7280]'
-                              }`}
+                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${p.is_active ? t.noticeOk : t.ghostBtn}`}
                             >
                               {p.is_active ? 'Active' : 'Paused'}
                             </button>
@@ -2681,9 +2945,9 @@ export default function AdminPanel() {
                                 await adminMutation({ action: 'promo_delete', id: p.id });
                                 fetchStore();
                               }}
-                              className="px-2 py-1 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[10px] font-bold"
+                              className={`px-2 py-1 rounded-lg text-[10px] font-bold ${t.noticeDanger}`}
                             >
-                              ðŸ—‘ï¸
+                              🗑️
                             </button>
                           </div>
                         </div>
@@ -2695,41 +2959,40 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== FEATURE 4 & 3: SECURITY AUDIT LOG, BLACKLIST & VERIFIED SLIPS ==================== */}
+          {/* ==================== 7. SECURITY AUDIT LOG, BLACKLIST & VERIFIED SLIPS ==================== */}
           {activeTab === 'security' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* User Blacklist Manager */}
-                <div className={`p-5 space-y-4 ${whiteCard}`}>
+                <div className={`p-5 space-y-4 ${t.card}`}>
                   <div>
-                    <h2 className="text-base font-bold text-[#111827]">ðŸš« User &amp; Player ID Blacklist</h2>
-                    <p className="text-xs text-[#6B7280]">Spam / Fake Order á€á€„á€ºá€žá€° Email á€žá€­á€¯á€·á€™á€Ÿá€¯á€á€º Game ID á€™á€»á€¬á€¸ á€•á€­á€á€ºá€‘á€¬á€¸á€›á€”á€º</p>
+                    <h2 className={`text-base font-bold ${t.textMain}`}>🚫 User &amp; Player ID Blacklist</h2>
+                    <p className={`text-xs ${t.textSub}`}>Spam / Fake Order တင်သူ Email သို့မဟုတ် Game ID များ ပိတ်ထားရန်</p>
                   </div>
-                  <form onSubmit={(e) => handleAddBan(e)} className={`p-4 space-y-2.5 ${softInnerCard}`}>
+                  <form onSubmit={(e) => handleAddBan(e)} className={`p-4 space-y-2.5 ${t.innerCard}`}>
                     <div className="flex gap-2">
-                      <select value={banType} onChange={(e) => setBanType(e.target.value as any)} className={`px-3 py-2 text-xs font-semibold ${lightInput}`}>
+                      <select value={banType} onChange={(e) => setBanType(e.target.value as any)} className={`px-3 py-2 text-xs font-semibold ${t.input}`}>
                         <option value="email">Email</option>
                         <option value="player_id">Player ID</option>
                       </select>
-                      <input type="text" placeholder="zz95376probe@example.com or ID" value={banInput} onChange={(e) => setBanInput(e.target.value)} className={`flex-1 px-3 py-2 text-xs ${lightInput}`} required />
+                      <input type="text" placeholder="spam@example.com or ID" value={banInput} onChange={(e) => setBanInput(e.target.value)} className={`flex-1 px-3 py-2 text-xs ${t.input}`} required />
                     </div>
                     <div className="flex gap-2">
-                      <input type="text" placeholder="Reason (e.g. Fake slip / Probe bot)" value={banReason} onChange={(e) => setBanReason(e.target.value)} className={`flex-1 px-3 py-2 text-xs ${lightInput}`} />
+                      <input type="text" placeholder="Reason (e.g. Fake slip / Probe bot)" value={banReason} onChange={(e) => setBanReason(e.target.value)} className={`flex-1 px-3 py-2 text-xs ${t.input}`} />
                       <button type="submit" className="px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold">Ban</button>
                     </div>
                   </form>
 
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {blacklist.length === 0 ? (
-                      <p className="text-xs text-[#9CA3AF] text-center py-6">Blacklist á€‘á€² á€œá€°á€™á€›á€¾á€­á€žá€±á€¸á€•á€«</p>
+                      <p className={`text-xs text-center py-6 ${t.textMuted}`}>Blacklist ထဲ လူမရှိသေးပါ</p>
                     ) : (
                       blacklist.map((b) => (
-                        <div key={b.id} className="p-3 rounded-xl bg-[#FEF2F2]/60 border border-[#FECACA] flex items-center justify-between gap-2">
+                        <div key={b.id} className={`p-3 rounded-xl flex items-center justify-between gap-2 ${t.noticeDanger}`}>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#991B1B] truncate">{b.identifier}</p>
-                            <p className="text-[10px] text-[#B91C1C]/80">{b.type} â€¢ {b.reason}</p>
+                            <p className="text-xs font-bold truncate">{b.identifier}</p>
+                            <p className="text-[10px] opacity-80">{b.type} • {b.reason}</p>
                           </div>
-                          <button onClick={() => handleRemoveBan(b.id, b.identifier)} className="px-2.5 py-1 rounded-lg bg-white border border-[#E5E7EB] text-[#374151] text-[11px] font-semibold shrink-0">
+                          <button onClick={() => handleRemoveBan(b.id, b.identifier)} className={`px-2.5 py-1 text-[11px] shrink-0 ${t.ghostBtn}`}>
                             Unban
                           </button>
                         </div>
@@ -2738,22 +3001,21 @@ export default function AdminPanel() {
                   </div>
                 </div>
 
-                {/* Verified Slips Registry */}
-                <div className={`p-5 space-y-4 ${whiteCard}`}>
+                <div className={`p-5 space-y-4 ${t.card}`}>
                   <div>
-                    <h2 className="text-base font-bold text-[#111827]">ðŸ§¾ Verified Slip Ref Registry ({verifiedSlips.length})</h2>
-                    <p className="text-xs text-[#6B7280]">á€…á€…á€ºá€†á€±á€¸á€•á€¼á€®á€¸á€žá€¬á€¸ KPay/WavePay Ref ID á€™á€»á€¬á€¸ (á€•á€¼á€”á€ºá€á€„á€ºá€œá€»á€¾á€„á€º Duplicate á€•á€¼á€™á€Šá€º)</p>
+                    <h2 className={`text-base font-bold ${t.textMain}`}>🧾 Verified Slip Ref Registry ({verifiedSlips.length})</h2>
+                    <p className={`text-xs ${t.textSub}`}>စစ်ဆေးပြီးသား KPay/WavePay Ref ID များ (ပြန်တင်လျှင် Duplicate ပြမည်)</p>
                   </div>
                   <div className="space-y-2 max-h-80 overflow-y-auto">
                     {verifiedSlips.length === 0 ? (
-                      <p className="text-xs text-[#9CA3AF] text-center py-8">Orders / Wallet á€™á€¾ ðŸ” Check Slip á€”á€¾á€­á€•á€ºá€•á€¼á€®á€¸ á€™á€¾á€á€ºá€á€™á€ºá€¸á€á€„á€ºá€”á€­á€¯á€„á€ºá€•á€«á€žá€Šá€º</p>
+                      <p className={`text-xs text-center py-8 ${t.textMuted}`}>Orders / Wallet မှ 🔍 Check Slip နှိပ်ပြီး မှတ်တမ်းတင်နိုင်ပါသည်</p>
                     ) : (
                       verifiedSlips.map((s) => (
-                        <div key={s.id} className={`p-3 flex items-center justify-between gap-2 ${softInnerCard}`}>
+                        <div key={s.id} className={`p-3 flex items-center justify-between gap-2 ${t.innerCard}`}>
                           <div className="min-w-0">
-                            <p className="font-mono text-xs font-extrabold text-[#111827]">{s.ref_id}</p>
-                            <p className="text-[10px] text-[#6B7280]">
-                              {s.provider} â€¢ {Number(s.amount || 0).toLocaleString()} Ks â€¢ {new Date(s.created_at).toLocaleString()}
+                            <p className={`font-mono text-xs font-extrabold ${t.textMain}`}>{s.ref_id}</p>
+                            <p className={`text-[10px] ${t.textSub}`}>
+                              {s.provider} • {Number(s.amount || 0).toLocaleString()} Ks • {new Date(s.created_at).toLocaleString()}
                             </p>
                           </div>
                           <button
@@ -2762,9 +3024,9 @@ export default function AdminPanel() {
                               await adminMutation({ action: 'delete_slip_ref', id: s.id });
                               fetchSecurity();
                             }}
-                            className="px-2 py-1 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[10px] font-bold"
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold ${t.noticeDanger}`}
                           >
-                            ðŸ—‘ï¸
+                            🗑️
                           </button>
                         </div>
                       ))
@@ -2773,18 +3035,17 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* Security Audit Log Table */}
-              <div className={`${whiteCard} overflow-hidden`}>
-                <div className="p-5 border-b border-[#EAECEF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className={`${t.card} overflow-hidden`}>
+                <div className={`p-5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${t.divider}`}>
                   <div>
-                    <h2 className="text-base font-bold text-[#111827]">ðŸ›¡ï¸ Security Audit Logs</h2>
-                    <p className="text-xs text-[#6B7280]">Admin Login á€™á€¾á€á€ºá€á€™á€ºá€¸áŠ IP á€œá€­á€•á€ºá€…á€¬á€”á€¾á€„á€·á€º Wallet/Order á€•á€¼á€„á€ºá€†á€„á€ºá€™á€¾á€¯á€¡á€¬á€¸á€œá€¯á€¶á€¸</p>
+                    <h2 className={`text-base font-bold ${t.textMain}`}>🛡️ Security Audit Logs</h2>
+                    <p className={`text-xs ${t.textSub}`}>Admin Login မှတ်တမ်း၊ IP လိပ်စာနှင့် Wallet/Order ပြင်ဆင်မှုအားလုံး</p>
                   </div>
-                  <input type="text" placeholder="Search action, IP, email..." value={auditSearch} onChange={(e) => setAuditSearch(e.target.value)} className={`px-3.5 py-2 text-xs sm:w-64 ${lightInput}`} />
+                  <input type="text" placeholder="Search action, IP, email..." value={auditSearch} onChange={(e) => setAuditSearch(e.target.value)} className={`px-3.5 py-2 text-xs sm:w-64 ${t.input}`} />
                 </div>
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="sticky top-0 bg-[#F8F9FB] text-[11px] font-semibold text-[#6B7280] border-b border-[#EAECEF]">
+                    <thead className={`sticky top-0 text-[11px] font-semibold border-b ${t.tableHead}`}>
                       <tr>
                         <th className="py-3 px-4">Time</th>
                         <th className="py-3 px-4">Action</th>
@@ -2793,26 +3054,26 @@ export default function AdminPanel() {
                         <th className="py-3 px-4">IP Address</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F1F3F6]">
+                    <tbody className={`divide-y ${t.divideY}`}>
                       {filteredAuditLogs.length === 0 ? (
-                        <tr><td colSpan={5} className="py-8 text-center text-[#9CA3AF]">No audit logs yet.</td></tr>
+                        <tr><td colSpan={5} className={`py-8 text-center ${t.textMuted}`}>No audit logs yet.</td></tr>
                       ) : (
                         filteredAuditLogs.map((log) => {
                           const isDanger = String(log.action || '').includes('FAIL') || String(log.action || '').includes('LOCK') || String(log.action || '').includes('BAN') || String(log.action || '').includes('DELETE');
                           return (
-                            <tr key={log.id} className="hover:bg-[#FAFBFD]">
-                              <td className="py-2.5 px-4 whitespace-nowrap text-[11px] text-[#6B7280]">{new Date(log.created_at).toLocaleString()}</td>
+                            <tr key={log.id} className={t.tableRowHover}>
+                              <td className={`py-2.5 px-4 whitespace-nowrap text-[11px] ${t.textSub}`}>{new Date(log.created_at).toLocaleString()}</td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${isDanger ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' : 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]'}`}>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${isDanger ? t.noticeDanger : t.noticeOk}`}>
                                   {log.action}
                                 </span>
                               </td>
                               <td className="py-2.5 px-4">
-                                <span className="font-bold text-[#111827]">{log.admin_user}</span>
-                                {log.target && <span className="text-[#6B7280]"> â†’ {log.target}</span>}
+                                <span className={`font-bold ${t.textMain}`}>{log.admin_user}</span>
+                                {log.target && <span className={t.textSub}> → {log.target}</span>}
                               </td>
-                              <td className="py-2.5 px-4 text-[#374151]">{log.details}</td>
-                              <td className="py-2.5 px-4 font-mono text-[11px] text-[#6B7280]">{log.ip_address || '-'}</td>
+                              <td className={`py-2.5 px-4 ${t.textMain}`}>{log.details}</td>
+                              <td className={`py-2.5 px-4 font-mono text-[11px] ${t.textSub}`}>{log.ip_address || '-'}</td>
                             </tr>
                           );
                         })
@@ -2824,23 +3085,23 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== 6. CALCULATOR ==================== */}
+          {/* ==================== 8. CALCULATOR ==================== */}
           {activeTab === 'calculator' && (
-            <div className={`p-6 max-w-3xl mx-auto ${whiteCard}`}>
-              <h2 className="text-base font-bold text-[#111827] mb-5">Profit &amp; Margin Calculator</h2>
+            <div className={`p-6 max-w-3xl mx-auto ${t.card}`}>
+              <h2 className={`text-base font-bold mb-5 ${t.textMain}`}>Profit &amp; Margin Calculator</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className={`space-y-4 p-5 ${softInnerCard}`}>
+                <div className={`space-y-4 p-5 ${t.innerCard}`}>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Exchange Rate (Ks)</label>
-                    <input type="number" value={calcRate} onChange={(e) => setCalcRate(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`} />
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Exchange Rate (Ks)</label>
+                    <input type="number" value={calcRate} onChange={(e) => setCalcRate(Number(e.target.value))} className={`w-full px-3.5 py-2.5 text-base font-bold ${t.input}`} />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Base Cost in USD ($)</label>
-                    <input type="number" placeholder="0.00" value={calcUsd} onChange={(e) => setCalcUsd(e.target.value)} className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`} />
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Base Cost in USD ($)</label>
+                    <input type="number" placeholder="0.00" value={calcUsd} onChange={(e) => setCalcUsd(e.target.value)} className={`w-full px-3.5 py-2.5 text-base font-bold ${t.input}`} />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Selling Price in MMK (Ks)</label>
-                    <input type="number" placeholder="0" value={calcSell} onChange={(e) => setCalcSell(e.target.value)} className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`} />
+                    <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Selling Price in MMK (Ks)</label>
+                    <input type="number" placeholder="0" value={calcSell} onChange={(e) => setCalcSell(e.target.value)} className={`w-full px-3.5 py-2.5 text-base font-bold ${t.input}`} />
                   </div>
                 </div>
                 <div className="flex flex-col gap-4 justify-center">
@@ -2850,16 +3111,16 @@ export default function AdminPanel() {
                     const pct = costMmk > 0 ? ((profit / costMmk) * 100).toFixed(1) : '0.0';
                     return (
                       <>
-                        <div className={`p-5 ${softInnerCard}`}>
-                          <p className="text-[11px] font-bold text-[#6B7280] uppercase">Base Cost (á€¡á€›á€„á€ºá€¸)</p>
-                          <p className="text-2xl font-extrabold text-[#111827] mt-1">{costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
+                        <div className={`p-5 ${t.innerCard}`}>
+                          <p className={`text-[11px] font-bold uppercase ${t.textSub}`}>Base Cost (အရင်း)</p>
+                          <p className={`text-2xl font-extrabold mt-1 ${t.textMain}`}>{costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
                         </div>
                         <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-md">
                           <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-bold text-emerald-100 uppercase">Net Profit (á€¡á€™á€¼á€á€ºá€„á€½á€±)</p>
+                            <p className="text-[11px] font-bold text-emerald-100 uppercase">Net Profit (အမြတ်ငွေ)</p>
                             <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#0F7D4E]">{pct}%</span>
                           </div>
-                          <p className="text-3xl font-extrabold mt-1.5">{profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
+                          <p className="text-3xl font-extrabold mt-1.5">{formatSignedMmk(profit)} Ks</p>
                         </div>
                       </>
                     );
@@ -2869,23 +3130,23 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== 7. ANNOUNCEMENTS ==================== */}
+          {/* ==================== 9. ANNOUNCEMENTS ==================== */}
           {activeTab === 'announcements' && (
-            <div className={`p-6 max-w-2xl mx-auto ${whiteCard}`}>
-              <h2 className="text-base font-bold text-[#111827] mb-5">Send Broadcast Announcement</h2>
+            <div className={`p-6 max-w-2xl mx-auto ${t.card}`}>
+              <h2 className={`text-base font-bold mb-5 ${t.textMain}`}>Send Broadcast Announcement</h2>
               <form onSubmit={handleSendAnnouncement} className="space-y-4">
-                <input type="text" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Message Title" className={`w-full px-4 py-2.5 text-sm font-semibold ${lightInput}`} required />
+                <input type="text" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Message Title" className={`w-full px-4 py-2.5 text-sm font-semibold ${t.input}`} required />
                 <div className="grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => setAnnType('promo')} className={`py-2.5 rounded-xl border text-xs font-bold ${annType === 'promo' ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]' : 'bg-white border-[#E5E7EB] text-[#6B7280]'}`}>ðŸŽ Promotion</button>
-                  <button type="button" onClick={() => setAnnType('system')} className={`py-2.5 rounded-xl border text-xs font-bold ${annType === 'system' ? 'bg-[#ECFDF5] border-[#0F7D4E] text-[#0F7D4E]' : 'bg-white border-[#E5E7EB] text-[#6B7280]'}`}>â„¹ï¸ System Update</button>
+                  <button type="button" onClick={() => setAnnType('promo')} className={`py-2.5 rounded-xl border text-xs font-bold ${annType === 'promo' ? t.noticeWarn : t.ghostBtn}`}>🎁 Promotion</button>
+                  <button type="button" onClick={() => setAnnType('system')} className={`py-2.5 rounded-xl border text-xs font-bold ${annType === 'system' ? t.noticeOk : t.ghostBtn}`}>ℹ️ System Update</button>
                 </div>
-                <textarea value={annMessage} onChange={(e) => setAnnMessage(e.target.value)} placeholder="Detailed Message..." rows={5} className={`w-full px-4 py-3 text-sm ${lightInput}`} required />
-                <button type="submit" disabled={isSendingAnn} className={`w-full py-3 text-sm ${emeraldBtn}`}>{isSendingAnn ? 'Sending...' : 'ðŸ“¢ Send Broadcast Now'}</button>
+                <textarea value={annMessage} onChange={(e) => setAnnMessage(e.target.value)} placeholder="Detailed Message..." rows={5} className={`w-full px-4 py-3 text-sm ${t.input}`} required />
+                <button type="submit" disabled={isSendingAnn} className={`w-full py-3 text-sm ${t.emeraldBtn}`}>{isSendingAnn ? 'Sending...' : '📢 Send Broadcast Now'}</button>
               </form>
             </div>
           )}
 
-          {/* ==================== 8. JCPLAY AUTO ==================== */}
+          {/* ==================== 10. JCPLAY AUTO ==================== */}
           {activeTab === 'jcplay' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2893,19 +3154,19 @@ export default function AdminPanel() {
                   <p className="text-[11px] font-bold uppercase text-emerald-100">JCPlay Balance (USD)</p>
                   <p className="text-3xl font-extrabold mt-1.5">{jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(3)}` : '---'}</p>
                 </div>
-                <div className={`p-5 ${whiteCard}`}>
-                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Rate (MMK / USD)</label>
-                  <input type="number" value={jcRateMmk} onChange={(e) => setJcRateMmk(Number(e.target.value) || 4500)} className={`w-full px-3.5 py-2 text-sm font-bold ${lightInput}`} />
+                <div className={`p-5 ${t.card}`}>
+                  <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Rate (MMK / USD)</label>
+                  <input type="number" value={jcRateMmk} onChange={(e) => setJcRateMmk(Number(e.target.value) || 4500)} className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`} />
                 </div>
-                <div className={`p-5 ${whiteCard}`}>
-                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Profit Margin (%)</label>
-                  <input type="number" value={jcProfitPct} onChange={(e) => setJcProfitPct(Number(e.target.value) || 0)} className={`w-full px-3.5 py-2 text-sm font-bold ${lightInput}`} />
+                <div className={`p-5 ${t.card}`}>
+                  <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Profit Margin (%)</label>
+                  <input type="number" value={jcProfitPct} onChange={(e) => setJcProfitPct(Number(e.target.value) || 0)} className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`} />
                 </div>
               </div>
-              {jcStatusMsg && <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46]">{jcStatusMsg}</div>}
-              <div className={`p-5 space-y-4 ${whiteCard}`}>
+              {jcStatusMsg && <div className={`p-3.5 rounded-xl text-xs font-semibold ${t.noticeOk}`}>{jcStatusMsg}</div>}
+              <div className={`p-5 space-y-4 ${t.card}`}>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <select value={jcSelectedProduct} onChange={(e) => { setJcSelectedProduct(e.target.value); fetchJcplayData(e.target.value); }} className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}>
+                  <select value={jcSelectedProduct} onChange={(e) => { setJcSelectedProduct(e.target.value); fetchJcplayData(e.target.value); }} className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
                     <option value="smileonecode">smileonecode (Smile One Code)</option>
                     <option value="smilecoinbr">smilecoinbr (Smile Coin BR)</option>
                     <option value="smilecoinph">smilecoinph (Smile Coin PH)</option>
@@ -2913,22 +3174,33 @@ export default function AdminPanel() {
                     <option value="hokbr">hokbr (Honor of Kings BR)</option>
                     <option value="pubgmobileph">pubgmobileph (PUBG Mobile PH)</option>
                   </select>
-                  <button onClick={() => fetchJcplayData()} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : 'ðŸ”„ Refresh'}</button>
+                  <button onClick={() => fetchJcplayData()} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : '🔄 Refresh'}</button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {jcProducts.map((p: any) => {
                     const costUsd = Number(p.price || 0);
                     const sellMmk = Math.ceil((costUsd * jcRateMmk * (1 + jcProfitPct / 100)) / 100) * 100;
                     const profitMmk = sellMmk - Math.ceil(costUsd * jcRateMmk);
+                    const selected = String(p.id) === String(jcSelectedPkgId);
                     return (
-                      <div key={p.id} onClick={() => setJcSelectedPkgId(String(p.id))} className={`p-3.5 rounded-xl border cursor-pointer ${String(p.id) === String(jcSelectedPkgId) ? 'bg-[#ECFDF5] border-[#0F7D4E]' : 'bg-[#F8F9FB] border-[#ECEEF2]'}`}>
-                        <div className="flex justify-between text-xs font-bold">
+                      <div
+                        key={p.id}
+                        onClick={() => setJcSelectedPkgId(String(p.id))}
+                        className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                          selected
+                            ? isDark
+                              ? 'bg-emerald-500/15 border-emerald-500'
+                              : 'bg-[#ECFDF5] border-[#0F7D4E]'
+                            : t.innerCard
+                        }`}
+                      >
+                        <div className={`flex justify-between text-xs font-bold ${t.textMain}`}>
                           <span>{p.spu}</span>
-                          <span className="font-mono text-[#0F7D4E]">${costUsd.toFixed(3)}</span>
+                          <span className={`font-mono ${t.textAccent}`}>${costUsd.toFixed(3)}</span>
                         </div>
-                        <div className="mt-2 pt-2 border-t border-[#E5E7EB] flex justify-between text-[11px]">
-                          <span>Sell: <strong>{sellMmk.toLocaleString()} Ks</strong></span>
-                          <span className="text-[#059669] font-bold">+{profitMmk.toLocaleString()} Ks</span>
+                        <div className={`mt-2 pt-2 border-t flex justify-between text-[11px] ${t.softDivider}`}>
+                          <span className={t.textSub}>Sell: <strong className={t.textMain}>{sellMmk.toLocaleString()} Ks</strong></span>
+                          <span className={`font-bold ${t.textAccent}`}>{formatSignedMmk(profitMmk)} Ks</span>
                         </div>
                       </div>
                     );
@@ -2936,36 +3208,36 @@ export default function AdminPanel() {
                 </div>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <form onSubmit={handleJcplayDirectOrder} className={`p-5 space-y-4 ${whiteCard}`}>
-                  <h3 className="text-sm font-bold text-[#111827]">ðŸŽŸï¸ Direct Code Generator</h3>
-                  <select value={jcSelectedPkgId} onChange={(e) => setJcSelectedPkgId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}>
+                <form onSubmit={handleJcplayDirectOrder} className={`p-5 space-y-4 ${t.card}`}>
+                  <h3 className={`text-sm font-bold ${t.textMain}`}>🎟️ Direct Code Generator</h3>
+                  <select value={jcSelectedPkgId} onChange={(e) => setJcSelectedPkgId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
                     {jcProducts.map((p: any) => <option key={p.id} value={String(p.id)}>{p.spu} (${Number(p.price || 0).toFixed(3)})</option>)}
                   </select>
-                  <input type="text" value={jcAccountInfo} onChange={(e) => setJcAccountInfo(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`} />
-                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${emeraldBtn}`}>{jcOrdering ? 'Buying...' : 'Buy Now & Get Code'}</button>
+                  <input type="text" value={jcAccountInfo} onChange={(e) => setJcAccountInfo(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${t.input}`} />
+                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>{jcOrdering ? 'Buying...' : 'Buy Now & Get Code'}</button>
                   {jcIssuedCodes.length > 0 && (
-                    <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] space-y-2">
-                      {jcIssuedCodes.map((code, i) => <div key={i} className="p-2 rounded-lg bg-white font-mono text-xs font-extrabold select-all break-all">{code}</div>)}
-                      <button type="button" onClick={() => { navigator.clipboard.writeText(jcIssuedCodes.join('\n')); setJcCopied(true); setTimeout(() => setJcCopied(false), 2000); }} className={`px-3 py-1.5 text-xs ${emeraldBtn}`}>
-                        {jcCopied ? 'Copied âœ“' : 'Copy Code'}
+                    <div className={`p-4 rounded-xl space-y-2 ${t.noticeOk}`}>
+                      {jcIssuedCodes.map((code, i) => <div key={i} className={`p-2 rounded-lg font-mono text-xs font-extrabold select-all break-all ${t.preBox}`}>{code}</div>)}
+                      <button type="button" onClick={() => { navigator.clipboard.writeText(jcIssuedCodes.join('\n')); setJcCopied(true); setTimeout(() => setJcCopied(false), 2000); }} className={`px-3 py-1.5 text-xs ${t.emeraldBtn}`}>
+                        {jcCopied ? 'Copied ✓' : 'Copy Code'}
                       </button>
-                      {jcLastOrderId && <p className="text-[10px] font-mono text-[#6B7280]">ID: {jcLastOrderId}</p>}
+                      {jcLastOrderId && <p className="text-[10px] font-mono opacity-80">ID: {jcLastOrderId}</p>}
                     </div>
                   )}
                 </form>
-                <div className={`p-5 space-y-4 ${whiteCard}`}>
-                  <h3 className="text-sm font-bold text-[#111827]">ðŸ” Query JCPlay Order</h3>
+                <div className={`p-5 space-y-4 ${t.card}`}>
+                  <h3 className={`text-sm font-bold ${t.textMain}`}>🔍 Query JCPlay Order</h3>
                   <div className="flex gap-2">
-                    <input type="text" placeholder="Order ID" value={jcQueryOrderId} onChange={(e) => setJcQueryOrderId(e.target.value)} className={`flex-1 px-3.5 py-2.5 text-xs ${lightInput}`} />
-                    <button type="button" onClick={handleJcplayQueryOrder} className={`px-4 py-2.5 text-xs ${darkBtn}`}>Query</button>
+                    <input type="text" placeholder="Order ID" value={jcQueryOrderId} onChange={(e) => setJcQueryOrderId(e.target.value)} className={`flex-1 px-3.5 py-2.5 text-xs ${t.input}`} />
+                    <button type="button" onClick={handleJcplayQueryOrder} className={`px-4 py-2.5 text-xs ${t.darkBtn}`}>Query</button>
                   </div>
-                  {jcQueryResult && <pre className="p-3 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono overflow-x-auto max-h-60">{JSON.stringify(jcQueryResult, null, 2)}</pre>}
+                  {jcQueryResult && <pre className={`p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-60 ${t.preBox}`}>{JSON.stringify(jcQueryResult, null, 2)}</pre>}
                 </div>
               </div>
             </div>
           )}
 
-          {/* ==================== 9. FAZERCARDS AUTO ==================== */}
+          {/* ==================== 11. FAZERCARDS AUTO ==================== */}
           {activeTab === 'fzr' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2973,47 +3245,47 @@ export default function AdminPanel() {
                   <p className="text-[11px] font-bold uppercase text-emerald-100">FazerCards Balance (USD)</p>
                   <p className="text-3xl font-extrabold mt-1.5">{fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(3)}` : '---'}</p>
                 </div>
-                <div className={`p-5 flex items-center justify-between gap-4 ${whiteCard}`}>
+                <div className={`p-5 flex items-center justify-between gap-4 ${t.card}`}>
                   <div>
-                    <p className="text-sm font-bold text-[#111827]">FazerCards Live API</p>
-                    <p className="text-xs text-[#6B7280] mt-1">{fzrBalanceUsd !== null ? 'Connected.' : 'Click Refresh to sync.'}</p>
+                    <p className={`text-sm font-bold ${t.textMain}`}>FazerCards Live API</p>
+                    <p className={`text-xs mt-1 ${t.textSub}`}>{fzrBalanceUsd !== null ? 'Connected.' : 'Click Refresh to sync.'}</p>
                   </div>
-                  <button onClick={fetchFzrCatalog} disabled={fzrLoadingCatalog} className={`px-4 py-2.5 text-xs ${ghostBtn}`}>{fzrLoadingCatalog ? 'Loading...' : 'ðŸ”„ Refresh'}</button>
+                  <button onClick={fetchFzrCatalog} disabled={fzrLoadingCatalog} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh'}</button>
                 </div>
               </div>
-              {fzrStatusMsg && <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46]">{fzrStatusMsg}</div>}
+              {fzrStatusMsg && <div className={`p-3.5 rounded-xl text-xs font-semibold ${t.noticeOk}`}>{fzrStatusMsg}</div>}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${whiteCard}`}>
-                  <h3 className="text-sm font-bold text-[#111827]">âš¡ Direct Admin Top-up Order</h3>
+                <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${t.card}`}>
+                  <h3 className={`text-sm font-bold ${t.textMain}`}>⚡ Direct Admin Top-up Order</h3>
                   {fzrCategories.length > 0 ? (
-                    <select value={fzrCategoryId} onChange={(e) => { setFzrCategoryId(e.target.value); fetchFzrOffers(e.target.value); }} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}>
+                    <select value={fzrCategoryId} onChange={(e) => { setFzrCategoryId(e.target.value); fetchFzrOffers(e.target.value); }} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
                       {fzrCategories.map((c: any, idx: number) => <option key={idx} value={String(c.category_id || c.id)}>{c.name || c.title || c.id}</option>)}
                     </select>
                   ) : (
-                    <input type="text" placeholder="category_id" value={fzrCategoryId} onChange={(e) => setFzrCategoryId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs ${lightInput}`} />
+                    <input type="text" placeholder="category_id" value={fzrCategoryId} onChange={(e) => setFzrCategoryId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs ${t.input}`} />
                   )}
                   {fzrOffers.length > 0 ? (
-                    <select value={fzrOfferId} onChange={(e) => setFzrOfferId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}>
+                    <select value={fzrOfferId} onChange={(e) => setFzrOfferId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
                       {fzrOffers.map((o: any, idx: number) => <option key={idx} value={String(o.offer_id || o.id)}>{o.name || o.title || o.id}</option>)}
                     </select>
                   ) : (
-                    <input type="text" placeholder="offer_id" value={fzrOfferId} onChange={(e) => setFzrOfferId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs ${lightInput}`} />
+                    <input type="text" placeholder="offer_id" value={fzrOfferId} onChange={(e) => setFzrOfferId(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs ${t.input}`} />
                   )}
                   <div className="grid grid-cols-3 gap-2">
-                    <input type="text" placeholder="Player ID" value={fzrField1} onChange={(e) => setFzrField1(e.target.value)} className={`px-3 py-2 text-xs ${lightInput}`} />
-                    <input type="text" placeholder="Zone ID" value={fzrField2} onChange={(e) => setFzrField2(e.target.value)} className={`px-3 py-2 text-xs ${lightInput}`} />
-                    <input type="text" placeholder="Extra" value={fzrField3} onChange={(e) => setFzrField3(e.target.value)} className={`px-3 py-2 text-xs ${lightInput}`} />
+                    <input type="text" placeholder="Player ID" value={fzrField1} onChange={(e) => setFzrField1(e.target.value)} className={`px-3 py-2 text-xs ${t.input}`} />
+                    <input type="text" placeholder="Zone ID" value={fzrField2} onChange={(e) => setFzrField2(e.target.value)} className={`px-3 py-2 text-xs ${t.input}`} />
+                    <input type="text" placeholder="Extra" value={fzrField3} onChange={(e) => setFzrField3(e.target.value)} className={`px-3 py-2 text-xs ${t.input}`} />
                   </div>
-                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${emeraldBtn}`}>{fzrOrdering ? 'Submitting...' : 'Submit Auto Top-up Order'}</button>
-                  {fzrOrderResult && <pre className="p-3 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono overflow-x-auto max-h-56">{JSON.stringify(fzrOrderResult, null, 2)}</pre>}
+                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>{fzrOrdering ? 'Submitting...' : 'Submit Auto Top-up Order'}</button>
+                  {fzrOrderResult && <pre className={`p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-56 ${t.preBox}`}>{JSON.stringify(fzrOrderResult, null, 2)}</pre>}
                 </form>
-                <div className={`p-5 space-y-4 ${whiteCard}`}>
-                  <h3 className="text-sm font-bold text-[#111827]">ðŸ” Query FazerCards Order</h3>
+                <div className={`p-5 space-y-4 ${t.card}`}>
+                  <h3 className={`text-sm font-bold ${t.textMain}`}>🔍 Query FazerCards Order</h3>
                   <div className="flex gap-2">
-                    <input type="text" placeholder="Order ID" value={fzrQueryOrderId} onChange={(e) => setFzrQueryOrderId(e.target.value)} className={`flex-1 px-3.5 py-2.5 text-xs ${lightInput}`} />
-                    <button type="button" onClick={handleFzrQueryOrder} className={`px-4 py-2.5 text-xs ${darkBtn}`}>Query</button>
+                    <input type="text" placeholder="Order ID" value={fzrQueryOrderId} onChange={(e) => setFzrQueryOrderId(e.target.value)} className={`flex-1 px-3.5 py-2.5 text-xs ${t.input}`} />
+                    <button type="button" onClick={handleFzrQueryOrder} className={`px-4 py-2.5 text-xs ${t.darkBtn}`}>Query</button>
                   </div>
-                  {fzrQueryResult && <pre className="p-3 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono overflow-x-auto max-h-60">{JSON.stringify(fzrQueryResult, null, 2)}</pre>}
+                  {fzrQueryResult && <pre className={`p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-60 ${t.preBox}`}>{JSON.stringify(fzrQueryResult, null, 2)}</pre>}
                 </div>
               </div>
             </div>
@@ -3021,52 +3293,51 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      {/* ==================== FEATURE 3: SLIP LIGHTBOX + AI DUPLICATE CHECKER ==================== */}
+      {/* ==================== SLIP LIGHTBOX + AI DUPLICATE CHECKER ==================== */}
       {slipModal && (
-        <div onClick={() => setSlipModal(null)} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="max-w-3xl w-full bg-white border border-[#EAECEF] rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div onClick={() => setSlipModal(null)} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`max-w-3xl w-full border rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 gap-4 shadow-2xl max-h-[90vh] overflow-y-auto ${t.surface}`}>
             <div className="flex flex-col gap-2">
-              <img src={slipModal.url} alt="Payment Slip" className="w-full max-h-[60vh] object-contain rounded-xl bg-[#F8F9FB] border border-[#EAECEF]" />
-              <a href={slipModal.url} target="_blank" rel="noopener noreferrer" className={`py-2 text-center text-xs ${ghostBtn}`}>
-                Open Original â†—
+              <img src={slipModal.url} alt="Payment Slip" className={`w-full max-h-[60vh] object-contain rounded-xl border ${t.innerCard}`} />
+              <a href={slipModal.url} target="_blank" rel="noopener noreferrer" className={`py-2 text-center text-xs ${t.ghostBtn}`}>
+                Open Original ↗
               </a>
             </div>
 
             <div className="flex flex-col justify-between space-y-3">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold text-[#111827]">ðŸ” Slip Duplicate Checker</h3>
-                  <button onClick={() => setSlipModal(null)} className="text-xs font-bold text-[#6B7280] hover:text-[#111827]">âœ•</button>
+                  <h3 className={`text-sm font-extrabold ${t.textMain}`}>🔍 Slip Duplicate Checker</h3>
+                  <button onClick={() => setSlipModal(null)} className={`text-xs font-bold ${t.textSub}`}>✕</button>
                 </div>
 
                 {slipModal.expectedAmount ? (
-                  <p className="text-xs text-[#6B7280]">
-                    Expected Amount: <strong className="text-[#111827]">{slipModal.expectedAmount.toLocaleString()} Ks</strong>
+                  <p className={`text-xs ${t.textSub}`}>
+                    Expected Amount: <strong className={t.textMain}>{slipModal.expectedAmount.toLocaleString()} Ks</strong>
                   </p>
                 ) : null}
 
-                <button onClick={() => runSlipCheck(false)} disabled={slipCheckLoading} className={`w-full py-2.5 text-xs ${emeraldBtn}`}>
-                  {slipCheckLoading ? 'Scanning Receipt...' : 'ðŸ¤– AI Auto-Scan Slip & Check Duplicate'}
+                <button onClick={() => runSlipCheck(false)} disabled={slipCheckLoading} className={`w-full py-2.5 text-xs ${t.emeraldBtn}`}>
+                  {slipCheckLoading ? 'Scanning Receipt...' : '🤖 AI Auto-Scan Slip & Check Duplicate'}
                 </button>
 
-                {/* Duplicate Alert Banner */}
                 {slipCheckResult?.duplicate && (
-                  <div className="p-3.5 rounded-xl bg-[#FEF2F2] border-2 border-[#DC2626] text-[#991B1B] space-y-1">
-                    <p className="text-xs font-black">ðŸš¨ DUPLICATE SLIP DETECTED!</p>
+                  <div className={`p-3.5 rounded-xl border-2 border-red-600 space-y-1 ${t.noticeDanger}`}>
+                    <p className="text-xs font-black">🚨 DUPLICATE SLIP DETECTED!</p>
                     <p className="text-[11px]">
-                      Ref ID <strong className="font-mono">{slipCheckResult.existingSlip?.ref_id}</strong> á€€á€­á€¯{' '}
-                      {new Date(slipCheckResult.existingSlip?.created_at).toLocaleString()} á€™á€¾á€¬ á€¡á€žá€¯á€¶á€¸á€•á€¼á€¯á€•á€¼á€®á€¸á€žá€¬á€¸ á€–á€¼á€…á€ºá€”á€±á€•á€«á€žá€Šá€ºá‹
+                      Ref ID <strong className="font-mono">{slipCheckResult.existingSlip?.ref_id}</strong> ကို{' '}
+                      {new Date(slipCheckResult.existingSlip?.created_at).toLocaleString()} မှာ အသုံးပြုပြီးသား ဖြစ်နေပါသည်။
                     </p>
                   </div>
                 )}
 
                 {slipCheckResult && !slipCheckResult.duplicate && slipCheckResult.ok && (
-                  <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs space-y-1">
-                    <p className="font-bold">âœ… No Duplicate Found</p>
+                  <div className={`p-3 rounded-xl text-xs space-y-1 ${t.noticeOk}`}>
+                    <p className="font-bold">✅ No Duplicate Found</p>
                     {slipCheckResult.message && <p className="text-[11px]">{slipCheckResult.message}</p>}
                     {slipCheckResult.extracted?.amount > 0 && (
                       <p className="text-[11px]">
-                        AI Read: <strong>{slipCheckResult.extracted.provider}</strong> â€¢{' '}
+                        AI Read: <strong>{slipCheckResult.extracted.provider}</strong> •{' '}
                         <strong>{Number(slipCheckResult.extracted.amount).toLocaleString()} Ks</strong>
                       </p>
                     )}
@@ -3075,37 +3346,36 @@ export default function AdminPanel() {
                 )}
 
                 {slipCheckResult?.error && (
-                  <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-xs">{slipCheckResult.error}</div>
+                  <div className={`p-3 rounded-xl text-xs ${t.noticeWarn}`}>{slipCheckResult.error}</div>
                 )}
 
-                {/* Manual Ref ID Check & Save */}
-                <div className={`p-3.5 space-y-2.5 ${softInnerCard}`}>
-                  <p className="text-[11px] font-bold uppercase text-[#6B7280]">Transaction Ref ID (Manual / AI)</p>
+                <div className={`p-3.5 space-y-2.5 ${t.innerCard}`}>
+                  <p className={`text-[11px] font-bold uppercase ${t.textSub}`}>Transaction Ref ID (Manual / AI)</p>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       placeholder="Ref ID (e.g. 0100349281)"
                       value={manualSlipRef}
                       onChange={(e) => setManualSlipRef(e.target.value.toUpperCase())}
-                      className={`flex-1 px-3 py-2 text-xs font-mono font-bold ${lightInput}`}
+                      className={`flex-1 px-3 py-2 text-xs font-mono font-bold ${t.input}`}
                     />
-                    <button type="button" onClick={() => runSlipCheck(true)} disabled={slipCheckLoading} className={`px-3 py-2 text-xs ${ghostBtn}`}>
+                    <button type="button" onClick={() => runSlipCheck(true)} disabled={slipCheckLoading} className={`px-3 py-2 text-xs ${t.ghostBtn}`}>
                       Check
                     </button>
                   </div>
-                  <select value={manualSlipProvider} onChange={(e) => setManualSlipProvider(e.target.value)} className={`w-full px-3 py-2 text-xs font-semibold ${lightInput}`}>
+                  <select value={manualSlipProvider} onChange={(e) => setManualSlipProvider(e.target.value)} className={`w-full px-3 py-2 text-xs font-semibold ${t.input}`}>
                     <option value="KBZPay">KBZPay</option>
                     <option value="WavePay">WavePay</option>
                     <option value="AYA Pay">AYA Pay</option>
                   </select>
-                  <button type="button" onClick={saveVerifiedSlipRef} className={`w-full py-2 text-xs ${darkBtn}`}>
-                    ðŸ’¾ Mark Ref ID as Used (Prevent Reuse)
+                  <button type="button" onClick={saveVerifiedSlipRef} className={`w-full py-2 text-xs ${t.darkBtn}`}>
+                    💾 Mark Ref ID as Used (Prevent Reuse)
                   </button>
-                  {slipSaveMsg && <p className="text-[11px] font-bold text-[#0F7D4E]">{slipSaveMsg}</p>}
+                  {slipSaveMsg && <p className={`text-[11px] font-bold ${t.textAccent}`}>{slipSaveMsg}</p>}
                 </div>
               </div>
 
-              <button onClick={() => setSlipModal(null)} className={`w-full py-2.5 text-xs ${ghostBtn}`}>Close</button>
+              <button onClick={() => setSlipModal(null)} className={`w-full py-2.5 text-xs ${t.ghostBtn}`}>Close</button>
             </div>
           </div>
         </div>
@@ -3113,19 +3383,19 @@ export default function AdminPanel() {
 
       {/* ==================== WALLET ADJUST MODAL ==================== */}
       {adjustUser && (
-        <div onClick={() => setAdjustUser(null)} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="max-w-sm w-full bg-white border border-[#EAECEF] rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div onClick={() => setAdjustUser(null)} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`max-w-sm w-full border rounded-2xl p-5 space-y-4 shadow-2xl ${t.surface}`}>
             <div>
-              <h3 className="text-sm font-extrabold text-[#111827]">Adjust User Wallet</h3>
-              <p className="text-xs text-[#6B7280] truncate mt-0.5">{adjustUser.email}</p>
-              <p className="text-sm font-extrabold text-[#0F7D4E] mt-1">Current: {adjustUser.balance.toLocaleString()} Ks</p>
+              <h3 className={`text-sm font-extrabold ${t.textMain}`}>Adjust User Wallet</h3>
+              <p className={`text-xs truncate mt-0.5 ${t.textSub}`}>{adjustUser.email}</p>
+              <p className={`text-sm font-extrabold mt-1 ${t.textAccent}`}>Current: {adjustUser.balance.toLocaleString()} Ks</p>
             </div>
-            <input type="number" placeholder="Amount (Ks)" value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`} />
+            <input type="number" placeholder="Amount (Ks)" value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} className={`w-full px-3.5 py-2.5 text-sm font-bold ${t.input}`} />
             <div className="grid grid-cols-2 gap-2.5">
-              <button disabled={isAdjustingWallet} onClick={() => handleManualWalletAdjust('add')} className={`py-2.5 text-xs ${emeraldBtn}`}>+ Add Balance</button>
+              <button disabled={isAdjustingWallet} onClick={() => handleManualWalletAdjust('add')} className={`py-2.5 text-xs ${t.emeraldBtn}`}>+ Add Balance</button>
               <button disabled={isAdjustingWallet} onClick={() => handleManualWalletAdjust('sub')} className="py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold">- Deduct</button>
             </div>
-            <button onClick={() => setAdjustUser(null)} className={`w-full py-2 text-xs ${ghostBtn}`}>Cancel</button>
+            <button onClick={() => setAdjustUser(null)} className={`w-full py-2 text-xs ${t.ghostBtn}`}>Cancel</button>
           </div>
         </div>
       )}
