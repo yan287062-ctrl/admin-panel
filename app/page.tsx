@@ -1,13 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import { savePricesToDb } from './actions/supabase';
-
-const supabaseUrl = 'https://admin.painggyishop.cyou/api/supabase';
-const supabaseKey =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlamZoc3V3YWptemlrbXVkbWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NjA4NzUsImV4cCI6MjEwMzMzNjg3NX0.x3EVXbqCmrq0yiGlKI6GrWadKWU9TuXKs5F3w8uJNQA';
-const supabase = createClient(supabaseUrl, supabaseKey);
 
 type CategoryGroup = 'game' | 'voucher' | 'vpn';
 type AdminTab =
@@ -354,9 +347,14 @@ function formatCompactMmk(n: number) {
 }
 
 export default function AdminPanel() {
+  const [authChecking, setAuthChecking] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState('Admin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [sidebarSearch, setSidebarSearch] = useState('');
 
@@ -376,12 +374,10 @@ export default function AdminPanel() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Dashboard Chart & Activity UI States
   const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('monthly');
   const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
   const [dashActivitySearch, setDashActivitySearch] = useState('');
 
-  // Lightbox & User Wallet Adjust Modals
   const [slipPreviewUrl, setSlipPreviewUrl] = useState<string | null>(null);
   const [adjustUser, setAdjustUser] = useState<{ email: string; balance: number } | null>(null);
   const [adjustAmount, setAdjustAmount] = useState('');
@@ -404,7 +400,7 @@ export default function AdminPanel() {
   const [jcQueryResult, setJcQueryResult] = useState<any>(null);
   const [jcStatusMsg, setJcStatusMsg] = useState('');
 
-  // FazerCards Auto Top-up States (Admin Panel Only)
+  // FazerCards Auto Top-up States
   const [fzrBalanceUsd, setFzrBalanceUsd] = useState<number | null>(null);
   const [fzrCategories, setFzrCategories] = useState<any[]>([]);
   const [fzrCategoryId, setFzrCategoryId] = useState('');
@@ -460,12 +456,248 @@ export default function AdminPanel() {
     totalOrdersCount: 0,
   });
 
+  // Check existing HttpOnly session on load
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const res = await fetch('/api/admin/auth', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (res.ok && data?.authenticated) {
+          setIsLoggedIn(true);
+          if (data.username) setLoggedInUser(data.username);
+        }
+      } catch {}
+      setAuthChecking(false);
+    };
+    checkSession();
+  }, []);
+
   useEffect(() => {
     try {
       const savedLinks = localStorage.getItem('painggyi_fzr_manual_links');
       if (savedLinks) setManualFzrOfferLinks(JSON.parse(savedLinks));
     } catch {}
   }, []);
+
+  // Authenticated Server API Helper
+  const adminMutation = async (payload: Record<string, any>) => {
+    const res = await fetch('/api/admin/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401) {
+      setIsLoggedIn(false);
+      throw new Error('Session expired. Please log in again.');
+    }
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    return data;
+  };
+
+  const applyOrdersData = (data: any[]) => {
+    setOrders(data);
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+    let tSales = 0,
+      mSales = 0,
+      allSales = 0,
+      pCount = 0,
+      dCount = 0;
+    const gameCounts: Record<string, number> = {};
+
+    data.forEach((order) => {
+      const orderDate = new Date(order.created_at).getTime();
+      if (order.status === 'pending') pCount++;
+      else if (order.status === 'done' || order.status === 'success') {
+        dCount++;
+        const price = Number(order.price) || 0;
+        allSales += price;
+        if (orderDate >= startOfToday) tSales += price;
+        if (orderDate >= startOfMonth) mSales += price;
+        const gameName = order.game_name || 'Unknown';
+        gameCounts[gameName] = (gameCounts[gameName] || 0) + 1;
+      }
+    });
+
+    let popularGame = 'N/A',
+      maxSells = 0;
+    Object.entries(gameCounts).forEach(([name, count]) => {
+      if (count > maxSells) {
+        maxSells = count;
+        popularGame = name;
+      }
+    });
+
+    const rate = data.length > 0 ? Math.round((dCount / data.length) * 100) : 0;
+    setStats((prev) => ({
+      ...prev,
+      todaySales: tSales,
+      monthSales: mSales,
+      totalSales: allSales,
+      pendingOrders: pCount,
+      topGame: popularGame,
+      completionRate: rate,
+      doneOrdersCount: dCount,
+      totalOrdersCount: data.length,
+    }));
+  };
+
+  const applyWalletData = (data: any[]) => {
+    setWalletTopups(data);
+    const totalWallet = data
+      .filter((topup) => topup.status === 'done')
+      .reduce((sum, topup) => sum + (Number(topup.amount) || 0), 0);
+    const pendingWallets = data.filter((topup) => topup.status === 'pending').length;
+    setStats((prev) => ({ ...prev, totalWalletAmount: totalWallet, pendingWallets }));
+  };
+
+  const applyPricesData = (data: any[]) => {
+    if (!data || data.length === 0) return;
+    const updatedPrices: Record<string, any[]> = JSON.parse(JSON.stringify(initialGamePrices));
+    const nextLiveMap: Record<string, boolean> = {};
+    let loadedGroups: Record<string, CategoryGroup> = {};
+
+    data.forEach((dbItem: any) => {
+      if (dbItem.id === '__pricing_config__') {
+        if (Number(dbItem.price) > 0) setBulkRate(Number(dbItem.price));
+        if (dbItem.base_usd !== undefined && dbItem.base_usd !== null) setBulkMargin(Number(dbItem.base_usd));
+        if (String(dbItem.bonus || '').includes('auto_import_fzr')) {
+          setAutoImportFzrEnabled(true);
+        }
+        return;
+      }
+
+      if (dbItem.id === '__group_config__') {
+        try {
+          loadedGroups = JSON.parse(String(dbItem.bonus || '{}'));
+        } catch {}
+        return;
+      }
+
+      const cat = String(dbItem.category || '').trim();
+      if (!cat || cat === '__system__') return;
+
+      if (!updatedPrices[cat]) updatedPrices[cat] = [];
+
+      const rawDbOffer = String(dbItem.offer_id || stripCategoryPrefix(cat, String(dbItem.id)));
+      const index = updatedPrices[cat].findIndex(
+        (i: any) =>
+          String(i.id) === String(dbItem.id) ||
+          stripCategoryPrefix(cat, String(i.id)) === rawDbOffer
+      );
+
+      if (index !== -1) {
+        updatedPrices[cat][index].id = dbItem.id;
+        updatedPrices[cat][index].offer_id = rawDbOffer;
+        updatedPrices[cat][index].price = dbItem.price;
+        if (dbItem.name) updatedPrices[cat][index].name = dbItem.name;
+        if (dbItem.bonus) updatedPrices[cat][index].bonus = dbItem.bonus;
+        if (dbItem.base_usd && dbItem.base_usd > 0) {
+          updatedPrices[cat][index].base_usd = dbItem.base_usd;
+        }
+      } else {
+        updatedPrices[cat].push({
+          id: dbItem.id,
+          offer_id: rawDbOffer,
+          name: dbItem.name || rawDbOffer,
+          price: Number(dbItem.price) || 0,
+          bonus: dbItem.bonus || 'FZR Auto',
+          base_usd: Number(dbItem.base_usd) || 0,
+        });
+      }
+
+      if (String(dbItem.bonus || '') === 'FZR Auto') {
+        nextLiveMap[`${cat}::${dbItem.id}`] = true;
+      }
+    });
+
+    setGamePrices(updatedPrices);
+    setCategoryGroups(loadedGroups);
+    setLiveSyncedKeys((prev) => ({ ...prev, ...nextLiveMap }));
+  };
+
+  const fetchScopedData = async (scope: 'all' | 'orders' | 'wallet' | 'users' | 'prices' = 'all') => {
+    try {
+      const res = await fetch(`/api/admin/data?scope=${scope}`, { credentials: 'same-origin' });
+      if (res.status === 401) {
+        setIsLoggedIn(false);
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data?.ok) return;
+
+      if (Array.isArray(data.orders)) applyOrdersData(data.orders);
+      if (Array.isArray(data.walletTopups)) applyWalletData(data.walletTopups);
+      if (Array.isArray(data.users)) setUsersList(data.users);
+      if (Array.isArray(data.prices)) applyPricesData(data.prices);
+    } catch (err) {
+      console.error('Admin fetch error:', err);
+    }
+  };
+
+  const fetchOrders = () => fetchScopedData('orders');
+  const fetchWalletTopups = () => fetchScopedData('wallet');
+  const fetchUsers = () => fetchScopedData('users');
+
+  const fetchFzrBalance = async () => {
+    try {
+      const res = await fetch('/api?action=balance', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (res.ok && data?.ok !== false) {
+        const rawBal =
+          data?.balance ??
+          data?.data?.balance ??
+          data?.data?.usd_balance ??
+          data?.data?.usd ??
+          data?.usd ??
+          data?.credit;
+        if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
+          setFzrBalanceUsd(Number(rawBal));
+        }
+      }
+    } catch {}
+  };
+
+  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
+    setJcLoadingPrices(true);
+    setJcStatusMsg('');
+    try {
+      const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
+        return;
+      }
+      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
+      setJcBalanceUsd(points);
+
+      const list = data?.listRes?.data?.product || [];
+      setJcProducts(list);
+      if (list.length > 0) {
+        setJcSelectedPkgId(String(list[0].id));
+      } else {
+        setJcSelectedPkgId('');
+      }
+    } catch (err: any) {
+      setJcStatusMsg('Error: ' + err.message);
+    } finally {
+      setJcLoadingPrices(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchScopedData('all');
+      fetchFzrBalance();
+      fetchJcplayData('smileonecode');
+    }
+  }, [isLoggedIn]);
 
   const getGroupForCategory = (catKey: string, overrideMap?: Record<string, CategoryGroup>): CategoryGroup => {
     const map = overrideMap || categoryGroups;
@@ -537,218 +769,6 @@ export default function AdminPanel() {
     return Array.from(dedup.values());
   };
 
-  const fetchRealPrices = async () => {
-    try {
-      const { data } = await supabase.from('game_prices').select('*');
-      if (data && data.length > 0) {
-        const updatedPrices: Record<string, any[]> = JSON.parse(JSON.stringify(initialGamePrices));
-        const nextLiveMap: Record<string, boolean> = {};
-        let loadedGroups: Record<string, CategoryGroup> = {};
-
-        data.forEach((dbItem: any) => {
-          if (dbItem.id === '__pricing_config__') {
-            if (Number(dbItem.price) > 0) setBulkRate(Number(dbItem.price));
-            if (dbItem.base_usd !== undefined && dbItem.base_usd !== null) setBulkMargin(Number(dbItem.base_usd));
-            if (String(dbItem.bonus || '').includes('auto_import_fzr')) {
-              setAutoImportFzrEnabled(true);
-            }
-            return;
-          }
-
-          if (dbItem.id === '__group_config__') {
-            try {
-              loadedGroups = JSON.parse(String(dbItem.bonus || '{}'));
-            } catch {}
-            return;
-          }
-
-          const cat = String(dbItem.category || '').trim();
-          if (!cat || cat === '__system__') return;
-
-          if (!updatedPrices[cat]) {
-            updatedPrices[cat] = [];
-          }
-
-          const rawDbOffer = String(dbItem.offer_id || stripCategoryPrefix(cat, String(dbItem.id)));
-          const index = updatedPrices[cat].findIndex(
-            (i: any) =>
-              String(i.id) === String(dbItem.id) ||
-              stripCategoryPrefix(cat, String(i.id)) === rawDbOffer
-          );
-
-          if (index !== -1) {
-            updatedPrices[cat][index].id = dbItem.id;
-            updatedPrices[cat][index].offer_id = rawDbOffer;
-            updatedPrices[cat][index].price = dbItem.price;
-            if (dbItem.name) updatedPrices[cat][index].name = dbItem.name;
-            if (dbItem.bonus) updatedPrices[cat][index].bonus = dbItem.bonus;
-            if (dbItem.base_usd && dbItem.base_usd > 0) {
-              updatedPrices[cat][index].base_usd = dbItem.base_usd;
-            }
-          } else {
-            updatedPrices[cat].push({
-              id: dbItem.id,
-              offer_id: rawDbOffer,
-              name: dbItem.name || rawDbOffer,
-              price: Number(dbItem.price) || 0,
-              bonus: dbItem.bonus || 'FZR Auto',
-              base_usd: Number(dbItem.base_usd) || 0,
-            });
-          }
-
-          if (String(dbItem.bonus || '') === 'FZR Auto') {
-            nextLiveMap[`${cat}::${dbItem.id}`] = true;
-          }
-        });
-
-        setGamePrices(updatedPrices);
-        setCategoryGroups(loadedGroups);
-        setLiveSyncedKeys((prev) => ({ ...prev, ...nextLiveMap }));
-      }
-    } catch (err) {
-      console.log('Fetch Error:', err);
-    }
-  };
-
-  const fetchOrders = async () => {
-    try {
-      const { data } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
-      if (data) {
-        setOrders(data);
-        const now = new Date();
-        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-
-        let tSales = 0,
-          mSales = 0,
-          allSales = 0,
-          pCount = 0,
-          dCount = 0;
-        const gameCounts: Record<string, number> = {};
-
-        data.forEach((order) => {
-          const orderDate = new Date(order.created_at).getTime();
-          if (order.status === 'pending') pCount++;
-          else if (order.status === 'done' || order.status === 'success') {
-            dCount++;
-            const price = Number(order.price) || 0;
-            allSales += price;
-            if (orderDate >= startOfToday) tSales += price;
-            if (orderDate >= startOfMonth) mSales += price;
-            const gameName = order.game_name || 'Unknown';
-            gameCounts[gameName] = (gameCounts[gameName] || 0) + 1;
-          }
-        });
-
-        let popularGame = 'N/A',
-          maxSells = 0;
-        Object.entries(gameCounts).forEach(([name, count]) => {
-          if (count > maxSells) {
-            maxSells = count;
-            popularGame = name;
-          }
-        });
-
-        const rate = data.length > 0 ? Math.round((dCount / data.length) * 100) : 0;
-        setStats((prev) => ({
-          ...prev,
-          todaySales: tSales,
-          monthSales: mSales,
-          totalSales: allSales,
-          pendingOrders: pCount,
-          topGame: popularGame,
-          completionRate: rate,
-          doneOrdersCount: dCount,
-          totalOrdersCount: data.length,
-        }));
-      }
-    } catch (err) {
-      console.log('Order Fetch Error:', err);
-    }
-  };
-
-  const fetchWalletTopups = async () => {
-    try {
-      const { data } = await supabase.from('wallet_history').select('*').order('created_at', { ascending: false });
-      if (data) {
-        setWalletTopups(data);
-        const totalWallet = data
-          .filter((topup) => topup.status === 'done')
-          .reduce((sum, topup) => sum + (Number(topup.amount) || 0), 0);
-        const pendingWallets = data.filter((topup) => topup.status === 'pending').length;
-        setStats((prev) => ({ ...prev, totalWalletAmount: totalWallet, pendingWallets }));
-      }
-    } catch (err) {
-      console.log('Wallet Fetch Error:', err);
-    }
-  };
-
-  const fetchUsers = async () => {
-    try {
-      const { data } = await supabase.from('users_wallet').select('*').order('balance', { ascending: false });
-      if (data) setUsersList(data);
-    } catch (err) {
-      console.log('Users Fetch Error:', err);
-    }
-  };
-
-  const fetchFzrBalance = async () => {
-    try {
-      const res = await fetch('/api?action=balance');
-      const data = await res.json();
-      if (res.ok && data?.ok !== false) {
-        const rawBal =
-          data?.balance ??
-          data?.data?.balance ??
-          data?.data?.usd_balance ??
-          data?.data?.usd ??
-          data?.usd ??
-          data?.credit;
-        if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
-          setFzrBalanceUsd(Number(rawBal));
-        }
-      }
-    } catch {}
-  };
-
-  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
-    setJcLoadingPrices(true);
-    setJcStatusMsg('');
-    try {
-      const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
-        return;
-      }
-      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
-      setJcBalanceUsd(points);
-
-      const list = data?.listRes?.data?.product || [];
-      setJcProducts(list);
-      if (list.length > 0) {
-        setJcSelectedPkgId(String(list[0].id));
-      } else {
-        setJcSelectedPkgId('');
-      }
-    } catch (err: any) {
-      setJcStatusMsg('Error: ' + err.message);
-    } finally {
-      setJcLoadingPrices(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      fetchOrders();
-      fetchWalletTopups();
-      fetchRealPrices();
-      fetchUsers();
-      fetchFzrBalance();
-      fetchJcplayData('smileonecode');
-    }
-  }, [isLoggedIn]);
-
   // ==================== REAL CASH FLOW CHART DATA ====================
   const cashFlowBars = useMemo(() => {
     const now = new Date();
@@ -816,16 +836,55 @@ export default function AdminPanel() {
 
   const activeBarIdx = hoveredBarIdx !== null ? hoveredBarIdx : peakBarIdx;
 
-  // ==================== ACTIONS ====================
+  // ==================== AUTH ACTIONS ====================
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setLoginError(data?.error || 'Invalid credentials');
+        return;
+      }
+      setLoggedInUser(data.username || 'Admin');
+      setUsername('');
+      setPassword('');
+      setIsLoggedIn(true);
+    } catch {
+      setLoginError('Network error. Please try again.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/admin/auth', { method: 'DELETE', credentials: 'same-origin' });
+    } catch {}
+    setIsLoggedIn(false);
+    setOrders([]);
+    setWalletTopups([]);
+    setUsersList([]);
+  };
+
+  // ==================== SECURE DB ACTIONS ====================
   const approveOrderForBot = async (order: any) => {
     try {
-      await supabase.from('orders').update({ status: 'approved' }).eq('id', order.id);
+      await adminMutation({ action: 'update_order_status', id: order.id, status: 'approved' });
       fetchOrders();
       alert('⏳ Bot သို့ အော်ဒါပို့နေပါသည်... ကျေးဇူးပြု၍ ခေတ္တစောင့်ပါ။');
 
       const response = await fetch('/api/autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
           order_id: order.id,
           player_id: order.player_id,
@@ -840,63 +899,55 @@ export default function AdminPanel() {
       if (result.success) {
         alert('✅ ' + result.message);
       } else {
-        alert('❌ Bot Error: ' + result.message);
-        await supabase.from('orders').update({ status: 'pending' }).eq('id', order.id);
+        alert('❌ Bot Error: ' + (result.message || result.error));
+        await adminMutation({ action: 'update_order_status', id: order.id, status: 'pending' });
       }
       fetchOrders();
     } catch (err: any) {
       alert('Error triggering bot: ' + err.message);
-      await supabase.from('orders').update({ status: 'pending' }).eq('id', order.id);
+      try {
+        await adminMutation({ action: 'update_order_status', id: order.id, status: 'pending' });
+      } catch {}
       fetchOrders();
     }
   };
 
   const markAsDone = async (id: string) => {
-    await supabase.from('orders').update({ status: 'done' }).eq('id', id);
-    fetchOrders();
+    try {
+      await adminMutation({ action: 'update_order_status', id, status: 'done' });
+      fetchOrders();
+    } catch (err: any) {
+      alert('Error: ' + err.message);
+    }
   };
 
   const deleteOrder = async (id: string) => {
-    if (window.confirm('သေချာပြီလား? အော်ဒါကို ဖျက်ပစ်ပါမည်။')) {
-      await supabase.from('orders').delete().eq('id', id);
+    if (!window.confirm('သေချာပြီလား? အော်ဒါကို ဖျက်ပစ်ပါမည်။')) return;
+    try {
+      await adminMutation({ action: 'delete_order', id });
       fetchOrders();
+    } catch (err: any) {
+      alert('Error: ' + err.message);
     }
   };
 
   const refundOrder = async (order: any) => {
     if (!order.user_email) return alert('ဒီအော်ဒါက Email မပါတဲ့အတွက် Wallet ထဲ ငွေပြန်အမ်းလို့ မရပါ။');
-    if (window.confirm(`အော်ဒါကို Cancel လုပ်ပြီး ${order.user_email} ရဲ့ Wallet သို့ ငွေ ${order.price} Ks ပြန်အမ်းမည်မှာ သေချာပါသလား?`)) {
-      try {
-        await supabase.from('orders').update({ status: 'refunded' }).eq('id', order.id);
-        const { data: walletData } = await supabase.from('users_wallet').select('balance').eq('email', order.user_email).single();
-        let newBalance = Number(order.price) || 0;
-        if (walletData) {
-          newBalance += Number(walletData.balance);
-          await supabase.from('users_wallet').update({ balance: newBalance }).eq('email', order.user_email);
-        } else {
-          await supabase.from('users_wallet').insert([{ email: order.user_email, balance: newBalance }]);
-        }
-        alert('✅ ငွေပြန်အမ်းခြင်း (Refund) အောင်မြင်ပါသည်!');
-        fetchOrders();
-        fetchUsers();
-      } catch (err: any) {
-        alert('Error refunding: ' + err.message);
-      }
+    if (!window.confirm(`အော်ဒါကို Cancel လုပ်ပြီး ${order.user_email} ရဲ့ Wallet သို့ ငွေ ${order.price} Ks ပြန်အမ်းမည်မှာ သေချာပါသလား?`)) return;
+    try {
+      await adminMutation({ action: 'refund_order', id: order.id });
+      alert('✅ ငွေပြန်အမ်းခြင်း (Refund) အောင်မြင်ပါသည်!');
+      fetchOrders();
+      fetchUsers();
+    } catch (err: any) {
+      alert('Error refunding: ' + err.message);
     }
   };
 
   const approveWalletTopup = async (id: string, email: string, amount: number) => {
     if (!window.confirm(`Email အကောင့် ${email} သို့ ငွေ ${amount} Ks ဖြည့်သွင်းပေးမည်မှာ သေချာပါသလား?`)) return;
     try {
-      const { data: walletData } = await supabase.from('users_wallet').select('balance').eq('email', email).single();
-      let newBalance = Number(amount);
-      if (walletData) {
-        newBalance += Number(walletData.balance);
-        await supabase.from('users_wallet').update({ balance: newBalance }).eq('email', email);
-      } else {
-        await supabase.from('users_wallet').insert([{ email: email, balance: newBalance }]);
-      }
-      await supabase.from('wallet_history').update({ status: 'done' }).eq('id', id);
+      await adminMutation({ action: 'approve_wallet', id });
       fetchWalletTopups();
       fetchUsers();
       alert('✅ Wallet သို့ ငွေဖြည့်သွင်းခြင်း အောင်မြင်ပါသည်!');
@@ -906,9 +957,12 @@ export default function AdminPanel() {
   };
 
   const deleteWalletTopup = async (id: string) => {
-    if (window.confirm('သေချာပြီလား? ငွေဖြည့်မှတ်တမ်းကို ဖျက်ပစ်ပါမည်။')) {
-      await supabase.from('wallet_history').delete().eq('id', id);
+    if (!window.confirm('သေချာပြီလား? ငွေဖြည့်မှတ်တမ်းကို ဖျက်ပစ်ပါမည်။')) return;
+    try {
+      await adminMutation({ action: 'delete_wallet', id });
       fetchWalletTopups();
+    } catch (err: any) {
+      alert('Error: ' + err.message);
     }
   };
 
@@ -918,13 +972,7 @@ export default function AdminPanel() {
     if (!amt || amt <= 0) return alert('ငွေပမာဏ မှန်ကန်စွာ ထည့်ပါ။');
     setIsAdjustingWallet(true);
     try {
-      const nextBal =
-        mode === 'add' ? Number(adjustUser.balance) + amt : Math.max(0, Number(adjustUser.balance) - amt);
-      const { error } = await supabase
-        .from('users_wallet')
-        .update({ balance: nextBal })
-        .eq('email', adjustUser.email);
-      if (error) throw error;
+      await adminMutation({ action: 'adjust_wallet', email: adjustUser.email, amount: amt, mode });
       setAdjustUser(null);
       setAdjustAmount('');
       fetchUsers();
@@ -1013,7 +1061,7 @@ export default function AdminPanel() {
     setPriceSyncNotice('');
     setPriceSyncDebug('');
     try {
-      const res = await fetch('/api?action=all_offers');
+      const res = await fetch('/api?action=all_offers', { credentials: 'same-origin' });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
@@ -1094,8 +1142,7 @@ export default function AdminPanel() {
       setAutoImportFzrEnabled(true);
 
       const allItems = buildDedupedItemsPayload(updatedPrices, true, nextGroups);
-      const saveRes = await savePricesToDb(allItems);
-      if (!saveRes.success) throw new Error(saveRes.error);
+      await adminMutation({ action: 'save_prices', items: allItems });
 
       setPriceSyncNotice(
         `✅ FazerCards မှ Category ${importedCategories.size} ခုနှင့် Item ${importedCount} ခုလုံးကို Server ID မထပ်ဘဲ Games / Vouchers / VPN အလိုက် Save လုပ်ပြီးပါပြီ!`
@@ -1112,7 +1159,7 @@ export default function AdminPanel() {
     setPriceSyncNotice('');
     setPriceSyncDebug('');
     try {
-      const res = await fetch('/api?action=all_offers');
+      const res = await fetch('/api?action=all_offers', { credentials: 'same-origin' });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error || 'FazerCards offers ဆွဲယူ၍ မရပါ');
@@ -1212,8 +1259,7 @@ export default function AdminPanel() {
       setLiveSyncedKeys(nextLiveMap);
 
       const allItems = buildDedupedItemsPayload(updatedPrices);
-      const saveRes = await savePricesToDb(allItems);
-      if (!saveRes.success) throw new Error(saveRes.error);
+      await adminMutation({ action: 'save_prices', items: allItems });
 
       setPriceSyncNotice(
         `✅ FazerCards မှ Live Item ${matchedCount} ခု၏ ယနေ့ USD ဈေးအမှန်များ ဆွဲယူပြီး Rate ${bulkRate} Ks / Profit ${bulkMargin}% ဖြင့် Save လုပ်ပြီးပါပြီ!`
@@ -1258,8 +1304,7 @@ export default function AdminPanel() {
     setIsSaving(true);
     const allItems = buildDedupedItemsPayload(gamePrices);
     try {
-      const result = await savePricesToDb(allItems);
-      if (!result.success) throw new Error(result.error);
+      await adminMutation({ action: 'save_prices', items: allItems });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error: any) {
@@ -1293,8 +1338,7 @@ export default function AdminPanel() {
     if (!annTitle || !annMessage) return alert('ခေါင်းစဉ်နှင့် စာသား ထည့်ပါ။');
     setIsSendingAnn(true);
     try {
-      const { error } = await supabase.from('announcements').insert([{ title: annTitle, message: annMessage, type: annType }]);
-      if (error) throw error;
+      await adminMutation({ action: 'send_announcement', title: annTitle, message: annMessage, type: annType });
       alert('✅ ကြေငြာချက် ပေးပို့ပြီးပါပြီ!');
       setAnnTitle('');
       setAnnMessage('');
@@ -1381,7 +1425,9 @@ export default function AdminPanel() {
     setFzrLoadingCatalog(true);
     setFzrStatusMsg('');
     try {
-      const res = await fetch(`/api?action=offers&category_id=${encodeURIComponent(catId)}`);
+      const res = await fetch(`/api?action=offers&category_id=${encodeURIComponent(catId)}`, {
+        credentials: 'same-origin',
+      });
       const data = await res.json();
       if (!res.ok || data?.ok === false) {
         setFzrOffers([]);
@@ -1408,7 +1454,7 @@ export default function AdminPanel() {
     setFzrStatusMsg('');
     await fetchFzrBalance();
     try {
-      const res = await fetch('/api?action=categories');
+      const res = await fetch('/api?action=categories', { credentials: 'same-origin' });
       const data = await res.json();
       if (!res.ok || data?.ok === false) {
         setFzrCategories([]);
@@ -1454,6 +1500,7 @@ export default function AdminPanel() {
       const res = await fetch('/api', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
           source: 'fzr_admin',
           action: 'order',
@@ -1480,19 +1527,15 @@ export default function AdminPanel() {
     if (!fzrQueryOrderId.trim()) return;
     setFzrStatusMsg('FazerCards Order စစ်ဆေးနေပါသည်...');
     try {
-      const res = await fetch(`/api?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`);
+      const res = await fetch(`/api?action=order&orderId=${encodeURIComponent(fzrQueryOrderId.trim())}`, {
+        credentials: 'same-origin',
+      });
       const data = await res.json();
       setFzrQueryResult(data);
       setFzrStatusMsg(res.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
     } catch (err: any) {
       setFzrStatusMsg('❌ Error: ' + err.message);
     }
-  };
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (username === 'admin' && password === 'painggyi123') setIsLoggedIn(true);
-    else alert('Invalid login!');
   };
 
   const categoryNames: Record<string, string> = {
@@ -1564,9 +1607,7 @@ export default function AdminPanel() {
   };
 
   const refreshEverything = () => {
-    fetchOrders();
-    fetchWalletTopups();
-    fetchUsers();
+    fetchScopedData('all');
     fetchFzrBalance();
     fetchJcplayData(jcSelectedProduct);
   };
@@ -1613,7 +1654,19 @@ export default function AdminPanel() {
     fzr: 'FazerCards API',
   };
 
-  // ==================== LOGIN SCREEN (ORIPIOFIN LIGHT STYLE) ====================
+  // ==================== SESSION CHECK LOADING ====================
+  if (authChecking) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#F3F5F8] text-[#111827] font-sans">
+        <div className="flex items-center gap-3 px-5 py-3 bg-white border border-[#E5E7EB] rounded-2xl shadow-sm">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0F7D4E] animate-ping" />
+          <span className="text-xs font-bold text-[#374151]">Verifying secure session...</span>
+        </div>
+      </main>
+    );
+  }
+
+  // ==================== SECURE LOGIN SCREEN ====================
   if (!isLoggedIn) {
     return (
       <main className="min-h-screen flex items-center justify-center p-4 bg-[#F3F5F8] text-[#111827] font-sans">
@@ -1631,17 +1684,24 @@ export default function AdminPanel() {
               />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-[#111827] leading-tight">PaingGyiFin</h1>
-              <p className="text-[11px] font-medium text-[#6B7280]">Admin Dashboard</p>
+              <h1 className="text-lg font-extrabold text-[#111827] leading-tight">PaingGyiShop</h1>
+              <p className="text-[11px] font-semibold text-[#0F7D4E]">🔒 Protected Admin Console</p>
             </div>
           </div>
+
+          {loginError && (
+            <div className="mb-4 p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-semibold text-center">
+              {loginError}
+            </div>
+          )}
 
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#374151] mb-1.5">Username</label>
               <input
                 type="text"
-                placeholder="admin"
+                autoComplete="username"
+                placeholder="Enter admin username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className={`w-full px-3.5 py-2.5 text-sm ${lightInput}`}
@@ -1652,6 +1712,7 @@ export default function AdminPanel() {
               <label className="block text-xs font-semibold text-[#374151] mb-1.5">Password</label>
               <input
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -1659,8 +1720,8 @@ export default function AdminPanel() {
                 required
               />
             </div>
-            <button type="submit" className={`w-full py-3 text-sm mt-2 ${emeraldBtn}`}>
-              Sign In
+            <button type="submit" disabled={isLoggingIn} className={`w-full py-3 text-sm mt-2 ${emeraldBtn}`}>
+              {isLoggingIn ? 'Signing In...' : 'Sign In Securely'}
             </button>
           </div>
         </form>
@@ -1672,7 +1733,6 @@ export default function AdminPanel() {
     <main className="min-h-screen bg-[#F6F7F9] text-[#111827] font-sans flex flex-col lg:flex-row h-screen overflow-hidden selection:bg-[#0F7D4E]/15">
       {/* ==================== LEFT SIDEBAR (ORIPIOFIN WHITE) ==================== */}
       <aside className="hidden lg:flex w-64 bg-white border-r border-[#EAECEF] flex-col shrink-0 z-20">
-        {/* Brand Header */}
         <div className="h-16 px-5 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-[#0F7D4E] text-white flex items-center justify-center font-black text-xs shadow-sm overflow-hidden shrink-0">
             <img
@@ -1688,7 +1748,6 @@ export default function AdminPanel() {
           <span className="font-extrabold text-[16px] tracking-tight text-[#111827]">PaingGyiShop</span>
         </div>
 
-        {/* Sidebar Search */}
         <div className="px-4 pb-3">
           <div className="relative flex items-center">
             <span className="absolute left-3 text-[#9CA3AF] text-xs">🔍</span>
@@ -1705,7 +1764,6 @@ export default function AdminPanel() {
           </div>
         </div>
 
-        {/* Navigation Groups */}
         <nav className="flex-1 px-3 py-2 space-y-5 overflow-y-auto">
           {navSections.map((section) => {
             const items = section.items.filter((it) =>
@@ -1755,7 +1813,7 @@ export default function AdminPanel() {
           <div>
             <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">GENERAL</p>
             <button
-              onClick={() => setIsLoggedIn(false)}
+              onClick={handleLogout}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-[#4B5563] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-all"
             >
               <span>↪</span>
@@ -1764,12 +1822,11 @@ export default function AdminPanel() {
           </div>
         </nav>
 
-        {/* Bottom Promo / Quick Sync Card (Matching Upgrade Pro Card) */}
         <div className="p-3.5">
           <div className="bg-[#F8F9FB] border border-[#EAECEF] rounded-2xl p-4">
             <div className="flex items-center gap-1.5 font-bold text-xs text-[#111827]">
-              <span>Auto Sync Ready</span>
-              <span>⚡</span>
+              <span>Protected Session</span>
+              <span>🔒</span>
             </div>
             <p className="text-[11px] text-[#6B7280] mt-1 leading-relaxed">
               Rate: 1 USD = {bulkRate.toLocaleString()} Ks • Margin {bulkMargin}%
@@ -1794,7 +1851,6 @@ export default function AdminPanel() {
 
       {/* ==================== MAIN SHELL ==================== */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Top Bar (Breadcrumb + Actions) */}
         <header className="h-16 px-4 lg:px-7 bg-white border-b border-[#EAECEF] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 text-xs min-w-0">
             <button
@@ -1826,10 +1882,10 @@ export default function AdminPanel() {
             </button>
 
             <div className="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#EAECEF] bg-[#F9FAFB]">
-              <div className="w-7 h-7 rounded-full bg-[#181A1F] text-white flex items-center justify-center text-[10px] font-bold">
-                AD
+              <div className="w-7 h-7 rounded-full bg-[#181A1F] text-white flex items-center justify-center text-[10px] font-bold uppercase">
+                {loggedInUser.slice(0, 2)}
               </div>
-              <span className="text-xs font-semibold text-[#111827]">Admin</span>
+              <span className="text-xs font-semibold text-[#111827]">{loggedInUser}</span>
             </div>
 
             <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${emeraldBtn}`}>
@@ -1838,7 +1894,7 @@ export default function AdminPanel() {
             </button>
 
             <button
-              onClick={() => setIsLoggedIn(false)}
+              onClick={handleLogout}
               className="lg:hidden px-2.5 py-2 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] text-[#DC2626] text-xs font-bold"
             >
               Exit
@@ -1846,7 +1902,6 @@ export default function AdminPanel() {
           </div>
         </header>
 
-        {/* Mobile Horizontal Nav */}
         <div className="lg:hidden px-4 py-2.5 bg-white border-b border-[#EAECEF] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           {[
             { id: 'dashboard', label: 'Dashboard' },
@@ -1863,9 +1918,7 @@ export default function AdminPanel() {
               key={tab.id}
               onClick={() => switchTab(tab.id as AdminTab)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                activeTab === tab.id
-                  ? 'bg-[#181A1F] text-white shadow-sm'
-                  : 'bg-[#F3F4F6] text-[#4B5563]'
+                activeTab === tab.id ? 'bg-[#181A1F] text-white shadow-sm' : 'bg-[#F3F4F6] text-[#4B5563]'
               }`}
             >
               {tab.label}
@@ -1873,12 +1926,10 @@ export default function AdminPanel() {
           ))}
         </div>
 
-        {/* ==================== SCROLLABLE WORKSPACE ==================== */}
         <div className="flex-1 overflow-y-auto p-4 lg:p-7">
-          {/* ==================== 1. DASHBOARD (ORIPIOFIN OVERVIEW) ==================== */}
+          {/* ==================== 1. DASHBOARD ==================== */}
           {activeTab === 'dashboard' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
-              {/* Overview Heading Row */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h1 className="text-xl lg:text-2xl font-extrabold text-[#111827] tracking-tight">Overview</h1>
@@ -1897,9 +1948,7 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* TOP 3 KPI CARDS (1 Featured Green + 2 Clean White) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Card 1: Featured Emerald Green Card */}
                 <div className="rounded-2xl overflow-hidden border border-[#0B663F] bg-white shadow-[0_8px_24px_rgba(15,125,78,0.14)] flex flex-col">
                   <div className="p-5 bg-gradient-to-br from-[#128A56] via-[#0D6E44] to-[#064328] text-white flex-1">
                     <div className="flex items-start justify-between">
@@ -1933,7 +1982,6 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                {/* Card 2: White KPI Card (This Month) */}
                 <div className={`${whiteCard} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between">
@@ -1967,7 +2015,6 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                {/* Card 3: White KPI Card (Wallet Topups) */}
                 <div className={`${whiteCard} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between">
@@ -2002,16 +2049,12 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* MIDDLE ROW: MY WALLET (2x2) + CASH FLOW BAR CHART */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Left: Shop Wallets & Quick Balances (5 cols) */}
                 <div className={`lg:col-span-5 p-5 ${whiteCard}`}>
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h2 className="text-base font-bold text-[#111827]">My Wallets &amp; APIs</h2>
-                      <p className="text-[11px] text-[#6B7280] mt-0.5">
-                        Today 1 USD = {bulkRate.toLocaleString()} MMK
-                      </p>
+                      <p className="text-[11px] text-[#6B7280] mt-0.5">Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
                     </div>
                     <button
                       onClick={() => switchTab('mapping')}
@@ -2022,7 +2065,6 @@ export default function AdminPanel() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    {/* Mini Card 1: FZR USD */}
                     <div
                       onClick={() => switchTab('fzr')}
                       className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
@@ -2043,7 +2085,6 @@ export default function AdminPanel() {
                       <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
                     </div>
 
-                    {/* Mini Card 2: JCPlay USD */}
                     <div
                       onClick={() => switchTab('jcplay')}
                       className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
@@ -2064,7 +2105,6 @@ export default function AdminPanel() {
                       <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
                     </div>
 
-                    {/* Mini Card 3: Today Sales MMK */}
                     <div
                       onClick={() => switchTab('orders')}
                       className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
@@ -2078,14 +2118,11 @@ export default function AdminPanel() {
                         </div>
                         <span className="text-[#9CA3AF] text-xs">⋮</span>
                       </div>
-                      <p className="text-lg font-extrabold text-[#111827] truncate">
-                        {stats.todaySales.toLocaleString()}
-                      </p>
+                      <p className="text-lg font-extrabold text-[#111827] truncate">{stats.todaySales.toLocaleString()}</p>
                       <p className="text-[10px] text-[#9CA3AF] mt-0.5">Daily sales inflow</p>
                       <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
                     </div>
 
-                    {/* Mini Card 4: Pending Orders */}
                     <div
                       onClick={() => {
                         setOrderStatusFilter('pending');
@@ -2113,7 +2150,6 @@ export default function AdminPanel() {
                   </div>
                 </div>
 
-                {/* Right: Cash Flow Bar Chart (7 cols) */}
                 <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${whiteCard}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
@@ -2150,9 +2186,7 @@ export default function AdminPanel() {
                     </div>
                   </div>
 
-                  {/* Pure CSS Interactive Bar Chart */}
                   <div className="relative pt-10 pb-2 flex items-end gap-3 h-56">
-                    {/* Y-Axis Labels */}
                     <div className="hidden sm:flex flex-col justify-between h-full text-[10px] font-medium text-[#9CA3AF] pr-2 pb-6 select-none">
                       <span>{formatCompactMmk(maxChartVal)}</span>
                       <span>{formatCompactMmk(maxChartVal * 0.75)}</span>
@@ -2161,7 +2195,6 @@ export default function AdminPanel() {
                       <span>0k</span>
                     </div>
 
-                    {/* Bars Area */}
                     <div className="flex-1 grid grid-cols-7 gap-2 sm:gap-3 h-full items-end">
                       {cashFlowBars.map((bar, idx) => {
                         const pct = maxChartVal > 0 ? Math.max(12, Math.round((bar.total / maxChartVal) * 100)) : 12;
@@ -2174,7 +2207,6 @@ export default function AdminPanel() {
                             onMouseLeave={() => setHoveredBarIdx(null)}
                             className="flex flex-col items-center justify-end h-full relative group cursor-pointer"
                           >
-                            {/* Floating Dark Tooltip on Active Bar */}
                             {isHighlighted && (
                               <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
                                 <p className="text-[9px] text-slate-400 font-medium">{bar.fullLabel}</p>
@@ -2203,11 +2235,7 @@ export default function AdminPanel() {
                                 )}
                               </div>
                             </div>
-                            <span
-                              className={`text-[11px] font-semibold ${
-                                isHighlighted ? 'text-[#111827] font-bold' : 'text-[#9CA3AF]'
-                              }`}
-                            >
+                            <span className={`text-[11px] font-semibold ${isHighlighted ? 'text-[#111827] font-bold' : 'text-[#9CA3AF]'}`}>
                               {bar.label}
                             </span>
                           </div>
@@ -2218,7 +2246,6 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* BOTTOM ROW: RECENT ACTIVITIES TABLE */}
               <div className={`${whiteCard} overflow-hidden`}>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0F1F4]">
                   <h2 className="text-base font-bold text-[#111827]">Recent Activities</h2>
@@ -2233,10 +2260,7 @@ export default function AdminPanel() {
                         className={`w-full pl-8 pr-3 py-2 text-xs ${lightInput}`}
                       />
                     </div>
-                    <button
-                      onClick={() => switchTab('orders')}
-                      className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}
-                    >
+                    <button onClick={() => switchTab('orders')} className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}>
                       View All →
                     </button>
                   </div>
@@ -2345,7 +2369,7 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== 2. TRANSACTIONS / ORDERS ==================== */}
+          {/* ==================== 2. ORDERS ==================== */}
           {activeTab === 'orders' && (
             <div className={`max-w-[1280px] mx-auto overflow-hidden ${whiteCard}`}>
               <div className="p-5 border-b border-[#EAECEF] flex flex-col xl:flex-row gap-3 justify-between xl:items-center">
@@ -2576,14 +2600,9 @@ export default function AdminPanel() {
                         <span className="font-extrabold text-[#0F7D4E] text-sm mr-1">
                           +{Number(topup.amount).toLocaleString()} Ks
                         </span>
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>
-                          {st.label}
-                        </span>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>{st.label}</span>
                         {topup.slip_url && (
-                          <button
-                            onClick={() => setSlipPreviewUrl(topup.slip_url)}
-                            className={`px-2.5 py-1.5 text-xs ${ghostBtn}`}
-                          >
+                          <button onClick={() => setSlipPreviewUrl(topup.slip_url)} className={`px-2.5 py-1.5 text-xs ${ghostBtn}`}>
                             🖼️ Slip
                           </button>
                         )}
@@ -2697,7 +2716,7 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== 5. PRICES & FZR SYNC ==================== */}
+          {/* ==================== 5. PRICES & SYNC ==================== */}
           {activeTab === 'mapping' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className={`p-5 ${whiteCard}`}>
@@ -3031,9 +3050,7 @@ export default function AdminPanel() {
                         <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-md">
                           <div className="flex items-center justify-between">
                             <p className="text-[11px] font-bold text-emerald-100 uppercase">Net Profit (အမြတ်ငွေ)</p>
-                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#0F7D4E]">
-                              {pct}%
-                            </span>
+                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#0F7D4E]">{pct}%</span>
                           </div>
                           <p className="text-3xl font-extrabold mt-1.5">
                             {profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks
@@ -3161,11 +3178,7 @@ export default function AdminPanel() {
                       <option value="pubgmobileph">pubgmobileph (PUBG Mobile PH)</option>
                     </select>
                   </div>
-                  <button
-                    onClick={() => fetchJcplayData()}
-                    disabled={jcLoadingPrices}
-                    className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}
-                  >
+                  <button onClick={() => fetchJcplayData()} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}>
                     {jcLoadingPrices ? 'Loading...' : '🔄 Refresh Prices'}
                   </button>
                 </div>
@@ -3188,9 +3201,7 @@ export default function AdminPanel() {
                           key={p.id}
                           onClick={() => setJcSelectedPkgId(String(p.id))}
                           className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                            isPicked
-                              ? 'bg-[#ECFDF5] border-[#0F7D4E]'
-                              : 'bg-[#F8F9FB] border-[#ECEEF2] hover:border-[#D1D5DB]'
+                            isPicked ? 'bg-[#ECFDF5] border-[#0F7D4E]' : 'bg-[#F8F9FB] border-[#ECEEF2] hover:border-[#D1D5DB]'
                           }`}
                         >
                           <div className="flex justify-between items-start gap-2">
@@ -3309,11 +3320,7 @@ export default function AdminPanel() {
                         : 'Click Refresh to pull balance & categories.'}
                     </p>
                   </div>
-                  <button
-                    onClick={fetchFzrCatalog}
-                    disabled={fzrLoadingCatalog}
-                    className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}
-                  >
+                  <button onClick={fetchFzrCatalog} disabled={fzrLoadingCatalog} className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}>
                     {fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh'}
                   </button>
                 </div>
