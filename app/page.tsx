@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { savePricesToDb } from './actions/supabase';
 
@@ -257,27 +257,35 @@ const getGameLogo = (gameName: string) => {
   return '/default-game.png';
 };
 
-// ==================== PRO DARK SAAS DESIGN TOKENS ====================
-const panelCard =
-  'bg-[#101624] border border-slate-800/90 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.35)]';
-const subCard =
-  'bg-[#0B101C] border border-slate-800/80 rounded-xl';
-const highlightCard =
-  'bg-gradient-to-br from-[#131C31] via-[#101624] to-[#0D1A2B] border border-sky-500/30 rounded-2xl shadow-[0_8px_30px_rgba(14,165,233,0.12)]';
-const uiInput =
-  'bg-[#090D16] border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20 outline-none transition-all';
-const primaryBtn =
-  'bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-sky-900/25 transition-all active:scale-[0.98] disabled:opacity-50';
-const secondaryBtn =
-  'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/80 font-semibold rounded-xl transition-all';
+// ==================== ORIPIOFIN LIGHT FINTECH DESIGN TOKENS ====================
+const whiteCard =
+  'bg-white border border-[#EAECEF] rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.04)]';
+const softInnerCard =
+  'bg-[#F8F9FB] border border-[#ECEEF2] rounded-xl';
+const lightInput =
+  'bg-white border border-[#E2E6EC] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F7D4E] focus:ring-2 focus:ring-[#0F7D4E]/15 outline-none transition-all';
+const emeraldBtn =
+  'bg-[#0F7D4E] hover:bg-[#0B663F] text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50';
+const darkBtn =
+  'bg-gradient-to-r from-[#181A1F] to-[#2B2F38] hover:opacity-95 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50';
+const ghostBtn =
+  'bg-white hover:bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] font-semibold rounded-xl transition-all';
 
-function getStatusPillStyle(status: string) {
+function getStatusMeta(status: string) {
   const s = String(status || '').toLowerCase();
-  if (s === 'done' || s === 'success') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-  if (s === 'pending') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-  if (s === 'approved') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-  if (s === 'refunded') return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
-  return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+  if (s === 'done' || s === 'success') {
+    return { label: 'Completed', dot: 'bg-[#10B981]', text: 'text-[#059669]', pill: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]' };
+  }
+  if (s === 'pending') {
+    return { label: 'Pending', dot: 'bg-[#F59E0B]', text: 'text-[#D97706]', pill: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]' };
+  }
+  if (s === 'approved') {
+    return { label: 'In Progress', dot: 'bg-[#3B82F6]', text: 'text-[#2563EB]', pill: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' };
+  }
+  if (s === 'refunded') {
+    return { label: 'Refunded', dot: 'bg-[#6366F1]', text: 'text-[#4F46E5]', pill: 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]' };
+  }
+  return { label: status || 'Failed', dot: 'bg-[#EF4444]', text: 'text-[#DC2626]', pill: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' };
 }
 
 function normalizeLabel(s: string) {
@@ -339,11 +347,18 @@ function formatCategoryDisplayName(slug: string) {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
+function formatCompactMmk(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
+  return String(Math.round(n));
+}
+
 export default function AdminPanel() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [sidebarSearch, setSidebarSearch] = useState('');
 
   const [orders, setOrders] = useState<any[]>([]);
   const [walletTopups, setWalletTopups] = useState<any[]>([]);
@@ -360,6 +375,11 @@ export default function AdminPanel() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Dashboard Chart & Activity UI States
+  const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('monthly');
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const [dashActivitySearch, setDashActivitySearch] = useState('');
 
   // Lightbox & User Wallet Adjust Modals
   const [slipPreviewUrl, setSlipPreviewUrl] = useState<string | null>(null);
@@ -452,7 +472,6 @@ export default function AdminPanel() {
     return map[catKey] || detectCategoryGroup(catKey, dynamicCategoryNames[catKey] || '');
   };
 
-  // Collision-proof payload builder: prefixes colliding multi-server IDs as `${cat}__${offerId}`
   const buildDedupedItemsPayload = (
     pricesObj: Record<string, any[]>,
     enableAutoImport = autoImportFzrEnabled,
@@ -673,15 +692,131 @@ export default function AdminPanel() {
     }
   };
 
+  const fetchFzrBalance = async () => {
+    try {
+      const res = await fetch('/api?action=balance');
+      const data = await res.json();
+      if (res.ok && data?.ok !== false) {
+        const rawBal =
+          data?.balance ??
+          data?.data?.balance ??
+          data?.data?.usd_balance ??
+          data?.data?.usd ??
+          data?.usd ??
+          data?.credit;
+        if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
+          setFzrBalanceUsd(Number(rawBal));
+        }
+      }
+    } catch {}
+  };
+
+  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
+    setJcLoadingPrices(true);
+    setJcStatusMsg('');
+    try {
+      const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
+        return;
+      }
+      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
+      setJcBalanceUsd(points);
+
+      const list = data?.listRes?.data?.product || [];
+      setJcProducts(list);
+      if (list.length > 0) {
+        setJcSelectedPkgId(String(list[0].id));
+      } else {
+        setJcSelectedPkgId('');
+      }
+    } catch (err: any) {
+      setJcStatusMsg('Error: ' + err.message);
+    } finally {
+      setJcLoadingPrices(false);
+    }
+  };
+
   useEffect(() => {
     if (isLoggedIn) {
       fetchOrders();
       fetchWalletTopups();
       fetchRealPrices();
       fetchUsers();
+      fetchFzrBalance();
+      fetchJcplayData('smileonecode');
     }
   }, [isLoggedIn]);
 
+  // ==================== REAL CASH FLOW CHART DATA ====================
+  const cashFlowBars = useMemo(() => {
+    const now = new Date();
+    const completedOrders = orders.filter((o) => o.status === 'done' || o.status === 'success');
+
+    if (chartMode === 'daily') {
+      const days: { label: string; fullLabel: string; total: number; count: number }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const fullLabel = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const dayEnd = dayStart + 86400000;
+        let total = 0;
+        let count = 0;
+        completedOrders.forEach((o) => {
+          const t = new Date(o.created_at).getTime();
+          if (t >= dayStart && t < dayEnd) {
+            total += Number(o.price) || 0;
+            count++;
+          }
+        });
+        days.push({ label, fullLabel, total, count });
+      }
+      return days;
+    }
+
+    const months: { label: string; fullLabel: string; total: number; count: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const label = d.toLocaleDateString('en-US', { month: 'short' });
+      const fullLabel = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const m = d.getMonth();
+      const y = d.getFullYear();
+      let total = 0;
+      let count = 0;
+      completedOrders.forEach((o) => {
+        const od = new Date(o.created_at);
+        if (od.getMonth() === m && od.getFullYear() === y) {
+          total += Number(o.price) || 0;
+          count++;
+        }
+      });
+      months.push({ label, fullLabel, total, count });
+    }
+    return months;
+  }, [orders, chartMode]);
+
+  const maxChartVal = useMemo(() => {
+    const mx = Math.max(...cashFlowBars.map((b) => b.total), 0);
+    return mx > 0 ? mx : 100000;
+  }, [cashFlowBars]);
+
+  const peakBarIdx = useMemo(() => {
+    let bestIdx = cashFlowBars.length - 1;
+    let bestVal = -1;
+    cashFlowBars.forEach((b, idx) => {
+      if (b.total >= bestVal) {
+        bestVal = b.total;
+        bestIdx = idx;
+      }
+    });
+    return bestIdx;
+  }, [cashFlowBars]);
+
+  const activeBarIdx = hoveredBarIdx !== null ? hoveredBarIdx : peakBarIdx;
+
+  // ==================== ACTIONS ====================
   const approveOrderForBot = async (order: any) => {
     try {
       await supabase.from('orders').update({ status: 'approved' }).eq('id', order.id);
@@ -823,6 +958,20 @@ export default function AdminPanel() {
   const paginatedOrders = filteredOrders.slice((orderPage - 1) * itemsPerPage, orderPage * itemsPerPage);
   const totalOrderPages = Math.ceil(filteredOrders.length / itemsPerPage);
 
+  const dashRecentActivities = orders
+    .filter((o) => {
+      const q = dashActivitySearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        String(o.id || '').toLowerCase().includes(q) ||
+        String(o.game_name || '').toLowerCase().includes(q) ||
+        String(o.item_name || '').toLowerCase().includes(q) ||
+        String(o.player_id || '').toLowerCase().includes(q) ||
+        String(o.user_email || '').toLowerCase().includes(q)
+      );
+    })
+    .slice(0, 8);
+
   const filteredWalletTopups = walletTopups.filter((w) => {
     const matchSearch = (w.email || '').toLowerCase().includes(walletSearch.toLowerCase());
     const matchStatus = walletStatusFilter === 'all' || w.status === walletStatusFilter;
@@ -859,7 +1008,6 @@ export default function AdminPanel() {
     }
   };
 
-  // Import All FazerCards Categories & Offers with Collision-Proof Scoped IDs
   const importAllFzrItems = async () => {
     setIsImportingAllFzr(true);
     setPriceSyncNotice('');
@@ -1157,34 +1305,6 @@ export default function AdminPanel() {
     }
   };
 
-  // JCPlay APIs
-  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
-    setJcLoadingPrices(true);
-    setJcStatusMsg('');
-    try {
-      const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
-        return;
-      }
-      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
-      setJcBalanceUsd(points);
-
-      const list = data?.listRes?.data?.product || [];
-      setJcProducts(list);
-      if (list.length > 0) {
-        setJcSelectedPkgId(String(list[0].id));
-      } else {
-        setJcSelectedPkgId('');
-      }
-    } catch (err: any) {
-      setJcStatusMsg('Error: ' + err.message);
-    } finally {
-      setJcLoadingPrices(false);
-    }
-  };
-
   const handleJcplayDirectOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!jcSelectedPkgId) return alert('Package တစ်ခု ရွေးချယ်ပါ။');
@@ -1250,26 +1370,6 @@ export default function AdminPanel() {
     } catch (err: any) {
       setJcStatusMsg('❌ Error: ' + err.message);
     }
-  };
-
-  // FazerCards APIs
-  const fetchFzrBalance = async () => {
-    try {
-      const res = await fetch('/api?action=balance');
-      const data = await res.json();
-      if (res.ok && data?.ok !== false) {
-        const rawBal =
-          data?.balance ??
-          data?.data?.balance ??
-          data?.data?.usd_balance ??
-          data?.data?.usd ??
-          data?.usd ??
-          data?.credit;
-        if (rawBal !== undefined && rawBal !== null && !Number.isNaN(Number(rawBal))) {
-          setFzrBalanceUsd(Number(rawBal));
-        }
-      }
-    } catch {}
   };
 
   const fetchFzrOffers = async (catId: string) => {
@@ -1463,117 +1563,104 @@ export default function AdminPanel() {
     if (tab === 'fzr') fetchFzrCatalog();
   };
 
+  const refreshEverything = () => {
+    fetchOrders();
+    fetchWalletTopups();
+    fetchUsers();
+    fetchFzrBalance();
+    fetchJcplayData(jcSelectedProduct);
+  };
+
   const navSections: {
     title: string;
-    items: { id: AdminTab; label: string; icon: string; badge?: number | string; badgeTone?: string }[];
+    items: { id: AdminTab; label: string; icon: string; badge?: number }[];
   }[] = [
     {
-      title: 'Overview',
+      title: 'MAIN MENU',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-        {
-          id: 'orders',
-          label: 'Orders',
-          icon: '🧾',
-          badge: stats.pendingOrders > 0 ? stats.pendingOrders : undefined,
-          badgeTone: 'bg-amber-400 text-slate-950',
-        },
-        {
-          id: 'wallet',
-          label: 'Wallet Topups',
-          icon: '💳',
-          badge: stats.pendingWallets > 0 ? stats.pendingWallets : undefined,
-          badgeTone: 'bg-sky-400 text-slate-950',
-        },
-        {
-          id: 'users',
-          label: 'Users',
-          icon: '👥',
-          badge: usersList.length,
-          badgeTone: 'bg-slate-800 text-slate-300 border border-slate-700',
-        },
+        { id: 'dashboard', label: 'Dashboard', icon: '⊞' },
+        { id: 'orders', label: 'Transactions', icon: '⇄', badge: stats.pendingOrders > 0 ? stats.pendingOrders : undefined },
+        { id: 'wallet', label: 'Wallet Topups', icon: '◫', badge: stats.pendingWallets > 0 ? stats.pendingWallets : undefined },
+        { id: 'users', label: 'Users', icon: '◎', badge: usersList.length },
       ],
     },
     {
-      title: 'Catalog & Tools',
+      title: 'FEATURES',
       items: [
-        { id: 'mapping', label: 'Prices & Sync', icon: '🏷️' },
-        { id: 'calculator', label: 'Profit Calculator', icon: '🧮' },
-        { id: 'announcements', label: 'Broadcast', icon: '📢' },
+        { id: 'mapping', label: 'Prices & Sync', icon: '◈' },
+        { id: 'calculator', label: 'Profit Calc', icon: '▤' },
+        { id: 'announcements', label: 'Broadcast', icon: '✦' },
       ],
     },
     {
-      title: 'API Controls',
+      title: 'INTEGRATIONS',
       items: [
-        { id: 'jcplay', label: 'JCPlay Auto', icon: '🎟️', badge: 'LIVE', badgeTone: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' },
-        { id: 'fzr', label: 'FazerCards Auto', icon: '⚡', badge: 'API', badgeTone: 'bg-sky-500/20 text-sky-300 border border-sky-500/30' },
+        { id: 'jcplay', label: 'JCPlay Auto', icon: '❖' },
+        { id: 'fzr', label: 'FazerCards API', icon: '⚡' },
       ],
     },
   ];
 
-  const pageMeta: Record<AdminTab, { title: string; desc: string }> = {
-    dashboard: { title: 'Dashboard Overview', desc: 'Real-time revenue, pending orders & shop analytics' },
-    orders: { title: 'Orders Management', desc: 'Approve slips, trigger auto-fill bot, or process refunds' },
-    wallet: { title: 'Wallet Top-up Requests', desc: 'Verify customer deposit slips and credit wallets' },
-    users: { title: 'Registered Users', desc: 'View customer wallet balances and adjust manually' },
-    mapping: { title: 'Price Management & FZR Sync', desc: 'Sync live USD rates, calculate margins & manage categories' },
-    calculator: { title: 'Profit & Margin Calculator', desc: 'Quick MMK cost and net profit estimator' },
-    announcements: { title: 'Broadcast Announcements', desc: 'Publish promotions and system updates to the storefront' },
-    jcplay: { title: 'JCPlay Auto Control', desc: 'Check Smile balance, inspect live prices & generate voucher codes' },
-    fzr: { title: 'FazerCards Auto Top-up', desc: 'Check FZR balance, place direct admin orders & query order status' },
+  const tabBreadcrumbs: Record<AdminTab, string> = {
+    dashboard: 'Dashboard',
+    orders: 'Transactions',
+    wallet: 'Wallet Topups',
+    users: 'Users',
+    mapping: 'Prices & Sync',
+    calculator: 'Profit Calculator',
+    announcements: 'Broadcast',
+    jcplay: 'JCPlay Auto',
+    fzr: 'FazerCards API',
   };
 
-  // ==================== LOGIN SCREEN ====================
+  // ==================== LOGIN SCREEN (ORIPIOFIN LIGHT STYLE) ====================
   if (!isLoggedIn) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4 bg-[#090D16] text-slate-100 font-sans relative overflow-hidden">
-        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(99,102,241,0.14),transparent_55%)]" />
-
-        <form onSubmit={handleLogin} className="w-full max-w-sm bg-[#101624] border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10 overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 via-indigo-500 to-emerald-400" />
-
-          <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-[#090D16] border border-slate-700/80 flex items-center justify-center overflow-hidden shadow-lg">
-            <img
-              src="/painggyi-logo.jpg"
-              alt="Logo"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement!.innerHTML = '<span class="text-xl font-black text-sky-400">PG</span>';
-              }}
-            />
+      <main className="min-h-screen flex items-center justify-center p-4 bg-[#F3F5F8] text-[#111827] font-sans">
+        <form onSubmit={handleLogin} className="w-full max-w-sm bg-white border border-[#E5E7EB] rounded-3xl p-8 shadow-[0_12px_40px_rgba(16,24,40,0.08)]">
+          <div className="flex items-center justify-center gap-2.5 mb-6">
+            <div className="w-11 h-11 rounded-2xl bg-[#0F7D4E] flex items-center justify-center text-white font-black text-lg shadow-sm overflow-hidden">
+              <img
+                src="/painggyi-logo.jpg"
+                alt="Logo"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement!.innerHTML = '<span>PG</span>';
+                }}
+              />
+            </div>
+            <div>
+              <h1 className="text-lg font-extrabold text-[#111827] leading-tight">PaingGyiFin</h1>
+              <p className="text-[11px] font-medium text-[#6B7280]">Admin Dashboard</p>
+            </div>
           </div>
-
-          <h1 className="text-xl font-black text-center text-white tracking-tight">Paing Gyi Admin</h1>
-          <p className="text-center text-xs text-slate-400 mt-1 mb-7">Sign in to manage painggyishop.cyou</p>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Username</label>
+              <label className="block text-xs font-semibold text-[#374151] mb-1.5">Username</label>
               <input
                 type="text"
-                placeholder="Enter username"
+                placeholder="admin"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className={`w-full px-4 py-3 text-sm font-medium ${uiInput}`}
+                className={`w-full px-3.5 py-2.5 text-sm ${lightInput}`}
                 required
               />
             </div>
-
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
+              <label className="block text-xs font-semibold text-[#374151] mb-1.5">Password</label>
               <input
                 type="password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`w-full px-4 py-3 text-sm font-medium ${uiInput}`}
+                className={`w-full px-3.5 py-2.5 text-sm ${lightInput}`}
                 required
               />
             </div>
-
-            <button type="submit" className={`w-full py-3.5 text-sm mt-2 ${primaryBtn}`}>
-              Sign In to Console
+            <button type="submit" className={`w-full py-3 text-sm mt-2 ${emeraldBtn}`}>
+              Sign In
             </button>
           </div>
         </form>
@@ -1581,143 +1668,204 @@ export default function AdminPanel() {
     );
   }
 
-  const pendingOrdersPreview = orders.filter((o) => o.status === 'pending').slice(0, 5);
-
   return (
-    <main className="min-h-screen bg-[#090D16] text-slate-100 font-sans flex flex-col lg:flex-row h-screen overflow-hidden relative selection:bg-sky-500/30">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(56,189,248,0.08),transparent_45%),radial-gradient(ellipse_at_bottom_left,_rgba(99,102,241,0.08),transparent_45%)]" />
-
-      {/* ==================== DESKTOP SIDEBAR ==================== */}
-      <aside className="hidden lg:flex w-64 bg-[#0D1320] border-r border-slate-800/90 flex-col shrink-0 z-20">
-        <div className="h-18 px-5 py-4 flex items-center gap-3 border-b border-slate-800/80">
-          <div className="w-10 h-10 rounded-xl bg-[#101624] border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+    <main className="min-h-screen bg-[#F6F7F9] text-[#111827] font-sans flex flex-col lg:flex-row h-screen overflow-hidden selection:bg-[#0F7D4E]/15">
+      {/* ==================== LEFT SIDEBAR (ORIPIOFIN WHITE) ==================== */}
+      <aside className="hidden lg:flex w-64 bg-white border-r border-[#EAECEF] flex-col shrink-0 z-20">
+        {/* Brand Header */}
+        <div className="h-16 px-5 flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#0F7D4E] text-white flex items-center justify-center font-black text-xs shadow-sm overflow-hidden shrink-0">
             <img
               src="/painggyi-logo.jpg"
               alt="Logo"
               className="w-full h-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement!.innerHTML = '<span class="text-sm font-black text-sky-400">PG</span>';
+                e.currentTarget.parentElement!.innerHTML = '<span>⚡</span>';
               }}
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="font-black text-sm text-white tracking-tight truncate">PAING GYI SHOP</h1>
-            <p className="text-[11px] text-sky-400 font-semibold truncate">Admin Console</p>
+          <span className="font-extrabold text-[16px] tracking-tight text-[#111827]">PaingGyiShop</span>
+        </div>
+
+        {/* Sidebar Search */}
+        <div className="px-4 pb-3">
+          <div className="relative flex items-center">
+            <span className="absolute left-3 text-[#9CA3AF] text-xs">🔍</span>
+            <input
+              type="text"
+              placeholder="Search"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              className="w-full bg-[#F7F8FA] border border-[#EAECEF] rounded-xl pl-8 pr-11 py-2 text-xs text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0F7D4E]"
+            />
+            <span className="absolute right-2.5 text-[10px] font-semibold text-[#9CA3AF] bg-white border border-[#E5E7EB] px-1.5 py-0.5 rounded-md">
+              ⌘K
+            </span>
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-          {navSections.map((section) => (
-            <div key={section.title}>
-              <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                {section.title}
-              </p>
-              <div className="space-y-1">
-                {section.items.map((item) => {
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => switchTab(item.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                        isActive
-                          ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-sm'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="text-sm">{item.icon}</span>
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badge !== undefined && (
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.badgeTone}`}>
-                          {item.badge}
+        {/* Navigation Groups */}
+        <nav className="flex-1 px-3 py-2 space-y-5 overflow-y-auto">
+          {navSections.map((section) => {
+            const items = section.items.filter((it) =>
+              !sidebarSearch.trim() ? true : it.label.toLowerCase().includes(sidebarSearch.toLowerCase())
+            );
+            if (items.length === 0) return null;
+
+            return (
+              <div key={section.title}>
+                <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                  {section.title}
+                </p>
+                <div className="space-y-1">
+                  {items.map((item) => {
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => switchTab(item.id)}
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                          isActive
+                            ? 'bg-gradient-to-r from-[#181A1F] via-[#23262F] to-[#2F333E] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]'
+                            : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span className={`text-sm ${isActive ? 'text-white' : 'text-[#6B7280]'}`}>{item.icon}</span>
+                          <span>{item.label}</span>
                         </span>
-                      )}
-                    </button>
-                  );
-                })}
+                        {item.badge !== undefined && (
+                          <span
+                            className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
+                              isActive ? 'bg-white/15 text-white' : 'text-[#6B7280]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+
+          <div>
+            <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">GENERAL</p>
+            <button
+              onClick={() => setIsLoggedIn(false)}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-[#4B5563] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-all"
+            >
+              <span>↪</span>
+              <span>Log out</span>
+            </button>
+          </div>
         </nav>
 
-        <div className="p-3 border-t border-slate-800/80 space-y-2">
-          <button
-            onClick={() => {
-              fetchOrders();
-              fetchWalletTopups();
-              fetchUsers();
-            }}
-            className={`w-full py-2 text-xs ${secondaryBtn}`}
-          >
-            🔄 Sync All Data
-          </button>
-          <button
-            onClick={() => setIsLoggedIn(false)}
-            className="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-bold text-rose-300 transition-all"
-          >
-            Sign Out
-          </button>
+        {/* Bottom Promo / Quick Sync Card (Matching Upgrade Pro Card) */}
+        <div className="p-3.5">
+          <div className="bg-[#F8F9FB] border border-[#EAECEF] rounded-2xl p-4">
+            <div className="flex items-center gap-1.5 font-bold text-xs text-[#111827]">
+              <span>Auto Sync Ready</span>
+              <span>⚡</span>
+            </div>
+            <p className="text-[11px] text-[#6B7280] mt-1 leading-relaxed">
+              Rate: 1 USD = {bulkRate.toLocaleString()} Ks • Margin {bulkMargin}%
+            </p>
+            <div className="flex items-center gap-2 mt-3">
+              <button
+                onClick={() => switchTab('mapping')}
+                className="flex-1 py-2 px-3 rounded-lg bg-[#0F7D4E] hover:bg-[#0B663F] text-white text-[11px] font-bold transition"
+              >
+                Sync Prices
+              </button>
+              <button
+                onClick={refreshEverything}
+                className="py-2 px-2.5 rounded-lg bg-white border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[11px] font-semibold"
+              >
+                Refresh
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
       {/* ==================== MAIN SHELL ==================== */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
-        {/* Top Header */}
-        <header className="px-5 lg:px-8 py-4 border-b border-slate-800/80 bg-[#0B101B]/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-lg lg:text-xl font-black text-white tracking-tight truncate">
-              {pageMeta[activeTab].title}
-            </h2>
-            <p className="text-[11px] text-slate-400 hidden sm:block truncate">{pageMeta[activeTab].desc}</p>
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        {/* Top Bar (Breadcrumb + Actions) */}
+        <header className="h-16 px-4 lg:px-7 bg-white border-b border-[#EAECEF] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 text-xs min-w-0">
+            <button
+              onClick={() => switchTab('dashboard')}
+              className="w-7 h-7 rounded-lg border border-[#EAECEF] bg-white hover:bg-[#F3F4F6] flex items-center justify-center text-[#6B7280] shrink-0"
+              title="Back to Dashboard"
+            >
+              ←
+            </button>
+            <div className="flex items-center gap-1.5 truncate">
+              <span className="text-[#9CA3AF] font-medium hidden sm:inline">PaingGyiShop</span>
+              <span className="text-[#D1D5DB] hidden sm:inline">›</span>
+              <span className="font-bold text-[#111827] truncate">{tabBreadcrumbs[activeTab]}</span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
-              onClick={() => {
-                fetchOrders();
-                fetchWalletTopups();
-                fetchUsers();
-              }}
-              className={`px-3 py-2 text-xs ${secondaryBtn}`}
+              onClick={() => switchTab('orders')}
+              className="relative w-9 h-9 rounded-full border border-[#EAECEF] bg-white hover:bg-[#F3F4F6] flex items-center justify-center text-sm text-[#4B5563]"
+              title="Pending Orders"
             >
-              🔄 Refresh
+              🔔
+              {stats.pendingOrders > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0F7D4E] text-white text-[9px] font-bold flex items-center justify-center">
+                  {stats.pendingOrders}
+                </span>
+              )}
             </button>
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#101624] border border-slate-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-xs font-bold text-slate-200">Admin</span>
+
+            <div className="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#EAECEF] bg-[#F9FAFB]">
+              <div className="w-7 h-7 rounded-full bg-[#181A1F] text-white flex items-center justify-center text-[10px] font-bold">
+                AD
+              </div>
+              <span className="text-xs font-semibold text-[#111827]">Admin</span>
             </div>
+
+            <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${emeraldBtn}`}>
+              <span>↻</span>
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
             <button
               onClick={() => setIsLoggedIn(false)}
-              className="lg:hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-bold text-rose-300"
+              className="lg:hidden px-2.5 py-2 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] text-[#DC2626] text-xs font-bold"
             >
               Exit
             </button>
           </div>
         </header>
 
-        {/* Mobile Tab Bar */}
-        <div className="lg:hidden px-4 py-2.5 border-b border-slate-800/80 bg-[#0B101B] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        {/* Mobile Horizontal Nav */}
+        <div className="lg:hidden px-4 py-2.5 bg-white border-b border-[#EAECEF] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           {[
-            { id: 'dashboard', label: '📊 Dashboard' },
-            { id: 'orders', label: `🧾 Orders (${stats.pendingOrders})` },
-            { id: 'wallet', label: `💳 Wallet (${stats.pendingWallets})` },
-            { id: 'users', label: `👥 Users (${usersList.length})` },
-            { id: 'mapping', label: '🏷️ Prices' },
-            { id: 'calculator', label: '🧮 Calc' },
-            { id: 'announcements', label: '📢 Broadcast' },
-            { id: 'jcplay', label: '🎟️ JCPlay' },
-            { id: 'fzr', label: '⚡ FZR' },
+            { id: 'dashboard', label: 'Dashboard' },
+            { id: 'orders', label: `Orders (${stats.pendingOrders})` },
+            { id: 'wallet', label: `Wallet (${stats.pendingWallets})` },
+            { id: 'users', label: `Users (${usersList.length})` },
+            { id: 'mapping', label: 'Prices' },
+            { id: 'calculator', label: 'Calc' },
+            { id: 'announcements', label: 'Broadcast' },
+            { id: 'jcplay', label: 'JCPlay' },
+            { id: 'fzr', label: 'FazerCards' },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => switchTab(tab.id as AdminTab)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeTab === tab.id
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                  : 'bg-[#101624] text-slate-400 border border-slate-800'
+                  ? 'bg-[#181A1F] text-white shadow-sm'
+                  : 'bg-[#F3F4F6] text-[#4B5563]'
               }`}
             >
               {tab.label}
@@ -1725,163 +1873,483 @@ export default function AdminPanel() {
           ))}
         </div>
 
-        {/* Content Viewport */}
-        <div className="flex-1 overflow-y-auto p-4 lg:p-7 space-y-6">
-          {/* ==================== 1. DASHBOARD ==================== */}
+        {/* ==================== SCROLLABLE WORKSPACE ==================== */}
+        <div className="flex-1 overflow-y-auto p-4 lg:p-7">
+          {/* ==================== 1. DASHBOARD (ORIPIOFIN OVERVIEW) ==================== */}
           {activeTab === 'dashboard' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className={`p-5 ${highlightCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">Today&apos;s Sales</span>
-                    <span className="text-lg">💰</span>
-                  </div>
-                  <p className="text-2xl lg:text-3xl font-black text-white tracking-tight">
-                    {stats.todaySales.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Ks</span>
-                  </p>
+            <div className="max-w-[1280px] mx-auto space-y-5">
+              {/* Overview Heading Row */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl lg:text-2xl font-extrabold text-[#111827] tracking-tight">Overview</h1>
+                  <p className="text-xs text-[#6B7280] mt-0.5">Here is the summary of overall Paing Gyi Shop data</p>
                 </div>
-
-                <div className={`p-5 ${panelCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">This Month</span>
-                    <span className="text-lg">📈</span>
-                  </div>
-                  <p className="text-2xl lg:text-3xl font-black text-white">
-                    {stats.monthSales.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Ks</span>
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => {
-                    setOrderStatusFilter('pending');
-                    switchTab('orders');
-                  }}
-                  className={`p-5 cursor-pointer hover:border-amber-500/50 transition-colors ${panelCard}`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">Pending Orders</span>
-                    <span className="text-lg">⏳</span>
-                  </div>
-                  <p className="text-2xl lg:text-3xl font-black text-amber-400">{stats.pendingOrders}</p>
-                </div>
-
-                <div className={`p-5 ${panelCard}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Wallet Deposits</span>
-                    <span className="text-lg">💳</span>
-                  </div>
-                  <p className="text-2xl lg:text-3xl font-black text-emerald-400">
-                    {stats.totalWalletAmount.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Ks</span>
-                  </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setChartMode(chartMode === 'monthly' ? 'daily' : 'monthly')}
+                    className={`px-3.5 py-2 text-xs ${ghostBtn}`}
+                  >
+                    {chartMode === 'monthly' ? 'This Year ⌄' : 'Last 7 Days ⌄'}
+                  </button>
+                  <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs ${ghostBtn}`}>
+                    ↻ Reset Data
+                  </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                {/* Quick Pending Orders Queue */}
-                <div className={`p-5 xl:col-span-2 ${panelCard}`}>
-                  <div className="flex items-center justify-between mb-4">
+              {/* TOP 3 KPI CARDS (1 Featured Green + 2 Clean White) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Card 1: Featured Emerald Green Card */}
+                <div className="rounded-2xl overflow-hidden border border-[#0B663F] bg-white shadow-[0_8px_24px_rgba(15,125,78,0.14)] flex flex-col">
+                  <div className="p-5 bg-gradient-to-br from-[#128A56] via-[#0D6E44] to-[#064328] text-white flex-1">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white text-[#0F7D4E] flex items-center justify-center text-lg shadow-sm">
+                          💳
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-white">All-Time Revenue</p>
+                          <p className="text-[11px] text-emerald-100/80">Total completed orders</p>
+                        </div>
+                      </div>
+                      <span className="text-emerald-200/70 text-sm">•••</span>
+                    </div>
+
+                    <div className="mt-5 flex items-baseline gap-2.5 flex-wrap">
+                      <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-white">
+                        {stats.totalSales.toLocaleString()} <span className="text-sm font-semibold text-emerald-100">Ks</span>
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full bg-white text-[#0F7D4E] text-[10px] font-extrabold">
+                        {stats.completionRate}% ↑
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => switchTab('orders')}
+                    className="px-5 py-3 bg-white hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151] transition-colors"
+                  >
+                    <span>See details</span>
+                    <span>→</span>
+                  </button>
+                </div>
+
+                {/* Card 2: White KPI Card (This Month) */}
+                <div className={`${whiteCard} overflow-hidden flex flex-col`}>
+                  <div className="p-5 flex-1">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] text-[#111827] flex items-center justify-center text-lg">
+                          📈
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-[#111827]">This Month Sales</p>
+                          <p className="text-[11px] text-[#6B7280]">Monthly store performance</p>
+                        </div>
+                      </div>
+                      <span className="text-[#9CA3AF] text-sm">•••</span>
+                    </div>
+
+                    <div className="mt-5 flex items-baseline gap-2.5 flex-wrap">
+                      <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-[#111827]">
+                        {stats.monthSales.toLocaleString()} <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-bold">
+                        {stats.doneOrdersCount} done ↑
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => switchTab('orders')}
+                    className="px-5 py-3 border-t border-[#F0F1F4] hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151] transition-colors"
+                  >
+                    <span>View summary</span>
+                    <span>→</span>
+                  </button>
+                </div>
+
+                {/* Card 3: White KPI Card (Wallet Topups) */}
+                <div className={`${whiteCard} overflow-hidden flex flex-col`}>
+                  <div className="p-5 flex-1">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] text-[#111827] flex items-center justify-center text-lg">
+                          🏦
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-[#111827]">Wallet Deposits</p>
+                          <p className="text-[11px] text-[#6B7280]">Top Game: {stats.topGame}</p>
+                        </div>
+                      </div>
+                      <span className="text-[#9CA3AF] text-sm">•••</span>
+                    </div>
+
+                    <div className="mt-5 flex items-baseline gap-2.5 flex-wrap">
+                      <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-[#111827]">
+                        {stats.totalWalletAmount.toLocaleString()} <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-bold">
+                        {usersList.length} users ↑
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => switchTab('wallet')}
+                    className="px-5 py-3 border-t border-[#F0F1F4] hover:bg-[#F9FAFB] flex items-center justify-between text-xs font-semibold text-[#374151] transition-colors"
+                  >
+                    <span>Analyze performance</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* MIDDLE ROW: MY WALLET (2x2) + CASH FLOW BAR CHART */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Left: Shop Wallets & Quick Balances (5 cols) */}
+                <div className={`lg:col-span-5 p-5 ${whiteCard}`}>
+                  <div className="flex items-start justify-between mb-4">
                     <div>
-                      <h3 className="text-sm font-black text-white">Pending Orders Queue</h3>
-                      <p className="text-[11px] text-slate-400">Latest manual orders awaiting verification</p>
+                      <h2 className="text-base font-bold text-[#111827]">My Wallets &amp; APIs</h2>
+                      <p className="text-[11px] text-[#6B7280] mt-0.5">
+                        Today 1 USD = {bulkRate.toLocaleString()} MMK
+                      </p>
                     </div>
                     <button
+                      onClick={() => switchTab('mapping')}
+                      className="px-3 py-1.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[11px] font-semibold text-[#374151]"
+                    >
+                      + Sync Prices
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Mini Card 1: FZR USD */}
+                    <div
+                      onClick={() => switchTab('fzr')}
+                      className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-[#ECFDF5] text-[#0F7D4E] flex items-center justify-center text-[10px] font-bold">
+                            ⚡
+                          </span>
+                          <span className="text-xs font-bold text-[#374151]">FZR USD</span>
+                        </div>
+                        <span className="text-[#9CA3AF] text-xs">⋮</span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#111827]">
+                        {fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(2)}` : '---'}
+                      </p>
+                      <p className="text-[10px] text-[#9CA3AF] mt-0.5">FazerCards API</p>
+                      <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
+                    </div>
+
+                    {/* Mini Card 2: JCPlay USD */}
+                    <div
+                      onClick={() => switchTab('jcplay')}
+                      className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center text-[10px] font-bold">
+                            🎟
+                          </span>
+                          <span className="text-xs font-bold text-[#374151]">JCPlay</span>
+                        </div>
+                        <span className="text-[#9CA3AF] text-xs">⋮</span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#111827]">
+                        {jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(2)}` : '---'}
+                      </p>
+                      <p className="text-[10px] text-[#9CA3AF] mt-0.5">Smile Coin Points</p>
+                      <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
+                    </div>
+
+                    {/* Mini Card 3: Today Sales MMK */}
+                    <div
+                      onClick={() => switchTab('orders')}
+                      className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center text-[10px] font-bold">
+                            ₭
+                          </span>
+                          <span className="text-xs font-bold text-[#374151]">Today MMK</span>
+                        </div>
+                        <span className="text-[#9CA3AF] text-xs">⋮</span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#111827] truncate">
+                        {stats.todaySales.toLocaleString()}
+                      </p>
+                      <p className="text-[10px] text-[#9CA3AF] mt-0.5">Daily sales inflow</p>
+                      <p className="text-[10px] font-bold text-[#059669] mt-2">Active</p>
+                    </div>
+
+                    {/* Mini Card 4: Pending Orders */}
+                    <div
                       onClick={() => {
                         setOrderStatusFilter('pending');
                         switchTab('orders');
                       }}
-                      className="text-xs font-bold text-sky-400 hover:text-sky-300"
+                      className={`${softInnerCard} p-3.5 cursor-pointer hover:border-[#0F7D4E]/40 transition-colors`}
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center text-[10px] font-bold">
+                            ⏳
+                          </span>
+                          <span className="text-xs font-bold text-[#374151]">Pending</span>
+                        </div>
+                        <span className="text-[#9CA3AF] text-xs">⋮</span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#111827]">
+                        {stats.pendingOrders} <span className="text-xs font-semibold text-[#6B7280]">orders</span>
+                      </p>
+                      <p className="text-[10px] text-[#9CA3AF] mt-0.5">Wallet req: {stats.pendingWallets}</p>
+                      <p className={`text-[10px] font-bold mt-2 ${stats.pendingOrders > 0 ? 'text-[#D97706]' : 'text-[#059669]'}`}>
+                        {stats.pendingOrders > 0 ? 'Action Needed' : 'All Clear'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Cash Flow Bar Chart (7 cols) */}
+                <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${whiteCard}`}>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <p className="text-xs font-semibold text-[#6B7280]">Cash Flow</p>
+                      <h2 className="text-2xl lg:text-[28px] font-extrabold text-[#111827] tracking-tight mt-0.5">
+                        {cashFlowBars.reduce((s, b) => s + b.total, 0).toLocaleString()}{' '}
+                        <span className="text-sm font-semibold text-[#6B7280]">Ks</span>
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-[#F3F4F6] p-1 rounded-full border border-[#EAECEF]">
+                      <button
+                        onClick={() => {
+                          setChartMode('daily');
+                          setHoveredBarIdx(null);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                          chartMode === 'daily' ? 'bg-[#0F7D4E] text-white shadow-sm' : 'text-[#6B7280] hover:text-[#111827]'
+                        }`}
+                      >
+                        Daily
+                      </button>
+                      <button
+                        onClick={() => {
+                          setChartMode('monthly');
+                          setHoveredBarIdx(null);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                          chartMode === 'monthly' ? 'bg-[#0F7D4E] text-white shadow-sm' : 'text-[#6B7280] hover:text-[#111827]'
+                        }`}
+                      >
+                        • Monthly
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Pure CSS Interactive Bar Chart */}
+                  <div className="relative pt-10 pb-2 flex items-end gap-3 h-56">
+                    {/* Y-Axis Labels */}
+                    <div className="hidden sm:flex flex-col justify-between h-full text-[10px] font-medium text-[#9CA3AF] pr-2 pb-6 select-none">
+                      <span>{formatCompactMmk(maxChartVal)}</span>
+                      <span>{formatCompactMmk(maxChartVal * 0.75)}</span>
+                      <span>{formatCompactMmk(maxChartVal * 0.5)}</span>
+                      <span>{formatCompactMmk(maxChartVal * 0.25)}</span>
+                      <span>0k</span>
+                    </div>
+
+                    {/* Bars Area */}
+                    <div className="flex-1 grid grid-cols-7 gap-2 sm:gap-3 h-full items-end">
+                      {cashFlowBars.map((bar, idx) => {
+                        const pct = maxChartVal > 0 ? Math.max(12, Math.round((bar.total / maxChartVal) * 100)) : 12;
+                        const isHighlighted = idx === activeBarIdx;
+
+                        return (
+                          <div
+                            key={`${bar.label}-${idx}`}
+                            onMouseEnter={() => setHoveredBarIdx(idx)}
+                            onMouseLeave={() => setHoveredBarIdx(null)}
+                            className="flex flex-col items-center justify-end h-full relative group cursor-pointer"
+                          >
+                            {/* Floating Dark Tooltip on Active Bar */}
+                            {isHighlighted && (
+                              <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
+                                <p className="text-[9px] text-slate-400 font-medium">{bar.fullLabel}</p>
+                                <div className="flex items-center justify-between gap-3 text-[11px] font-bold mt-0.5">
+                                  <span className="text-slate-300">Sales</span>
+                                  <span>{bar.total.toLocaleString()} Ks</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 text-[10px] text-emerald-400">
+                                  <span>Orders</span>
+                                  <span>{bar.count} done</span>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="w-full flex-1 flex items-end justify-center pb-2">
+                              <div
+                                style={{ height: `${pct}%` }}
+                                className={`w-full max-w-[48px] rounded-t-xl transition-all duration-300 relative ${
+                                  isHighlighted
+                                    ? 'bg-gradient-to-b from-[#0E7D4E] via-[#2B9A69] to-[#D1EFE0]'
+                                    : 'bg-gradient-to-b from-[#E3EBE6] to-[#F3F6F4] group-hover:from-[#C4E0D1]'
+                                }`}
+                              >
+                                {isHighlighted && (
+                                  <span className="w-3 h-3 rounded-full bg-[#0F7D4E] border-2 border-white shadow-md absolute -top-1.5 left-1/2 -translate-x-1/2" />
+                                )}
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                isHighlighted ? 'text-[#111827] font-bold' : 'text-[#9CA3AF]'
+                              }`}
+                            >
+                              {bar.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* BOTTOM ROW: RECENT ACTIVITIES TABLE */}
+              <div className={`${whiteCard} overflow-hidden`}>
+                <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0F1F4]">
+                  <h2 className="text-base font-bold text-[#111827]">Recent Activities</h2>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1 sm:w-60">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-xs">🔍</span>
+                      <input
+                        type="text"
+                        placeholder="Search order, ID, game..."
+                        value={dashActivitySearch}
+                        onChange={(e) => setDashActivitySearch(e.target.value)}
+                        className={`w-full pl-8 pr-3 py-2 text-xs ${lightInput}`}
+                      />
+                    </div>
+                    <button
+                      onClick={() => switchTab('orders')}
+                      className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}
                     >
                       View All →
                     </button>
                   </div>
-
-                  {pendingOrdersPreview.length === 0 ? (
-                    <div className={`p-8 text-center text-xs text-slate-400 ${subCard}`}>
-                      All caught up — no pending orders right now.
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {pendingOrdersPreview.map((order) => (
-                        <div key={order.id} className={`p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${subCard}`}>
-                          <div className="flex items-center gap-3 min-w-0">
-                            <img src={getGameLogo(order.game_name)} alt={order.game_name} className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-700" />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-white truncate">
-                                {order.game_name} — <span className="text-sky-300">{order.item_name}</span>
-                              </p>
-                              <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                                {order.player_id} {order.zone_id ? `(${order.zone_id})` : ''} • {Number(order.price).toLocaleString()} Ks •{' '}
-                                <span className="uppercase text-amber-300">{order.payment_method}</span>
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {order.slip_url && (
-                              <button
-                                onClick={() => setSlipPreviewUrl(order.slip_url)}
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
-                              >
-                                🖼️ Slip
-                              </button>
-                            )}
-                            <button
-                              onClick={() => approveOrderForBot(order)}
-                              className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold"
-                            >
-                              🤖 Auto
-                            </button>
-                            <button
-                              onClick={() => markAsDone(order.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
-                            >
-                              ✓ Done
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                {/* Analytics Summary */}
-                <div className={`p-5 space-y-3 ${panelCard}`}>
-                  <h3 className="text-sm font-black text-white mb-1">Business Analytics</h3>
-                  <div className={`p-4 flex items-center justify-between ${subCard}`}>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">Completion Rate</p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {stats.doneOrdersCount} / {stats.totalOrdersCount} orders
-                      </p>
-                    </div>
-                    <p className="text-2xl font-black text-sky-400">{stats.completionRate}%</p>
-                  </div>
-
-                  <div className={`p-4 ${subCard}`}>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">Top Selling Product</p>
-                    <p className="text-base font-black text-white mt-1 truncate">{stats.topGame}</p>
-                  </div>
-
-                  <div className={`p-4 ${subCard}`}>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">All-Time Revenue</p>
-                    <p className="text-xl font-black text-emerald-400 mt-1">
-                      {stats.totalSales.toLocaleString()} <span className="text-xs text-slate-400">Ks</span>
-                    </p>
-                  </div>
-
-                  <div className={`p-4 flex items-center justify-between ${subCard}`}>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">Registered Wallets</p>
-                    <p className="text-xl font-black text-indigo-300">{usersList.length}</p>
-                  </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F8F9FB] text-[11px] font-semibold text-[#6B7280] border-b border-[#EAECEF]">
+                        <th className="py-3 px-5">Activity</th>
+                        <th className="py-3 px-4">Order ID</th>
+                        <th className="py-3 px-4">Account / Zone</th>
+                        <th className="py-3 px-4">Date &amp; Time</th>
+                        <th className="py-3 px-4">Price</th>
+                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F3F6] text-xs">
+                      {dashRecentActivities.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-[#9CA3AF]">
+                            No recent activities found.
+                          </td>
+                        </tr>
+                      ) : (
+                        dashRecentActivities.map((order) => {
+                          const st = getStatusMeta(order.status);
+                          const dt = order.created_at ? new Date(order.created_at) : null;
+                          return (
+                            <tr key={order.id} className="hover:bg-[#FAFBFD] transition-colors">
+                              <td className="py-3.5 px-5">
+                                <div className="flex items-center gap-3">
+                                  <img
+                                    src={getGameLogo(order.game_name)}
+                                    alt={order.game_name}
+                                    className="w-8 h-8 rounded-lg object-cover border border-[#EAECEF] shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-[#111827] truncate max-w-[180px]">{order.item_name}</p>
+                                    <p className="text-[11px] text-[#6B7280] truncate max-w-[180px]">{order.game_name}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 font-mono text-[11px] font-semibold text-[#374151]">
+                                PG_{String(order.id).slice(-6)}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <p className="font-mono text-[11px] text-[#111827]">{order.player_id}</p>
+                                {order.zone_id && (
+                                  <p className="font-mono text-[10px] text-[#0F7D4E] truncate max-w-[150px]">{order.zone_id}</p>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <p className="text-[#374151] font-medium">
+                                  {dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                                </p>
+                                <p className="text-[10px] text-[#9CA3AF]">
+                                  {dt ? dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}
+                                </p>
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <p className="font-bold text-[#111827]">{Number(order.price).toLocaleString()} Ks</p>
+                                <p className="text-[10px] text-[#9CA3AF] uppercase">{order.payment_method}</p>
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 font-semibold ${st.text}`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                                  {st.label}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-1.5">
+                                {order.slip_url && (
+                                  <button
+                                    onClick={() => setSlipPreviewUrl(order.slip_url)}
+                                    className="px-2 py-1 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[11px] font-semibold text-[#374151]"
+                                  >
+                                    Slip
+                                  </button>
+                                )}
+                                {order.status === 'pending' && (
+                                  <>
+                                    <button
+                                      onClick={() => approveOrderForBot(order)}
+                                      className="px-2.5 py-1 rounded-lg bg-[#0F7D4E] hover:bg-[#0B663F] text-white text-[11px] font-semibold"
+                                    >
+                                      Auto
+                                    </button>
+                                    <button
+                                      onClick={() => markAsDone(order.id)}
+                                      className="px-2 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[11px] font-bold"
+                                    >
+                                      ✓
+                                    </button>
+                                  </>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
           )}
 
-          {/* ==================== 2. ORDERS ==================== */}
+          {/* ==================== 2. TRANSACTIONS / ORDERS ==================== */}
           {activeTab === 'orders' && (
-            <div className={`p-5 lg:p-6 max-w-7xl mx-auto flex flex-col ${panelCard}`}>
-              <div className="flex flex-col xl:flex-row gap-3 mb-5 items-stretch xl:items-center justify-between">
-                <div className="flex items-center gap-2 flex-wrap">
+            <div className={`max-w-[1280px] mx-auto overflow-hidden ${whiteCard}`}>
+              <div className="p-5 border-b border-[#EAECEF] flex flex-col xl:flex-row gap-3 justify-between xl:items-center">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {['all', 'pending', 'approved', 'done', 'success', 'refunded'].map((st) => (
                     <button
                       key={st}
@@ -1889,10 +2357,10 @@ export default function AdminPanel() {
                         setOrderStatusFilter(st);
                         setOrderPage(1);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize border transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border transition-all ${
                         orderStatusFilter === st
-                          ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                          : 'bg-[#0B101C] border-slate-800 text-slate-400 hover:text-white'
+                          ? 'bg-[#181A1F] border-[#181A1F] text-white'
+                          : 'bg-white border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]'
                       }`}
                     >
                       {st}
@@ -1900,7 +2368,7 @@ export default function AdminPanel() {
                   ))}
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     placeholder="Search Email, Game, Player ID or Item..."
@@ -1909,128 +2377,142 @@ export default function AdminPanel() {
                       setOrderSearch(e.target.value);
                       setOrderPage(1);
                     }}
-                    className={`px-3.5 py-2 text-xs w-full sm:w-64 ${uiInput}`}
+                    className={`px-3.5 py-2 text-xs sm:w-64 ${lightInput}`}
                   />
                   <button
                     onClick={() => downloadCSV(filteredOrders, 'orders_export.csv')}
-                    className={`px-3.5 py-2 text-xs shrink-0 ${secondaryBtn}`}
+                    className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}
                   >
                     ⬇ Export CSV
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {paginatedOrders.length === 0 ? (
-                  <div className={`p-10 text-center text-xs text-slate-400 ${subCard}`}>No matching orders found.</div>
-                ) : (
-                  paginatedOrders.map((order) => (
-                    <div
-                      key={order.id}
-                      className={`p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-slate-700 transition-colors ${subCard}`}
-                    >
-                      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                        <img
-                          src={getGameLogo(order.game_name)}
-                          alt={order.game_name}
-                          className="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-700"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] font-mono text-slate-500">#{order.id}</span>
-                            <h4 className="font-bold text-white text-sm">{order.game_name}</h4>
-                            <span className="text-xs font-bold text-sky-300">{order.item_name}</span>
-                          </div>
-                          <p className="text-xs text-slate-400 mt-1 break-all">
-                            <span className="text-slate-200 font-semibold">{order.user_email || 'Guest User'}</span>
-                            {' • '}
-                            <span className="font-mono text-slate-300">ID: {order.player_id}</span>
-                            {order.zone_id ? (
-                              <span className="font-mono text-emerald-300"> | {order.zone_id}</span>
-                            ) : null}
-                          </p>
-                          <p className="text-[10px] text-slate-500 mt-1">
-                            {order.created_at ? new Date(order.created_at).toLocaleString() : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 shrink-0 border-t lg:border-t-0 border-slate-800/80 pt-3 lg:pt-0">
-                        <div className="text-left lg:text-right mr-1">
-                          <p className="font-black text-white text-sm">{Number(order.price).toLocaleString()} Ks</p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase">{order.payment_method}</p>
-                        </div>
-
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${getStatusPillStyle(order.status)}`}>
-                          {order.status}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          {order.slip_url && (
-                            <button
-                              onClick={() => setSlipPreviewUrl(order.slip_url)}
-                              title="View Receipt Slip"
-                              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200"
-                            >
-                              🖼️
-                            </button>
-                          )}
-                          {order.status === 'pending' && (
-                            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8F9FB] text-[11px] font-semibold text-[#6B7280] border-b border-[#EAECEF]">
+                      <th className="py-3 px-5">Product / Item</th>
+                      <th className="py-3 px-4">Customer &amp; ID</th>
+                      <th className="py-3 px-4">Amount</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F3F6] text-xs">
+                    {paginatedOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-[#9CA3AF]">
+                          No matching orders found.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedOrders.map((order) => {
+                        const st = getStatusMeta(order.status);
+                        return (
+                          <tr key={order.id} className="hover:bg-[#FAFBFD]">
+                            <td className="py-3.5 px-5">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={getGameLogo(order.game_name)}
+                                  alt={order.game_name}
+                                  className="w-9 h-9 rounded-xl object-cover border border-[#EAECEF] shrink-0"
+                                />
+                                <div>
+                                  <p className="font-bold text-[#111827]">{order.item_name}</p>
+                                  <p className="text-[11px] text-[#6B7280]">
+                                    #{order.id} • {order.game_name}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <p className="font-semibold text-[#111827]">{order.user_email || 'Guest User'}</p>
+                              <p className="font-mono text-[11px] text-[#4B5563] mt-0.5 break-all">
+                                ID: {order.player_id}
+                                {order.zone_id ? <span className="text-[#0F7D4E]"> | {order.zone_id}</span> : null}
+                              </p>
+                              <p className="text-[10px] text-[#9CA3AF] mt-0.5">
+                                {order.created_at ? new Date(order.created_at).toLocaleString() : ''}
+                              </p>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <p className="font-extrabold text-[#111827]">{Number(order.price).toLocaleString()} Ks</p>
+                              <p className="text-[10px] font-semibold text-[#6B7280] uppercase">{order.payment_method}</p>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                                {st.label}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-1.5">
+                              {order.slip_url && (
+                                <button
+                                  onClick={() => setSlipPreviewUrl(order.slip_url)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-xs font-semibold"
+                                >
+                                  🖼️ Slip
+                                </button>
+                              )}
+                              {order.status === 'pending' && (
+                                <>
+                                  <button
+                                    onClick={() => approveOrderForBot(order)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#0F7D4E] hover:bg-[#0B663F] text-white text-xs font-semibold"
+                                  >
+                                    🤖 Auto Fill
+                                  </button>
+                                  <button
+                                    onClick={() => markAsDone(order.id)}
+                                    title="Mark Done"
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-bold"
+                                  >
+                                    ✓
+                                  </button>
+                                </>
+                              )}
+                              {order.status !== 'refunded' && (
+                                <button
+                                  onClick={() => refundOrder(order)}
+                                  title="Refund"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] text-xs font-bold"
+                                >
+                                  🔙
+                                </button>
+                              )}
                               <button
-                                onClick={() => approveOrderForBot(order)}
-                                className="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold"
+                                onClick={() => deleteOrder(order.id)}
+                                title="Delete"
+                                className="px-2.5 py-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold"
                               >
-                                🤖 Auto Fill
+                                🗑️
                               </button>
-                              <button
-                                onClick={() => markAsDone(order.id)}
-                                title="Mark Done"
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
-                              >
-                                ✓
-                              </button>
-                            </>
-                          )}
-                          {order.status !== 'refunded' && (
-                            <button
-                              onClick={() => refundOrder(order)}
-                              title="Refund to Wallet"
-                              className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-bold"
-                            >
-                              🔙
-                            </button>
-                          )}
-                          <button
-                            onClick={() => deleteOrder(order.id)}
-                            title="Delete Order"
-                            className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
               </div>
 
               {totalOrderPages > 1 && (
-                <div className="mt-5 flex items-center justify-center gap-3">
+                <div className="p-4 border-t border-[#F0F1F4] flex items-center justify-center gap-3">
                   <button
                     onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
                     disabled={orderPage === 1}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Prev
                   </button>
-                  <span className="text-xs font-bold text-slate-400">
-                    Page {orderPage} / {totalOrderPages}
+                  <span className="text-xs font-semibold text-[#6B7280]">
+                    Page {orderPage} of {totalOrderPages}
                   </span>
                   <button
                     onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))}
                     disabled={orderPage === totalOrderPages}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Next
                   </button>
@@ -2041,9 +2523,9 @@ export default function AdminPanel() {
 
           {/* ==================== 3. WALLET TOPUPS ==================== */}
           {activeTab === 'wallet' && (
-            <div className={`p-5 lg:p-6 max-w-7xl mx-auto flex flex-col ${panelCard}`}>
-              <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center justify-between">
-                <div className="flex items-center gap-2">
+            <div className={`max-w-[1280px] mx-auto overflow-hidden ${whiteCard}`}>
+              <div className="p-5 border-b border-[#EAECEF] flex flex-col md:flex-row gap-3 justify-between md:items-center">
+                <div className="flex items-center gap-1.5">
                   {['all', 'pending', 'done'].map((st) => (
                     <button
                       key={st}
@@ -2051,17 +2533,17 @@ export default function AdminPanel() {
                         setWalletStatusFilter(st);
                         setWalletPage(1);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize border ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${
                         walletStatusFilter === st
-                          ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                          : 'bg-[#0B101C] border-slate-800 text-slate-400 hover:text-white'
+                          ? 'bg-[#181A1F] border-[#181A1F] text-white'
+                          : 'bg-white border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]'
                       }`}
                     >
                       {st === 'done' ? 'Approved' : st}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <input
                     type="text"
                     placeholder="Search Email..."
@@ -2070,74 +2552,77 @@ export default function AdminPanel() {
                       setWalletSearch(e.target.value);
                       setWalletPage(1);
                     }}
-                    className={`px-3.5 py-2 text-xs flex-1 sm:w-64 ${uiInput}`}
+                    className={`px-3.5 py-2 text-xs flex-1 sm:w-64 ${lightInput}`}
                   />
                   <button
                     onClick={() => downloadCSV(filteredWalletTopups, 'wallet_export.csv')}
-                    className={`px-3.5 py-2 text-xs shrink-0 ${secondaryBtn}`}
+                    className={`px-3.5 py-2 text-xs shrink-0 ${ghostBtn}`}
                   >
                     ⬇ Export CSV
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {paginatedWallet.map((topup) => (
-                  <div key={topup.id} className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${subCard}`}>
-                    <div>
-                      <h4 className="font-bold text-white text-sm">{topup.email}</h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{new Date(topup.created_at).toLocaleString()}</p>
-                    </div>
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="font-black text-emerald-400 text-sm mr-1">
-                        +{Number(topup.amount).toLocaleString()} Ks
-                      </span>
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${getStatusPillStyle(topup.status)}`}>
-                        {topup.status}
-                      </span>
-                      {topup.slip_url && (
+              <div className="divide-y divide-[#F1F3F6]">
+                {paginatedWallet.map((topup) => {
+                  const st = getStatusMeta(topup.status);
+                  return (
+                    <div key={topup.id} className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFBFD]">
+                      <div>
+                        <h4 className="font-bold text-[#111827] text-sm">{topup.email}</h4>
+                        <p className="text-[11px] text-[#6B7280] mt-0.5">{new Date(topup.created_at).toLocaleString()}</p>
+                      </div>
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="font-extrabold text-[#0F7D4E] text-sm mr-1">
+                          +{Number(topup.amount).toLocaleString()} Ks
+                        </span>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${st.pill}`}>
+                          {st.label}
+                        </span>
+                        {topup.slip_url && (
+                          <button
+                            onClick={() => setSlipPreviewUrl(topup.slip_url)}
+                            className={`px-2.5 py-1.5 text-xs ${ghostBtn}`}
+                          >
+                            🖼️ Slip
+                          </button>
+                        )}
+                        {topup.status === 'pending' && (
+                          <button
+                            onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)}
+                            className={`px-3 py-1.5 text-xs ${emeraldBtn}`}
+                          >
+                            ✓ Approve
+                          </button>
+                        )}
                         <button
-                          onClick={() => setSlipPreviewUrl(topup.slip_url)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold"
+                          onClick={() => deleteWalletTopup(topup.id)}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold"
                         >
-                          🖼️ Slip
+                          🗑️
                         </button>
-                      )}
-                      {topup.status === 'pending' && (
-                        <button
-                          onClick={() => approveWalletTopup(topup.id, topup.email, topup.amount)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
-                        >
-                          ✓ Approve
-                        </button>
-                      )}
-                      <button
-                        onClick={() => deleteWalletTopup(topup.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold"
-                      >
-                        🗑️
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {totalWalletPages > 1 && (
-                <div className="mt-5 flex items-center justify-center gap-3">
+                <div className="p-4 border-t border-[#F0F1F4] flex items-center justify-center gap-3">
                   <button
                     onClick={() => setWalletPage((p) => Math.max(1, p - 1))}
                     disabled={walletPage === 1}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Prev
                   </button>
-                  <span className="text-xs font-bold text-slate-400">
-                    Page {walletPage} / {totalWalletPages}
+                  <span className="text-xs font-semibold text-[#6B7280]">
+                    Page {walletPage} of {totalWalletPages}
                   </span>
                   <button
                     onClick={() => setWalletPage((p) => Math.min(totalWalletPages, p + 1))}
                     disabled={walletPage === totalWalletPages}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Next
                   </button>
@@ -2148,11 +2633,12 @@ export default function AdminPanel() {
 
           {/* ==================== 4. USERS ==================== */}
           {activeTab === 'users' && (
-            <div className={`p-5 lg:p-6 max-w-7xl mx-auto flex flex-col ${panelCard}`}>
-              <div className="flex flex-col sm:flex-row gap-3 mb-5 items-stretch sm:items-center justify-between">
-                <p className="text-xs font-bold text-slate-400">
-                  Showing <span className="text-white">{filteredUsers.length}</span> registered wallet accounts
-                </p>
+            <div className={`max-w-[1280px] mx-auto p-5 ${whiteCard}`}>
+              <div className="flex flex-col sm:flex-row gap-3 mb-5 justify-between sm:items-center">
+                <div>
+                  <h2 className="text-base font-bold text-[#111827]">Registered Users</h2>
+                  <p className="text-xs text-[#6B7280]">Total {filteredUsers.length} wallet accounts</p>
+                </div>
                 <input
                   type="text"
                   placeholder="Search User Email..."
@@ -2161,17 +2647,17 @@ export default function AdminPanel() {
                     setUserSearch(e.target.value);
                     setUserPage(1);
                   }}
-                  className={`px-3.5 py-2 text-xs sm:w-72 ${uiInput}`}
+                  className={`px-3.5 py-2 text-xs sm:w-72 ${lightInput}`}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {paginatedUsers.map((user, index) => (
-                  <div key={user.email || index} className={`p-4 flex items-center justify-between gap-3 ${subCard}`}>
+                  <div key={user.email || index} className={`p-4 flex items-center justify-between gap-3 ${softInnerCard}`}>
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-100 text-xs truncate">{user.email}</p>
-                      <p className="font-black text-emerald-400 text-base mt-1">
-                        {Number(user.balance).toLocaleString()} <span className="text-[11px] font-semibold text-slate-400">Ks</span>
+                      <p className="font-bold text-[#111827] text-xs truncate">{user.email}</p>
+                      <p className="font-extrabold text-[#0F7D4E] text-base mt-1">
+                        {Number(user.balance).toLocaleString()} <span className="text-[11px] font-medium text-[#6B7280]">Ks</span>
                       </p>
                     </div>
                     <button
@@ -2179,7 +2665,7 @@ export default function AdminPanel() {
                         setAdjustUser({ email: user.email, balance: Number(user.balance || 0) });
                         setAdjustAmount('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold shrink-0"
+                      className={`px-3 py-1.5 text-xs shrink-0 ${darkBtn}`}
                     >
                       ± Adjust
                     </button>
@@ -2192,17 +2678,17 @@ export default function AdminPanel() {
                   <button
                     onClick={() => setUserPage((p) => Math.max(1, p - 1))}
                     disabled={userPage === 1}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Prev
                   </button>
-                  <span className="text-xs font-bold text-slate-400">
-                    Page {userPage} / {totalUserPages}
+                  <span className="text-xs font-semibold text-[#6B7280]">
+                    Page {userPage} of {totalUserPages}
                   </span>
                   <button
                     onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))}
                     disabled={userPage === totalUserPages}
-                    className={`px-3.5 py-1.5 text-xs disabled:opacity-35 ${secondaryBtn}`}
+                    className={`px-3.5 py-1.5 text-xs disabled:opacity-40 ${ghostBtn}`}
                   >
                     Next
                   </button>
@@ -2211,38 +2697,33 @@ export default function AdminPanel() {
             </div>
           )}
 
-          {/* ==================== 5. PRICE MANAGEMENT & SYNC ==================== */}
+          {/* ==================== 5. PRICES & FZR SYNC ==================== */}
           {activeTab === 'mapping' && (
-            <div className="max-w-7xl mx-auto space-y-5">
-              {/* Action Toolbar */}
-              <div className={`p-5 ${panelCard}`}>
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+            <div className="max-w-[1280px] mx-auto space-y-5">
+              <div className={`p-5 ${whiteCard}`}>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#EAECEF]">
                   <div>
-                    <h3 className="text-base font-black text-white">FazerCards Sync &amp; Bulk Pricing</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Server ID မထပ်ဘဲ (`category__offer_id`) Item အစုံ Import / Live Sync လုပ်နိုင်ပါတယ်
+                    <h2 className="text-base font-bold text-[#111827]">Price Management &amp; FazerCards Auto Sync</h2>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      Server ID မထပ်ဘဲ (`category__offer_id`) Item အစုံ Import / Sync နှင့် Bulk Margin တွက်ချက်ခြင်း
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={importAllFzrItems}
                       disabled={isImportingAllFzr || isSyncingFzrPrices}
-                      className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"
+                      className={`px-4 py-2.5 text-xs ${emeraldBtn}`}
                     >
                       {isImportingAllFzr ? 'Importing...' : '📥 Import All FZR'}
                     </button>
                     <button
                       onClick={syncLiveFzrPricesNow}
                       disabled={isSyncingFzrPrices || isImportingAllFzr}
-                      className="px-4 py-2.5 rounded-xl font-bold text-xs bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40"
+                      className={`px-4 py-2.5 text-xs ${ghostBtn}`}
                     >
                       {isSyncingFzrPrices ? 'Syncing...' : '🔄 Sync Live Prices'}
                     </button>
-                    <button
-                      onClick={handleSavePrices}
-                      disabled={isSaving}
-                      className={`px-5 py-2.5 text-xs ${primaryBtn}`}
-                    >
+                    <button onClick={handleSavePrices} disabled={isSaving} className={`px-5 py-2.5 text-xs ${darkBtn}`}>
                       {isSaving ? 'Saving...' : '💾 Save All Changes'}
                     </button>
                   </div>
@@ -2250,62 +2731,61 @@ export default function AdminPanel() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5 items-end">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Exchange Rate (MMK / USD)</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Exchange Rate (MMK / USD)</label>
                     <input
                       type="number"
                       value={bulkRate}
                       onChange={(e) => setBulkRate(Number(e.target.value))}
-                      className={`w-full px-3.5 py-2.5 text-sm font-black ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Profit Margin (%)</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Profit Margin (%)</label>
                     <input
                       type="number"
                       value={bulkMargin}
                       onChange={(e) => setBulkMargin(Number(e.target.value))}
-                      className={`w-full px-3.5 py-2.5 text-sm font-black ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`}
                     />
                   </div>
-                  <button onClick={applyBulkPricing} className={`py-2.5 px-5 text-xs ${secondaryBtn}`}>
+                  <button onClick={applyBulkPricing} className={`py-2.5 px-5 text-xs ${ghostBtn}`}>
                     ✨ Auto Calculate All
                   </button>
                 </div>
 
                 {priceSyncNotice && (
-                  <div className="mt-4 p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-200 text-xs font-bold">
+                  <div className="mt-4 p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold">
                     {priceSyncNotice}
                   </div>
                 )}
                 {priceSyncDebug && (
-                  <div className="mt-4 p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs font-mono break-all">
+                  <div className="mt-4 p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-xs font-mono break-all">
                     {priceSyncDebug}
                   </div>
                 )}
                 {saveSuccess && (
-                  <div className="mt-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                  <div className="mt-4 p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-bold">
                     ✅ Prices &amp; Category Groups saved successfully!
                   </div>
                 )}
               </div>
 
-              {/* Live FZR Offer Inspector */}
               {fzrAllOffersCache.length > 0 && (
-                <div className={`p-5 space-y-3 ${panelCard}`}>
+                <div className={`p-5 space-y-3 ${whiteCard}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-xs font-black uppercase text-sky-400">
+                      <h3 className="text-xs font-bold uppercase text-[#0F7D4E]">
                         📋 FazerCards Live USD Price List ({fzrAllOffersCache.length} Offers)
                       </h3>
-                      <p className="text-[11px] text-slate-400">FazerCards ယနေ့ USD ဈေးအမှန်များ</p>
+                      <p className="text-[11px] text-[#6B7280]">FazerCards ယနေ့ USD ဈေးအမှန်များ</p>
                     </div>
                     <select
                       value={fzrInspectCategory}
                       onChange={(e) => setFzrInspectCategory(e.target.value)}
-                      className={`px-3.5 py-2 text-xs font-bold ${uiInput}`}
+                      className={`px-3.5 py-2 text-xs font-semibold ${lightInput}`}
                     >
                       {uniqueFzrCategories.map(([cid, cname]) => (
-                        <option key={cid} value={cid} className="bg-[#090D16]">
+                        <option key={cid} value={cid}>
                           {cname} ({cid})
                         </option>
                       ))}
@@ -2315,20 +2795,19 @@ export default function AdminPanel() {
                     {fzrAllOffersCache
                       .filter((o) => String(o.category_id) === String(fzrInspectCategory))
                       .map((o, idx) => (
-                        <div key={`${o.offer_id}-${idx}`} className={`p-2.5 flex items-center justify-between gap-2 text-xs ${subCard}`}>
+                        <div key={`${o.offer_id}-${idx}`} className={`p-2.5 flex items-center justify-between gap-2 text-xs ${softInnerCard}`}>
                           <div className="truncate">
-                            <p className="font-bold text-white truncate">{o.title}</p>
-                            <p className="text-[10px] text-slate-500 font-mono truncate">{o.offer_id}</p>
+                            <p className="font-bold text-[#111827] truncate">{o.title}</p>
+                            <p className="text-[10px] text-[#6B7280] font-mono truncate">{o.offer_id}</p>
                           </div>
-                          <span className="font-black text-emerald-400 shrink-0">${Number(o.usd).toFixed(4)}</span>
+                          <span className="font-bold text-[#0F7D4E] shrink-0">${Number(o.usd).toFixed(4)}</span>
                         </div>
                       ))}
                   </div>
                 </div>
               )}
 
-              {/* Category Filter & Accordion List */}
-              <div className={`p-5 space-y-4 ${panelCard}`}>
+              <div className={`p-5 space-y-4 ${whiteCard}`}>
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-1.5">
                     {[
@@ -2350,10 +2829,10 @@ export default function AdminPanel() {
                         key={pill.id}
                         type="button"
                         onClick={() => setPriceGroupFilter(pill.id as any)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                           priceGroupFilter === pill.id
-                            ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                            : 'bg-[#0B101C] border-slate-800 text-slate-400 hover:text-white'
+                            ? 'bg-[#181A1F] border-[#181A1F] text-white'
+                            : 'bg-white border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]'
                         }`}
                       >
                         {pill.label}
@@ -2366,7 +2845,7 @@ export default function AdminPanel() {
                     placeholder="🔍 Search Game or Item..."
                     value={priceCategorySearch}
                     onChange={(e) => setPriceCategorySearch(e.target.value)}
-                    className={`px-3.5 py-2 text-xs w-full lg:w-72 ${uiInput}`}
+                    className={`px-3.5 py-2 text-xs w-full lg:w-72 ${lightInput}`}
                   />
                 </div>
 
@@ -2380,17 +2859,17 @@ export default function AdminPanel() {
                     const isOpen = expandedCategory === categoryKey;
 
                     return (
-                      <div key={categoryKey} className={`overflow-hidden ${subCard}`}>
-                        <div className="w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4">
+                      <div key={categoryKey} className="border border-[#EAECEF] rounded-xl overflow-hidden bg-white">
+                        <div className="w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-[#FAFBFD]">
                           <button
                             type="button"
                             onClick={() => setExpandedCategory(isOpen ? null : categoryKey)}
                             className="text-left flex-1"
                           >
-                            <h3 className="text-white font-bold text-sm">
+                            <h3 className="text-[#111827] font-bold text-sm">
                               {categoryNames[categoryKey] || formatCategoryDisplayName(categoryKey)}
                             </h3>
-                            <p className="text-[11px] text-slate-500 font-mono">{categoryKey}</p>
+                            <p className="text-[11px] text-[#6B7280] font-mono">{categoryKey}</p>
                           </button>
 
                           <div className="flex items-center gap-2.5">
@@ -2402,17 +2881,17 @@ export default function AdminPanel() {
                                   [categoryKey]: e.target.value as CategoryGroup,
                                 }))
                               }
-                              className={`px-2.5 py-1.5 text-[11px] font-bold ${uiInput}`}
+                              className={`px-2.5 py-1.5 text-[11px] font-semibold ${lightInput}`}
                             >
-                              <option value="game" className="bg-[#090D16]">🎮 Topup Games</option>
-                              <option value="voucher" className="bg-[#090D16]">💳 Gift Card &amp; Voucher</option>
-                              <option value="vpn" className="bg-[#090D16]">🛡️ VPN &amp; Apps</option>
+                              <option value="game">🎮 Topup Games</option>
+                              <option value="voucher">💳 Gift Card &amp; Voucher</option>
+                              <option value="vpn">🛡️ VPN &amp; Apps</option>
                             </select>
 
                             <button
                               type="button"
                               onClick={() => setExpandedCategory(isOpen ? null : categoryKey)}
-                              className="text-xs font-bold text-slate-300 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700"
+                              className={`text-xs px-3 py-1.5 ${ghostBtn}`}
                             >
                               {items.length} items {isOpen ? '▲' : '▼'}
                             </button>
@@ -2420,10 +2899,10 @@ export default function AdminPanel() {
                         </div>
 
                         {isOpen && (
-                          <div className="p-4 border-t border-slate-800 bg-[#090D16]/70">
+                          <div className="p-4 border-t border-[#EAECEF] bg-white">
                             {items.length === 0 ? (
-                              <p className="text-xs text-slate-500 text-center py-4">
-                                No items in DB yet — click &quot;Import All FZR&quot; above to sync items automatically.
+                              <p className="text-xs text-[#6B7280] text-center py-4">
+                                No items in DB yet — click &quot;Import All FZR&quot; above to sync automatically.
                               </p>
                             ) : (
                               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -2431,37 +2910,37 @@ export default function AdminPanel() {
                                   const itemKey = `${categoryKey}::${item.id}`;
                                   const isLive = !!liveSyncedKeys[itemKey] || item.bonus === 'FZR Auto';
                                   return (
-                                    <div key={item.id} className="p-3.5 rounded-xl border border-slate-800 bg-[#101624]">
+                                    <div key={item.id} className={`p-3.5 ${softInnerCard}`}>
                                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                                        <h4 className="text-slate-100 font-bold text-xs truncate">{item.name}</h4>
+                                        <h4 className="text-[#111827] font-bold text-xs truncate">{item.name}</h4>
                                         {isLive ? (
-                                          <span className="shrink-0 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                          <span className="shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
                                             LIVE FZR
                                           </span>
                                         ) : (
-                                          <span className="shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                                          <span className="shrink-0 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#6B7280] border border-[#E5E7EB]">
                                             MANUAL
                                           </span>
                                         )}
                                       </div>
                                       <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                          <span className="text-[10px] text-slate-500 block mb-1">Base USD</span>
+                                          <span className="text-[10px] text-[#6B7280] block mb-1">Base USD</span>
                                           <input
                                             type="text"
                                             placeholder="USD"
                                             value={item.base_usd || ''}
                                             onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'base_usd')}
-                                            className={`w-full py-1.5 px-2.5 text-xs font-bold ${uiInput}`}
+                                            className={`w-full py-1.5 px-2.5 text-xs font-semibold ${lightInput}`}
                                           />
                                         </div>
                                         <div>
-                                          <span className="text-[10px] text-slate-500 block mb-1">Sell MMK</span>
+                                          <span className="text-[10px] text-[#6B7280] block mb-1">Sell MMK</span>
                                           <input
                                             type="text"
                                             value={item.price || ''}
                                             onChange={(e) => handlePriceChange(categoryKey, item.id, e.target.value, 'price')}
-                                            className={`w-full py-1.5 px-2.5 text-sky-300 text-xs font-black ${uiInput}`}
+                                            className={`w-full py-1.5 px-2.5 text-[#0F7D4E] text-xs font-extrabold ${lightInput}`}
                                           />
                                         </div>
                                       </div>
@@ -2469,15 +2948,15 @@ export default function AdminPanel() {
                                         <select
                                           value={manualFzrOfferLinks[itemKey] || ''}
                                           onChange={(e) => handleLinkFzrOfferToItem(categoryKey, item.id, e.target.value)}
-                                          className={`mt-2.5 w-full py-1.5 px-2.5 text-[11px] font-semibold ${uiInput}`}
+                                          className={`mt-2.5 w-full py-1.5 px-2.5 text-[11px] font-medium ${lightInput}`}
                                         >
-                                          <option value="" className="bg-[#090D16]">
+                                          <option value="">
                                             {isLive ? '✓ Auto-matched FZR Offer' : 'Link FZR Offer manually...'}
                                           </option>
                                           {categoryFzrOffers.map((fo, i) => {
                                             const val = `${String(fo.category_id).toLowerCase()}::${String(fo.offer_id).toLowerCase()}`;
                                             return (
-                                              <option key={`${val}-${i}`} value={val} className="bg-[#090D16]">
+                                              <option key={`${val}-${i}`} value={val}>
                                                 {fo.title} (${Number(fo.usd).toFixed(4)})
                                               </option>
                                             );
@@ -2501,36 +2980,37 @@ export default function AdminPanel() {
 
           {/* ==================== 6. CALCULATOR ==================== */}
           {activeTab === 'calculator' && (
-            <div className={`p-6 max-w-3xl mx-auto ${panelCard}`}>
+            <div className={`p-6 max-w-3xl mx-auto ${whiteCard}`}>
+              <h2 className="text-base font-bold text-[#111827] mb-5">Profit &amp; Margin Calculator</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className={`space-y-4 p-5 ${subCard}`}>
+                <div className={`space-y-4 p-5 ${softInnerCard}`}>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">Exchange Rate (Ks)</label>
+                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Exchange Rate (Ks)</label>
                     <input
                       type="number"
                       value={calcRate}
                       onChange={(e) => setCalcRate(Number(e.target.value))}
-                      className={`w-full px-4 py-3 text-base font-black ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">Base Cost in USD ($)</label>
+                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Base Cost in USD ($)</label>
                     <input
                       type="number"
                       placeholder="0.00"
                       value={calcUsd}
                       onChange={(e) => setCalcUsd(e.target.value)}
-                      className={`w-full px-4 py-3 text-base font-black ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">Selling Price in MMK (Ks)</label>
+                    <label className="block text-[11px] font-bold text-[#6B7280] uppercase mb-1.5">Selling Price in MMK (Ks)</label>
                     <input
                       type="number"
                       placeholder="0"
                       value={calcSell}
                       onChange={(e) => setCalcSell(e.target.value)}
-                      className={`w-full px-4 py-3 text-base font-black ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-base font-bold ${lightInput}`}
                     />
                   </div>
                 </div>
@@ -2542,20 +3022,20 @@ export default function AdminPanel() {
                     const pct = costMmk > 0 ? ((profit / costMmk) * 100).toFixed(1) : '0.0';
                     return (
                       <>
-                        <div className={`p-5 ${subCard}`}>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase">Base Cost (အရင်း)</p>
-                          <p className="text-2xl font-black text-white mt-1">
+                        <div className={`p-5 ${softInnerCard}`}>
+                          <p className="text-[11px] font-bold text-[#6B7280] uppercase">Base Cost (အရင်း)</p>
+                          <p className="text-2xl font-extrabold text-[#111827] mt-1">
                             {costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks
                           </p>
                         </div>
-                        <div className={`p-5 ${highlightCard}`}>
+                        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-md">
                           <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-bold text-emerald-300 uppercase">Net Profit (အမြတ်ငွေ)</p>
-                            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                            <p className="text-[11px] font-bold text-emerald-100 uppercase">Net Profit (အမြတ်ငွေ)</p>
+                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#0F7D4E]">
                               {pct}%
                             </span>
                           </div>
-                          <p className={`text-3xl font-black mt-1 ${profit < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                          <p className="text-3xl font-extrabold mt-1.5">
                             {profit !== 0 ? profit.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks
                           </p>
                         </div>
@@ -2569,16 +3049,17 @@ export default function AdminPanel() {
 
           {/* ==================== 7. ANNOUNCEMENTS ==================== */}
           {activeTab === 'announcements' && (
-            <div className={`p-6 max-w-2xl mx-auto ${panelCard}`}>
+            <div className={`p-6 max-w-2xl mx-auto ${whiteCard}`}>
+              <h2 className="text-base font-bold text-[#111827] mb-5">Send Broadcast Announcement</h2>
               <form onSubmit={handleSendAnnouncement} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Title</label>
+                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Title</label>
                   <input
                     type="text"
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
                     placeholder="Message Title"
-                    className={`w-full px-4 py-3 text-sm font-bold ${uiInput}`}
+                    className={`w-full px-4 py-2.5 text-sm font-semibold ${lightInput}`}
                     required
                   />
                 </div>
@@ -2588,8 +3069,8 @@ export default function AdminPanel() {
                     onClick={() => setAnnType('promo')}
                     className={`py-2.5 rounded-xl border text-xs font-bold ${
                       annType === 'promo'
-                        ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
-                        : 'bg-[#0B101C] border-slate-800 text-slate-400'
+                        ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#B45309]'
+                        : 'bg-white border-[#E5E7EB] text-[#6B7280]'
                     }`}
                   >
                     🎁 Promotion
@@ -2599,25 +3080,25 @@ export default function AdminPanel() {
                     onClick={() => setAnnType('system')}
                     className={`py-2.5 rounded-xl border text-xs font-bold ${
                       annType === 'system'
-                        ? 'bg-sky-500/15 border-sky-500/50 text-sky-300'
-                        : 'bg-[#0B101C] border-slate-800 text-slate-400'
+                        ? 'bg-[#ECFDF5] border-[#0F7D4E] text-[#0F7D4E]'
+                        : 'bg-white border-[#E5E7EB] text-[#6B7280]'
                     }`}
                   >
                     ℹ️ System Update
                   </button>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Message</label>
+                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Message</label>
                   <textarea
                     value={annMessage}
                     onChange={(e) => setAnnMessage(e.target.value)}
                     placeholder="Detailed Message..."
                     rows={5}
-                    className={`w-full px-4 py-3 text-sm ${uiInput}`}
+                    className={`w-full px-4 py-3 text-sm ${lightInput}`}
                     required
                   />
                 </div>
-                <button type="submit" disabled={isSendingAnn} className={`w-full py-3.5 text-sm ${primaryBtn}`}>
+                <button type="submit" disabled={isSendingAnn} className={`w-full py-3 text-sm ${emeraldBtn}`}>
                   {isSendingAnn ? 'Sending...' : '📢 Send Broadcast Now'}
                 </button>
               </form>
@@ -2626,73 +3107,73 @@ export default function AdminPanel() {
 
           {/* ==================== 8. JCPLAY AUTO ==================== */}
           {activeTab === 'jcplay' && (
-            <div className="max-w-7xl mx-auto space-y-5">
+            <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className={`p-5 ${highlightCard}`}>
-                  <p className="text-[11px] font-bold uppercase text-sky-300">JCPlay Balance (USD)</p>
-                  <p className="text-3xl font-black text-white mt-1.5">
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-sm">
+                  <p className="text-[11px] font-bold uppercase text-emerald-100">JCPlay Balance (USD)</p>
+                  <p className="text-3xl font-extrabold mt-1.5">
                     {jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(3)}` : '---'}
                   </p>
                 </div>
-                <div className={`p-5 ${panelCard}`}>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Rate (MMK / USD)</label>
+                <div className={`p-5 ${whiteCard}`}>
+                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Rate (MMK / USD)</label>
                   <input
                     type="number"
                     value={jcRateMmk}
                     onChange={(e) => setJcRateMmk(Number(e.target.value) || 4500)}
-                    className={`w-full px-3.5 py-2 text-sm font-black ${uiInput}`}
+                    className={`w-full px-3.5 py-2 text-sm font-bold ${lightInput}`}
                   />
                 </div>
-                <div className={`p-5 ${panelCard}`}>
-                  <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Profit Margin (%)</label>
+                <div className={`p-5 ${whiteCard}`}>
+                  <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">Profit Margin (%)</label>
                   <input
                     type="number"
                     value={jcProfitPct}
                     onChange={(e) => setJcProfitPct(Number(e.target.value) || 0)}
-                    className={`w-full px-3.5 py-2 text-sm font-black ${uiInput}`}
+                    className={`w-full px-3.5 py-2 text-sm font-bold ${lightInput}`}
                   />
                 </div>
               </div>
 
               {jcStatusMsg && (
-                <div className="p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs font-bold text-sky-200">
+                <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46]">
                   {jcStatusMsg}
                 </div>
               )}
 
-              <div className={`p-5 space-y-4 ${panelCard}`}>
+              <div className={`p-5 space-y-4 ${whiteCard}`}>
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                   <div className="flex-1">
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">JCPlay Product Code</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1.5">JCPlay Product Code</label>
                     <select
                       value={jcSelectedProduct}
                       onChange={(e) => {
                         setJcSelectedProduct(e.target.value);
                         fetchJcplayData(e.target.value);
                       }}
-                      className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                     >
-                      <option value="smileonecode" className="bg-[#090D16]">smileonecode (Smile One Code)</option>
-                      <option value="smilecoinbr" className="bg-[#090D16]">smilecoinbr (Smile Coin BR)</option>
-                      <option value="smilecoinph" className="bg-[#090D16]">smilecoinph (Smile Coin PH)</option>
-                      <option value="smilecoinru" className="bg-[#090D16]">smilecoinru (Smile Coin RU)</option>
-                      <option value="hokbr" className="bg-[#090D16]">hokbr (Honor of Kings BR)</option>
-                      <option value="pubgmobileph" className="bg-[#090D16]">pubgmobileph (PUBG Mobile PH)</option>
+                      <option value="smileonecode">smileonecode (Smile One Code)</option>
+                      <option value="smilecoinbr">smilecoinbr (Smile Coin BR)</option>
+                      <option value="smilecoinph">smilecoinph (Smile Coin PH)</option>
+                      <option value="smilecoinru">smilecoinru (Smile Coin RU)</option>
+                      <option value="hokbr">hokbr (Honor of Kings BR)</option>
+                      <option value="pubgmobileph">pubgmobileph (PUBG Mobile PH)</option>
                     </select>
                   </div>
                   <button
                     onClick={() => fetchJcplayData()}
                     disabled={jcLoadingPrices}
-                    className={`px-4 py-2.5 text-xs shrink-0 ${secondaryBtn}`}
+                    className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}
                   >
                     {jcLoadingPrices ? 'Loading...' : '🔄 Refresh Prices'}
                   </button>
                 </div>
 
                 {jcLoadingPrices ? (
-                  <div className="text-center py-8 text-xs font-bold text-sky-300">Loading live JCPlay items...</div>
+                  <div className="text-center py-8 text-xs font-semibold text-[#0F7D4E]">Loading live JCPlay items...</div>
                 ) : jcProducts.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-slate-400">Item မတွေ့ပါ — Refresh နှိပ်၍ စစ်ဆေးပါ။</div>
+                  <div className="text-center py-8 text-xs text-[#6B7280]">Item မတွေ့ပါ — Refresh နှိပ်၍ စစ်ဆေးပါ။</div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {jcProducts.map((p: any) => {
@@ -2708,19 +3189,19 @@ export default function AdminPanel() {
                           onClick={() => setJcSelectedPkgId(String(p.id))}
                           className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                             isPicked
-                              ? 'bg-sky-500/15 border-sky-400'
-                              : 'bg-[#0B101C] border-slate-800 hover:border-slate-700'
+                              ? 'bg-[#ECFDF5] border-[#0F7D4E]'
+                              : 'bg-[#F8F9FB] border-[#ECEEF2] hover:border-[#D1D5DB]'
                           }`}
                         >
                           <div className="flex justify-between items-start gap-2">
-                            <span className="text-xs font-bold text-white">{p.spu}</span>
-                            <span className="text-[11px] font-mono text-sky-300">${costUsd.toFixed(3)}</span>
+                            <span className="text-xs font-bold text-[#111827]">{p.spu}</span>
+                            <span className="text-[11px] font-mono text-[#0F7D4E] font-bold">${costUsd.toFixed(3)}</span>
                           </div>
-                          <div className="mt-2 pt-2 border-t border-slate-800 flex justify-between text-[11px]">
-                            <span className="text-slate-400">
-                              Sell: <strong className="text-white">{sellMmk.toLocaleString()} Ks</strong>
+                          <div className="mt-2 pt-2 border-t border-[#E5E7EB] flex justify-between text-[11px]">
+                            <span className="text-[#6B7280]">
+                              Sell: <strong className="text-[#111827]">{sellMmk.toLocaleString()} Ks</strong>
                             </span>
-                            <span className="text-emerald-400 font-bold">+{profitMmk.toLocaleString()} Ks</span>
+                            <span className="text-[#059669] font-bold">+{profitMmk.toLocaleString()} Ks</span>
                           </div>
                         </div>
                       );
@@ -2730,40 +3211,40 @@ export default function AdminPanel() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <form onSubmit={handleJcplayDirectOrder} className={`p-5 space-y-4 ${panelCard}`}>
-                  <h3 className="text-sm font-black text-white">🎟️ Direct Code Generator</h3>
+                <form onSubmit={handleJcplayDirectOrder} className={`p-5 space-y-4 ${whiteCard}`}>
+                  <h3 className="text-sm font-bold text-[#111827]">🎟️ Direct Code Generator</h3>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Package</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1">Package</label>
                     <select
                       value={jcSelectedPkgId}
                       onChange={(e) => setJcSelectedPkgId(e.target.value)}
-                      className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                     >
                       {jcProducts.map((p: any) => (
-                        <option key={p.id} value={String(p.id)} className="bg-[#090D16]">
+                        <option key={p.id} value={String(p.id)}>
                           {p.spu} (${Number(p.price || 0).toFixed(3)})
                         </option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Note / Account Info</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1">Note / Account Info</label>
                     <input
                       type="text"
                       value={jcAccountInfo}
                       onChange={(e) => setJcAccountInfo(e.target.value)}
-                      className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                      className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                     />
                   </div>
-                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${primaryBtn}`}>
+                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${emeraldBtn}`}>
                     {jcOrdering ? 'Buying & Generating Code...' : 'Buy Now & Get Code'}
                   </button>
 
                   {jcIssuedCodes.length > 0 && (
-                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-2">
-                      <p className="text-[10px] font-black uppercase text-emerald-300">Issued Voucher Code</p>
+                    <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] space-y-2">
+                      <p className="text-[10px] font-bold uppercase text-[#059669]">Issued Voucher Code</p>
                       {jcIssuedCodes.map((code, i) => (
-                        <div key={i} className="p-2.5 rounded-lg bg-[#090D16] font-mono text-xs font-black text-white select-all break-all">
+                        <div key={i} className="p-2.5 rounded-lg bg-white border border-[#D1FAE5] font-mono text-xs font-extrabold text-[#111827] select-all break-all">
                           {code}
                         </div>
                       ))}
@@ -2775,32 +3256,32 @@ export default function AdminPanel() {
                             setJcCopied(true);
                             setTimeout(() => setJcCopied(false), 2000);
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500/25 text-emerald-200 text-xs font-bold"
+                          className={`px-3 py-1.5 text-xs ${emeraldBtn}`}
                         >
                           {jcCopied ? 'Copied ✓' : 'Copy Code'}
                         </button>
-                        {jcLastOrderId && <span className="text-[11px] font-mono text-slate-400">ID: {jcLastOrderId}</span>}
+                        {jcLastOrderId && <span className="text-[11px] font-mono text-[#6B7280]">ID: {jcLastOrderId}</span>}
                       </div>
                     </div>
                   )}
                 </form>
 
-                <div className={`p-5 space-y-4 ${panelCard}`}>
-                  <h3 className="text-sm font-black text-white">🔍 Query JCPlay Order Status</h3>
+                <div className={`p-5 space-y-4 ${whiteCard}`}>
+                  <h3 className="text-sm font-bold text-[#111827]">🔍 Query JCPlay Order Status</h3>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       placeholder="JCPlay Order ID ထည့်ပါ"
                       value={jcQueryOrderId}
                       onChange={(e) => setJcQueryOrderId(e.target.value)}
-                      className={`flex-1 px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                      className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                     />
-                    <button type="button" onClick={handleJcplayQueryOrder} className={`px-4 py-2.5 text-xs ${primaryBtn}`}>
+                    <button type="button" onClick={handleJcplayQueryOrder} className={`px-4 py-2.5 text-xs ${darkBtn}`}>
                       Query
                     </button>
                   </div>
                   {jcQueryResult && (
-                    <pre className="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] font-mono text-sky-300 overflow-x-auto max-h-64">
+                    <pre className="p-3.5 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono text-[#111827] overflow-x-auto max-h-64">
                       {JSON.stringify(jcQueryResult, null, 2)}
                     </pre>
                   )}
@@ -2811,18 +3292,18 @@ export default function AdminPanel() {
 
           {/* ==================== 9. FAZERCARDS AUTO ==================== */}
           {activeTab === 'fzr' && (
-            <div className="max-w-7xl mx-auto space-y-5">
+            <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className={`p-5 ${highlightCard}`}>
-                  <p className="text-[11px] font-bold uppercase text-sky-300">FazerCards Balance (USD)</p>
-                  <p className="text-3xl font-black text-white mt-1.5">
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-sm">
+                  <p className="text-[11px] font-bold uppercase text-emerald-100">FazerCards Balance (USD)</p>
+                  <p className="text-3xl font-extrabold mt-1.5">
                     {fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(3)}` : '---'}
                   </p>
                 </div>
-                <div className={`p-5 flex items-center justify-between gap-4 ${panelCard}`}>
+                <div className={`p-5 flex items-center justify-between gap-4 ${whiteCard}`}>
                   <div>
-                    <p className="text-xs font-bold text-white">FazerCards Live API</p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-sm font-bold text-[#111827]">FazerCards Live API</p>
+                    <p className="text-xs text-[#6B7280] mt-1">
                       {fzrBalanceUsd !== null
                         ? 'Connected and balance synced.'
                         : 'Click Refresh to pull balance & categories.'}
@@ -2831,7 +3312,7 @@ export default function AdminPanel() {
                   <button
                     onClick={fetchFzrCatalog}
                     disabled={fzrLoadingCatalog}
-                    className={`px-4 py-2.5 text-xs shrink-0 ${secondaryBtn}`}
+                    className={`px-4 py-2.5 text-xs shrink-0 ${ghostBtn}`}
                   >
                     {fzrLoadingCatalog ? 'Loading...' : '🔄 Refresh'}
                   </button>
@@ -2839,17 +3320,17 @@ export default function AdminPanel() {
               </div>
 
               {fzrStatusMsg && (
-                <div className="p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs font-bold text-sky-200">
+                <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46]">
                   {fzrStatusMsg}
                 </div>
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${panelCard}`}>
-                  <h3 className="text-sm font-black text-white">⚡ Direct Admin Top-up Order</h3>
+                <form onSubmit={handleFzrAutoOrder} className={`p-5 space-y-4 ${whiteCard}`}>
+                  <h3 className="text-sm font-bold text-[#111827]">⚡ Direct Admin Top-up Order</h3>
 
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">category_id</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1">category_id</label>
                     {fzrCategories.length > 0 ? (
                       <select
                         value={fzrCategoryId}
@@ -2857,12 +3338,12 @@ export default function AdminPanel() {
                           setFzrCategoryId(e.target.value);
                           fetchFzrOffers(e.target.value);
                         }}
-                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                       >
                         {fzrCategories.map((c: any, idx: number) => {
                           const cid = String(c.category_id || c.id || idx);
                           return (
-                            <option key={cid} value={cid} className="bg-[#090D16]">
+                            <option key={cid} value={cid}>
                               {c.name || c.title || cid} ({cid})
                             </option>
                           );
@@ -2874,23 +3355,23 @@ export default function AdminPanel() {
                         placeholder="category_id ထည့်ပါ"
                         value={fzrCategoryId}
                         onChange={(e) => setFzrCategoryId(e.target.value)}
-                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                       />
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">offer_id</label>
+                    <label className="block text-[11px] font-bold uppercase text-[#6B7280] mb-1">offer_id</label>
                     {fzrOffers.length > 0 ? (
                       <select
                         value={fzrOfferId}
                         onChange={(e) => setFzrOfferId(e.target.value)}
-                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                       >
                         {fzrOffers.map((o: any, idx: number) => {
                           const oid = String(o.offer_id || o.id || idx);
                           return (
-                            <option key={oid} value={oid} className="bg-[#090D16]">
+                            <option key={oid} value={oid}>
                               {o.name || o.title || oid} ({oid})
                             </option>
                           );
@@ -2902,71 +3383,71 @@ export default function AdminPanel() {
                         placeholder="offer_id ထည့်ပါ"
                         value={fzrOfferId}
                         onChange={(e) => setFzrOfferId(e.target.value)}
-                        className={`w-full px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                       />
                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Player ID</label>
+                      <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Player ID</label>
                       <input
                         type="text"
                         placeholder="Player ID"
                         value={fzrField1}
                         onChange={(e) => setFzrField1(e.target.value)}
-                        className={`w-full px-3 py-2 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3 py-2 text-xs font-semibold ${lightInput}`}
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Server / Zone</label>
+                      <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Server / Zone</label>
                       <input
                         type="text"
                         placeholder="Zone ID"
                         value={fzrField2}
                         onChange={(e) => setFzrField2(e.target.value)}
-                        className={`w-full px-3 py-2 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3 py-2 text-xs font-semibold ${lightInput}`}
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Extra (Opt)</label>
+                      <label className="block text-[10px] font-bold uppercase text-[#6B7280] mb-1">Extra (Opt)</label>
                       <input
                         type="text"
                         placeholder="Optional"
                         value={fzrField3}
                         onChange={(e) => setFzrField3(e.target.value)}
-                        className={`w-full px-3 py-2 text-xs font-bold ${uiInput}`}
+                        className={`w-full px-3 py-2 text-xs font-semibold ${lightInput}`}
                       />
                     </div>
                   </div>
 
-                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${primaryBtn}`}>
+                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${emeraldBtn}`}>
                     {fzrOrdering ? 'Submitting Order...' : 'Submit Auto Top-up Order'}
                   </button>
 
                   {fzrOrderResult && (
-                    <pre className="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] font-mono text-sky-300 overflow-x-auto max-h-60">
+                    <pre className="p-3.5 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono text-[#111827] overflow-x-auto max-h-60">
                       {JSON.stringify(fzrOrderResult, null, 2)}
                     </pre>
                   )}
                 </form>
 
-                <div className={`p-5 space-y-4 ${panelCard}`}>
-                  <h3 className="text-sm font-black text-white">🔍 Query FazerCards Order Status</h3>
+                <div className={`p-5 space-y-4 ${whiteCard}`}>
+                  <h3 className="text-sm font-bold text-[#111827]">🔍 Query FazerCards Order Status</h3>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       placeholder="Order ID ထည့်ပါ"
                       value={fzrQueryOrderId}
                       onChange={(e) => setFzrQueryOrderId(e.target.value)}
-                      className={`flex-1 px-3.5 py-2.5 text-xs font-bold ${uiInput}`}
+                      className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${lightInput}`}
                     />
-                    <button type="button" onClick={handleFzrQueryOrder} className={`px-4 py-2.5 text-xs ${primaryBtn}`}>
+                    <button type="button" onClick={handleFzrQueryOrder} className={`px-4 py-2.5 text-xs ${darkBtn}`}>
                       Query
                     </button>
                   </div>
                   {fzrQueryResult && (
-                    <pre className="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] font-mono text-sky-300 overflow-x-auto max-h-64">
+                    <pre className="p-3.5 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] text-[11px] font-mono text-[#111827] overflow-x-auto max-h-64">
                       {JSON.stringify(fzrQueryResult, null, 2)}
                     </pre>
                   )}
@@ -2981,23 +3462,23 @@ export default function AdminPanel() {
       {slipPreviewUrl && (
         <div
           onClick={() => setSlipPreviewUrl(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full bg-[#101624] border border-slate-700 rounded-2xl p-3 space-y-3 shadow-2xl"
+            className="max-w-md w-full bg-white border border-[#EAECEF] rounded-2xl p-3 space-y-3 shadow-2xl"
           >
-            <img src={slipPreviewUrl} alt="Receipt Slip" className="w-full max-h-[72vh] object-contain rounded-xl bg-[#090D16]" />
+            <img src={slipPreviewUrl} alt="Receipt Slip" className="w-full max-h-[72vh] object-contain rounded-xl bg-[#F8F9FB]" />
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={slipPreviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`py-2.5 text-center text-xs ${secondaryBtn}`}
+                className={`py-2.5 text-center text-xs ${ghostBtn}`}
               >
                 Open Original ↗
               </a>
-              <button onClick={() => setSlipPreviewUrl(null)} className={`py-2.5 text-xs ${primaryBtn}`}>
+              <button onClick={() => setSlipPreviewUrl(null)} className={`py-2.5 text-xs ${darkBtn}`}>
                 Close
               </button>
             </div>
@@ -3009,16 +3490,16 @@ export default function AdminPanel() {
       {adjustUser && (
         <div
           onClick={() => setAdjustUser(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-sm w-full bg-[#101624] border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl"
+            className="max-w-sm w-full bg-white border border-[#EAECEF] rounded-2xl p-5 space-y-4 shadow-2xl"
           >
             <div>
-              <h3 className="text-sm font-black text-white">Adjust User Wallet</h3>
-              <p className="text-xs text-slate-400 truncate mt-0.5">{adjustUser.email}</p>
-              <p className="text-sm font-black text-emerald-400 mt-1">
+              <h3 className="text-sm font-extrabold text-[#111827]">Adjust User Wallet</h3>
+              <p className="text-xs text-[#6B7280] truncate mt-0.5">{adjustUser.email}</p>
+              <p className="text-sm font-extrabold text-[#0F7D4E] mt-1">
                 Current: {adjustUser.balance.toLocaleString()} Ks
               </p>
             </div>
@@ -3027,25 +3508,25 @@ export default function AdminPanel() {
               placeholder="Amount (Ks)"
               value={adjustAmount}
               onChange={(e) => setAdjustAmount(e.target.value)}
-              className={`w-full px-3.5 py-2.5 text-sm font-bold ${uiInput}`}
+              className={`w-full px-3.5 py-2.5 text-sm font-bold ${lightInput}`}
             />
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 disabled={isAdjustingWallet}
                 onClick={() => handleManualWalletAdjust('add')}
-                className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                className={`py-2.5 text-xs ${emeraldBtn}`}
               >
                 + Add Balance
               </button>
               <button
                 disabled={isAdjustingWallet}
                 onClick={() => handleManualWalletAdjust('sub')}
-                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                className="py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
               >
                 - Deduct
               </button>
             </div>
-            <button onClick={() => setAdjustUser(null)} className={`w-full py-2 text-xs ${secondaryBtn}`}>
+            <button onClick={() => setAdjustUser(null)} className={`w-full py-2 text-xs ${ghostBtn}`}>
               Cancel
             </button>
           </div>
