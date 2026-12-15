@@ -16,6 +16,52 @@ type AdminTab =
   | 'jcplay'
   | 'fzr';
 
+type MascotId =
+  | 'star_singer'
+  | 'winking_bot'
+  | 'cheering_blob'
+  | 'happy_bot'
+  | 'battery_blob'
+  | 'music_blob'
+  | 'gamer_bot';
+
+const MASCOT_SPRITES: Record<
+  MascotId,
+  { sheet: string; bgSize: string; bgPos: string; label: string }
+> = {
+  star_singer: { sheet: '/mascots-1.jpg', bgSize: '330% auto', bgPos: '30.6% 75.9%', label: 'Star Mascot' },
+  music_blob: { sheet: '/mascots-1.jpg', bgSize: '350% auto', bgPos: '50% 46.2%', label: 'Music Mascot' },
+  cheering_blob: { sheet: '/mascots-1.jpg', bgSize: '420% auto', bgPos: '84.1% 47%', label: 'Cheer Mascot' },
+  battery_blob: { sheet: '/mascots-1.jpg', bgSize: '420% auto', bgPos: '15.9% 19.6%', label: 'Power Mascot' },
+  winking_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '17.9% 21.2%', label: 'Wink Bot' },
+  happy_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '82.1% 21.2%', label: 'Happy Bot' },
+  gamer_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '50% 74.6%', label: 'Gamer Bot' },
+};
+
+function MascotSticker({
+  id,
+  sizeClass = 'w-11 h-11',
+  className = '',
+}: {
+  id: MascotId;
+  sizeClass?: string;
+  className?: string;
+}) {
+  const m = MASCOT_SPRITES[id];
+  return (
+    <div
+      title={m.label}
+      aria-label={m.label}
+      className={`${sizeClass} rounded-2xl bg-[#F2F3FA] bg-no-repeat shrink-0 shadow-[0_4px_14px_rgba(83,100,247,0.22)] ring-2 ring-white/80 hover:scale-110 transition-transform duration-200 ${className}`}
+      style={{
+        backgroundImage: `url('${m.sheet}')`,
+        backgroundSize: m.bgSize,
+        backgroundPosition: m.bgPos,
+      }}
+    />
+  );
+}
+
 interface StoreSettings {
   maintenance_mode: boolean;
   maintenance_message: string;
@@ -352,6 +398,7 @@ export default function AdminPanel() {
   const [loggedInUser, setLoggedInUser] = useState('Admin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -492,37 +539,40 @@ export default function AdminPanel() {
     });
   };
 
-  // Theme-Aware Design Tokens
+  // Theme-Aware Design Tokens (Milk & Blueberry + Emerald Profit Accents)
   const t = {
-    pageBg: isDark ? 'bg-[#0B0F14] text-slate-100' : 'bg-[#F6F7F9] text-[#111827]',
-    loginBg: isDark ? 'bg-[#0B0F14] text-slate-100' : 'bg-[#F3F5F8] text-[#111827]',
-    surface: isDark ? 'bg-[#121821] border-[#222B38]' : 'bg-white border-[#EAECEF]',
+    pageBg: isDark ? 'bg-[#0B0E17] text-slate-100' : 'bg-[#F5F6FA] text-[#111827]',
+    loginBg: isDark ? 'bg-[#0A0D16] text-slate-100' : 'bg-[#EEF0F7] text-[#111827]',
+    surface: isDark ? 'bg-[#121726] border-[#222B42]' : 'bg-white border-[#EAECEF]',
     card: isDark
-      ? 'bg-[#121821] border border-[#222B38] rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]'
+      ? 'bg-[#121726] border border-[#222B42] rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.35)]'
       : 'bg-white border border-[#EAECEF] rounded-2xl shadow-[0_1px_3px_rgba(16,24,40,0.04)]',
     innerCard: isDark
-      ? 'bg-[#19212D] border border-[#263141] rounded-xl'
-      : 'bg-[#F8F9FB] border border-[#ECEEF2] rounded-xl',
+      ? 'bg-[#192035] border border-[#283350] rounded-xl'
+      : 'bg-[#F7F8FC] border border-[#ECEEF5] rounded-xl',
     input: isDark
-      ? 'bg-[#0E141C] border border-[#283445] rounded-xl text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all'
-      : 'bg-white border border-[#E2E6EC] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:border-[#0F7D4E] focus:ring-2 focus:ring-[#0F7D4E]/15 outline-none transition-all',
+      ? 'bg-[#0E1320] border border-[#2A3552] rounded-xl text-slate-100 placeholder-slate-500 focus:border-[#6374FF] focus:ring-2 focus:ring-[#6374FF]/25 outline-none transition-all'
+      : 'bg-white border border-[#E2E6EC] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:border-[#5364F7] focus:ring-2 focus:ring-[#5364F7]/15 outline-none transition-all',
+    brandBtn:
+      'bg-gradient-to-r from-[#5364F7] to-[#635BFF] hover:from-[#4656E8] hover:to-[#544BEE] text-white font-semibold rounded-xl shadow-[0_6px_18px_rgba(83,100,247,0.28)] transition-all active:scale-[0.98] disabled:opacity-50',
     emeraldBtn:
       'bg-[#0F7D4E] hover:bg-[#0B663F] text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50',
     darkBtn: isDark
-      ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50'
+      ? 'bg-[#5364F7] hover:bg-[#4656E8] text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50'
       : 'bg-gradient-to-r from-[#181A1F] to-[#2B2F38] hover:opacity-95 text-white font-semibold rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50',
     ghostBtn: isDark
-      ? 'bg-[#19212D] hover:bg-[#222D3D] text-slate-200 border border-[#2A3647] font-semibold rounded-xl transition-all'
-      : 'bg-white hover:bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] font-semibold rounded-xl transition-all',
+      ? 'bg-[#192035] hover:bg-[#232C46] text-slate-200 border border-[#2B3756] font-semibold rounded-xl transition-all'
+      : 'bg-white hover:bg-[#F3F4F8] text-[#374151] border border-[#E5E7EB] font-semibold rounded-xl transition-all',
     textMain: isDark ? 'text-slate-100' : 'text-[#111827]',
     textSub: isDark ? 'text-slate-400' : 'text-[#6B7280]',
     textMuted: isDark ? 'text-slate-500' : 'text-[#9CA3AF]',
     textAccent: isDark ? 'text-emerald-400' : 'text-[#0F7D4E]',
-    divider: isDark ? 'border-[#222B38]' : 'border-[#EAECEF]',
-    softDivider: isDark ? 'border-[#1E2633]' : 'border-[#F0F1F4]',
-    divideY: isDark ? 'divide-[#1E2633]' : 'divide-[#F1F3F6]',
-    tableHead: isDark ? 'bg-[#161E29] text-slate-400 border-[#222B38]' : 'bg-[#F8F9FB] text-[#6B7280] border-[#EAECEF]',
-    tableRowHover: isDark ? 'hover:bg-[#19212D]/70' : 'hover:bg-[#FAFBFD]',
+    textBrand: isDark ? 'text-[#8B98FF]' : 'text-[#5364F7]',
+    divider: isDark ? 'border-[#222B42]' : 'border-[#EAECEF]',
+    softDivider: isDark ? 'border-[#1C2438]' : 'border-[#F0F1F4]',
+    divideY: isDark ? 'divide-[#1C2438]' : 'divide-[#F1F3F6]',
+    tableHead: isDark ? 'bg-[#161D30] text-slate-400 border-[#222B42]' : 'bg-[#F8F9FC] text-[#6B7280] border-[#EAECEF]',
+    tableRowHover: isDark ? 'hover:bg-[#192035]/70' : 'hover:bg-[#FAFBFD]',
     noticeOk: isDark
       ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
       : 'bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]',
@@ -533,8 +583,8 @@ export default function AdminPanel() {
       ? 'bg-red-500/15 border border-red-500/40 text-red-300'
       : 'bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]',
     preBox: isDark
-      ? 'bg-[#0B0F14] border border-[#243040] text-emerald-300'
-      : 'bg-[#F8F9FB] border border-[#E5E7EB] text-[#111827]',
+      ? 'bg-[#0B0E17] border border-[#24304B] text-indigo-300'
+      : 'bg-[#F8F9FC] border border-[#E5E7EB] text-[#111827]',
   };
 
   useEffect(() => {
@@ -703,7 +753,7 @@ export default function AdminPanel() {
     }
   }, [isLoggedIn]);
 
-  // ==================== REAL NET PROFIT ENGINE (ACCURATE MATCHING) ====================
+  // ==================== REAL NET PROFIT ENGINE ====================
   const { costByCatAndName, costByUniqueName } = useMemo(() => {
     const byCat = new Map<string, number>();
     const nameCounts = new Map<string, number>();
@@ -758,7 +808,6 @@ export default function AdminPanel() {
 
     if (matchedUsd && matchedUsd > 0) {
       const cost = Math.round(matchedUsd * bulkRate);
-      // Guard against legacy historical rate distortions (e.g. old orders sold at lower FX)
       if (cost > 0 && cost <= sell * 1.05) {
         return { sell, cost, profit: sell - cost, exact: true };
       }
@@ -786,7 +835,7 @@ export default function AdminPanel() {
     const gameProfitMap: Record<string, { revenue: number; profit: number; count: number }> = {};
 
     orders.forEach((order) => {
-      const t = new Date(order.created_at).getTime();
+      const ts = new Date(order.created_at).getTime();
       const s = String(order.status || '').toLowerCase();
       if (s === 'pending') pendingOrders++;
       else if (s === 'done' || s === 'success' || s === 'completed') {
@@ -794,11 +843,11 @@ export default function AdminPanel() {
         const econ = computeOrderEconomics(order);
         totalSales += econ.sell;
         totalProfit += econ.profit;
-        if (t >= startOfToday) {
+        if (ts >= startOfToday) {
           todaySales += econ.sell;
           todayProfit += econ.profit;
         }
-        if (t >= startOfMonth) {
+        if (ts >= startOfMonth) {
           monthSales += econ.sell;
           monthProfit += econ.profit;
         }
@@ -1836,101 +1885,214 @@ export default function AdminPanel() {
     return (
       <main className={`min-h-screen flex items-center justify-center font-sans ${t.loginBg}`}>
         <div className={`flex items-center gap-3 px-5 py-3 rounded-2xl border shadow-sm ${t.surface}`}>
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0F7D4E] animate-ping" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5364F7] animate-ping" />
           <span className={`text-xs font-bold ${t.textMain}`}>Verifying secure session...</span>
         </div>
       </main>
     );
   }
 
+  // ==================== SPLIT-CARD BLUEBERRY LOGIN PAGE (MATCHING DESIGN #1 + LOGO #2 + MASCOTS) ====================
   if (!isLoggedIn) {
     return (
-      <main className={`min-h-screen flex items-center justify-center p-4 font-sans transition-colors ${t.loginBg}`}>
-        <div className="fixed top-4 right-4">
+      <main className={`min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans transition-colors ${t.loginBg}`}>
+        {/* Top-Right Theme Toggle */}
+        <div className="fixed top-4 right-4 z-30">
           <button
             type="button"
             onClick={toggleTheme}
-            className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${t.ghostBtn}`}
+            className={`px-3.5 py-2 text-xs flex items-center gap-1.5 shadow-sm ${t.ghostBtn}`}
           >
             <span>{isDark ? '☀️' : '🌙'}</span>
             <span>{isDark ? 'Light' : 'Dark'}</span>
           </button>
         </div>
 
-        <form onSubmit={handleLogin} className={`w-full max-w-sm border rounded-3xl p-8 shadow-[0_12px_40px_rgba(16,24,40,0.12)] ${t.surface}`}>
-          <div className="flex items-center justify-center gap-2.5 mb-6">
-            <div className="w-11 h-11 rounded-2xl bg-[#0F7D4E] flex items-center justify-center text-white font-black text-lg shadow-sm overflow-hidden">
-              <img
-                src="/painggyi-logo.jpg"
-                alt="Logo"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement!.innerHTML = '<span>PG</span>';
-                }}
-              />
+        {/* Outer Rounded Card with Soft Ambient Violet/Blue Glow */}
+        <div
+          className={`relative w-full max-w-[920px] rounded-[32px] p-3.5 sm:p-5 border overflow-hidden transition-colors ${
+            isDark
+              ? 'bg-[#121726] border-[#222B42] shadow-[0_24px_70px_rgba(0,0,0,0.55)]'
+              : 'bg-white border-white/80 shadow-[0_24px_70px_rgba(79,70,229,0.14)]'
+          }`}
+        >
+          {/* Ambient Top-Right Purple Glow (just like reference design) */}
+          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#8B5CF6]/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#60A5FA]/20 blur-3xl" />
+
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            {/* LEFT PANEL: Vibrant Blueberry Hero Card + Paing Gyi Logo + Floating Mascots */}
+            <div className="md:col-span-6 rounded-[26px] bg-gradient-to-br from-[#5364F7] via-[#4F5BF5] to-[#6348E8] p-6 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden min-h-[290px] md:min-h-[520px] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
+              {/* Soft Decorative Swirls */}
+              <div className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
+              <div className="pointer-events-none absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-[#93C5FD]/20 blur-2xl" />
+
+              <div className="relative z-10">
+                <h2 className="text-2xl sm:text-[30px] font-extrabold leading-[1.18] tracking-tight text-white">
+                  Simplify
+                  <br />
+                  management with
+                  <br />
+                  our dashboard
+                </h2>
+                <p className="mt-3 text-xs sm:text-[13px] text-indigo-100/90 leading-relaxed max-w-xs">
+                  Manage Paing Gyi Game Shop orders, wallets, slips &amp; live auto top-ups in one clean console.
+                </p>
+              </div>
+
+              {/* Center/Bottom Paing Gyi Game Shop Logo Artwork + Floating Mascot Stickers */}
+              <div className="relative z-10 mt-6 flex items-center justify-center">
+                <div className="relative w-full max-w-[260px]">
+                  <div className="rounded-3xl overflow-hidden border-2 border-white/30 shadow-[0_18px_40px_rgba(18,16,74,0.38)] bg-[#4B3CC4]">
+                    <img
+                      src="/painggyi-logo.jpg"
+                      alt="Paing Gyi Game Shop Logo"
+                      className="w-full aspect-square object-cover"
+                    />
+                  </div>
+                  {/* Floating Mascot Stickers around Logo */}
+                  <MascotSticker
+                    id="music_blob"
+                    sizeClass="w-12 h-12 sm:w-14 sm:h-14"
+                    className="absolute -top-4 -right-4 rotate-6"
+                  />
+                  <MascotSticker
+                    id="gamer_bot"
+                    sizeClass="w-11 h-11 sm:w-13 sm:h-13"
+                    className="absolute -bottom-3 -left-3 -rotate-6"
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <h1 className={`text-lg font-extrabold leading-tight ${t.textMain}`}>PaingGyiShop</h1>
-              <p className={`text-[11px] font-semibold ${t.textAccent}`}>🔒 Protected Admin Console</p>
-            </div>
+
+            {/* RIGHT PANEL: Clean Welcome Back Login Form */}
+            <form
+              onSubmit={handleLogin}
+              className="md:col-span-6 px-4 sm:px-8 py-6 sm:py-10 flex flex-col justify-center"
+            >
+              {/* Brand Header (Logo Icon + PaingGyiShop) */}
+              <div className="flex items-center justify-center gap-2.5 mb-5">
+                <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-[#5364F7]/30 shadow-sm shrink-0 bg-[#5364F7]">
+                  <img
+                    src="/painggyi-logo.jpg"
+                    alt="Paing Gyi"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className={`text-base font-extrabold tracking-tight ${t.textBrand}`}>
+                  Paing Gyi Gameshop
+                </span>
+              </div>
+
+              <div className="text-center mb-6">
+                <h1 className={`text-2xl sm:text-[28px] font-extrabold tracking-tight ${t.textMain}`}>
+                  Welcome Back
+                </h1>
+                <p className={`text-xs mt-1 ${t.textSub}`}>
+                  Please Login to your admin account
+                </p>
+              </div>
+
+              {loginError && (
+                <div className={`mb-4 p-3 rounded-xl text-xs font-semibold text-center ${t.noticeDanger}`}>
+                  {loginError}
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <div>
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    placeholder="Admin Username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className={`w-full px-4 py-3.5 text-sm rounded-2xl border outline-none transition-all ${
+                      isDark
+                        ? 'bg-[#192035] border-[#283350] text-white placeholder-slate-400 focus:border-[#6374FF]'
+                        : 'bg-[#F3F4F6] border-[#E5E7EB] text-[#111827] placeholder-[#9CA3AF] focus:bg-white focus:border-[#5364F7]'
+                    }`}
+                    required
+                  />
+                </div>
+
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`w-full pl-4 pr-11 py-3.5 text-sm rounded-2xl border outline-none transition-all ${
+                      isDark
+                        ? 'bg-[#192035] border-[#283350] text-white placeholder-slate-400 focus:border-[#6374FF]'
+                        : 'bg-[#F3F4F6] border-[#E5E7EB] text-[#111827] placeholder-[#9CA3AF] focus:bg-white focus:border-[#5364F7]'
+                    }`}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label="Toggle password visibility"
+                    className={`absolute right-3.5 top-1/2 -translate-y-1/2 text-sm ${t.textSub} hover:opacity-80`}
+                  >
+                    {showPassword ? '🙈' : '👁️'}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] px-1">
+                  <span className={`font-medium ${t.textSub}`}>🔒 Protected Session</span>
+                  <span className={`font-semibold ${t.textMuted}`}>Paing Gyi Console v2</span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoggingIn}
+                  className={`w-full py-3.5 text-sm rounded-2xl mt-1 ${t.brandBtn}`}
+                >
+                  {isLoggingIn ? 'Signing In...' : 'Login'}
+                </button>
+              </div>
+
+              {/* Clean Footer Divider */}
+              <div className="mt-7 flex items-center gap-3">
+                <div className={`h-px flex-1 ${isDark ? 'bg-[#222B42]' : 'bg-[#EAECEF]'}`} />
+                <span className={`text-[11px] font-medium ${t.textMuted}`}>Secured Admin Access</span>
+                <div className={`h-px flex-1 ${isDark ? 'bg-[#222B42]' : 'bg-[#EAECEF]'}`} />
+              </div>
+
+              <div className="mt-4 flex items-center justify-center gap-2.5">
+                <MascotSticker id="winking_bot" sizeClass="w-8 h-8" className="rounded-xl" />
+                <MascotSticker id="star_singer" sizeClass="w-8 h-8" className="rounded-xl" />
+                <MascotSticker id="happy_bot" sizeClass="w-8 h-8" className="rounded-xl" />
+              </div>
+            </form>
           </div>
-          {loginError && (
-            <div className={`mb-4 p-3 rounded-xl text-xs font-semibold text-center ${t.noticeDanger}`}>
-              {loginError}
-            </div>
-          )}
-          <div className="space-y-4">
-            <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${t.textSub}`}>Username</label>
-              <input
-                type="text"
-                autoComplete="username"
-                placeholder="Admin username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className={`w-full px-3.5 py-2.5 text-sm ${t.input}`}
-                required
-              />
-            </div>
-            <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${t.textSub}`}>Password</label>
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={`w-full px-3.5 py-2.5 text-sm ${t.input}`}
-                required
-              />
-            </div>
-            <button type="submit" disabled={isLoggingIn} className={`w-full py-3 text-sm mt-2 ${t.emeraldBtn}`}>
-              {isLoggingIn ? 'Signing In...' : 'Sign In Securely'}
-            </button>
-          </div>
-        </form>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className={`min-h-screen font-sans flex flex-col lg:flex-row h-screen overflow-hidden transition-colors selection:bg-[#0F7D4E]/20 ${t.pageBg}`}>
+    <main className={`min-h-screen font-sans flex flex-col lg:flex-row h-screen overflow-hidden transition-colors selection:bg-[#5364F7]/20 ${t.pageBg}`}>
       {/* LEFT SIDEBAR */}
       <aside className={`hidden lg:flex w-64 border-r flex-col shrink-0 z-20 ${t.surface}`}>
         <div className="h-16 px-5 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#0F7D4E] text-white flex items-center justify-center font-black text-xs shadow-sm overflow-hidden shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#5364F7] text-white flex items-center justify-center font-black text-xs shadow-sm overflow-hidden shrink-0 ring-2 ring-[#5364F7]/25">
             <img
               src="/painggyi-logo.jpg"
               alt="Logo"
               className="w-full h-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement!.innerHTML = '<span>⚡</span>';
+                e.currentTarget.parentElement!.innerHTML = '<span>PG</span>';
               }}
             />
           </div>
-          <span className={`font-extrabold text-[16px] tracking-tight ${t.textMain}`}>PaingGyiShop</span>
+          <div className="min-w-0">
+            <span className={`font-extrabold text-[15px] tracking-tight block leading-tight truncate ${t.textMain}`}>PaingGyiShop</span>
+            <span className={`text-[10px] font-semibold ${t.textBrand}`}>Admin Console</span>
+          </div>
         </div>
 
         <div className="px-4 pb-3">
@@ -1962,12 +2124,10 @@ export default function AdminPanel() {
                         onClick={() => switchTab(item.id)}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold transition-all ${
                           isActive
-                            ? isDark
-                              ? 'bg-[#0F7D4E] text-white shadow-[0_6px_16px_rgba(15,125,78,0.35)]'
-                              : 'bg-gradient-to-r from-[#181A1F] via-[#23262F] to-[#2F333E] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]'
+                            ? 'bg-gradient-to-r from-[#5364F7] to-[#635BFF] text-white shadow-[0_6px_16px_rgba(83,100,247,0.3)]'
                             : isDark
-                              ? 'text-slate-300 hover:text-white hover:bg-[#19212D]'
-                              : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
+                              ? 'text-slate-300 hover:text-white hover:bg-[#192035]'
+                              : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F8]'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
@@ -2008,26 +2168,32 @@ export default function AdminPanel() {
           </div>
         </nav>
 
+        {/* Sidebar Bottom Widget with Mascot #7 */}
         <div className="p-3.5">
           <div className={`p-3.5 ${t.innerCard}`}>
-            <div className={`flex items-center justify-between text-xs font-bold ${t.textMain}`}>
-              <span>Store Status</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] ${
-                  storeSettings.maintenance_mode
-                    ? isDark
-                      ? 'bg-red-500/20 text-red-300'
-                      : 'bg-[#FEE2E2] text-[#DC2626]'
-                    : isDark
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-[#ECFDF5] text-[#059669]'
-                }`}
-              >
-                {storeSettings.maintenance_mode ? 'Maintenance' : 'Live'}
-              </span>
+            <div className="flex items-center gap-2.5 mb-2">
+              <MascotSticker id="gamer_bot" sizeClass="w-10 h-10" className="rounded-xl" />
+              <div className="min-w-0 flex-1">
+                <div className={`flex items-center justify-between text-xs font-bold ${t.textMain}`}>
+                  <span>Store</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] ${
+                      storeSettings.maintenance_mode
+                        ? isDark
+                          ? 'bg-red-500/20 text-red-300'
+                          : 'bg-[#FEE2E2] text-[#DC2626]'
+                        : isDark
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-[#ECFDF5] text-[#059669]'
+                    }`}
+                  >
+                    {storeSettings.maintenance_mode ? 'Paused' : 'Live'}
+                  </span>
+                </div>
+                <p className={`text-[10px] mt-0.5 truncate ${t.textSub}`}>1$ = {bulkRate.toLocaleString()} Ks • {bulkMargin}%</p>
+              </div>
             </div>
-            <p className={`text-[11px] mt-1 ${t.textSub}`}>1 USD = {bulkRate.toLocaleString()} Ks • {bulkMargin}%</p>
-            <button onClick={() => switchTab('store')} className={`w-full mt-2.5 py-1.5 text-[11px] ${t.emeraldBtn}`}>
+            <button onClick={() => switchTab('store')} className={`w-full py-1.5 text-[11px] ${t.brandBtn}`}>
               Quick Controls
             </button>
           </div>
@@ -2044,7 +2210,12 @@ export default function AdminPanel() {
             >
               ←
             </button>
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex items-center gap-2 truncate">
+              <img
+                src="/painggyi-logo.jpg"
+                alt="Logo"
+                className="w-6 h-6 rounded-lg object-cover lg:hidden shrink-0"
+              />
               <span className={`font-medium hidden sm:inline ${t.textMuted}`}>PaingGyiShop</span>
               <span className={`hidden sm:inline ${t.textMuted}`}>›</span>
               <span className={`font-bold truncate ${t.textMain}`}>{tabBreadcrumbs[activeTab]}</span>
@@ -2067,14 +2238,14 @@ export default function AdminPanel() {
               <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
             </button>
 
-            <div className={`hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border ${isDark ? 'bg-[#19212D] border-[#263141]' : 'bg-[#F9FAFB] border-[#EAECEF]'}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold uppercase ${isDark ? 'bg-[#0F7D4E] text-white' : 'bg-[#181A1F] text-white'}`}>
+            <div className={`hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border ${isDark ? 'bg-[#192035] border-[#283350]' : 'bg-[#F7F8FC] border-[#EAECEF]'}`}>
+              <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold uppercase bg-[#5364F7] text-white">
                 {loggedInUser.slice(0, 2)}
               </div>
               <span className={`text-xs font-semibold ${t.textMain}`}>{loggedInUser}</span>
             </div>
 
-            <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${t.emeraldBtn}`}>
+            <button onClick={refreshEverything} className={`px-3.5 py-2 text-xs flex items-center gap-1.5 ${t.brandBtn}`}>
               <span>↻</span>
               <span className="hidden sm:inline">Refresh</span>
             </button>
@@ -2108,12 +2279,10 @@ export default function AdminPanel() {
               onClick={() => switchTab(tab.id as AdminTab)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${
                 activeTab === tab.id
-                  ? isDark
-                    ? 'bg-[#0F7D4E] text-white'
-                    : 'bg-[#181A1F] text-white'
+                  ? 'bg-[#5364F7] text-white'
                   : isDark
-                    ? 'bg-[#19212D] text-slate-300'
-                    : 'bg-[#F3F4F6] text-[#4B5563]'
+                    ? 'bg-[#192035] text-slate-300'
+                    : 'bg-[#F3F4F8] text-[#4B5563]'
               }`}
             >
               {tab.label}
@@ -2122,13 +2291,17 @@ export default function AdminPanel() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 lg:p-7">
-          {/* ==================== 1. DASHBOARD + REAL NET PROFIT ==================== */}
+          {/* ==================== 1. DASHBOARD + 7 MASCOTS + REAL NET PROFIT ==================== */}
           {activeTab === 'dashboard' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
+              {/* Header with Mascot #1 (Star Singer) */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h1 className={`text-xl lg:text-2xl font-extrabold tracking-tight ${t.textMain}`}>Overview &amp; Net Profit</h1>
-                  <p className={`text-xs mt-0.5 ${t.textSub}`}>Live revenue, cost-adjusted net profit &amp; store performance</p>
+                <div className="flex items-center gap-3.5">
+                  <MascotSticker id="star_singer" sizeClass="w-12 h-12 sm:w-14 sm:h-14" />
+                  <div>
+                    <h1 className={`text-xl lg:text-2xl font-extrabold tracking-tight ${t.textMain}`}>Overview &amp; Net Profit</h1>
+                    <p className={`text-xs mt-0.5 ${t.textSub}`}>Live revenue, cost-adjusted net profit &amp; store performance</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={() => setChartMode(chartMode === 'monthly' ? 'daily' : 'monthly')} className={`px-3.5 py-2 text-xs ${t.ghostBtn}`}>
@@ -2140,30 +2313,31 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* TOP 3 KPI CARDS */}
+              {/* TOP 3 KPI CARDS WITH MASCOTS #2, #3, #4 */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className={`rounded-2xl overflow-hidden border border-[#0B663F] shadow-[0_8px_24px_rgba(15,125,78,0.18)] flex flex-col ${isDark ? 'bg-[#121821]' : 'bg-white'}`}>
-                  <div className="p-5 bg-gradient-to-br from-[#128A56] via-[#0D6E44] to-[#064328] text-white flex-1">
-                    <div className="flex items-start justify-between">
+                {/* KPI 1 — Mascot #2 (Winking Bot) */}
+                <div className={`rounded-2xl overflow-hidden border border-[#4656E8] shadow-[0_10px_28px_rgba(83,100,247,0.22)] flex flex-col ${isDark ? 'bg-[#121726]' : 'bg-white'}`}>
+                  <div className="p-5 bg-gradient-to-br from-[#5364F7] via-[#4F46E5] to-[#3730A3] text-white flex-1">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white text-[#0F7D4E] flex items-center justify-center text-lg shadow-sm">💎</div>
+                        <MascotSticker id="winking_bot" sizeClass="w-11 h-11" />
                         <div>
                           <p className="text-sm font-bold text-white">Net Profit (All-Time)</p>
-                          <p className="text-[11px] text-emerald-100/80">Revenue: {stats.totalSales.toLocaleString()} Ks</p>
+                          <p className="text-[11px] text-indigo-100/85">Revenue: {stats.totalSales.toLocaleString()} Ks</p>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-white text-[#0F7D4E] text-[10px] font-extrabold">{stats.avgMarginPct}% margin</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white text-[#4F46E5] text-[10px] font-extrabold shrink-0">{stats.avgMarginPct}% margin</span>
                     </div>
                     <div className="mt-5 flex items-baseline gap-2.5 flex-wrap">
                       <p className="text-2xl lg:text-[28px] font-extrabold tracking-tight text-white">
-                        {formatSignedMmk(stats.totalProfit)} <span className="text-sm font-semibold text-emerald-100">Ks</span>
+                        {formatSignedMmk(stats.totalProfit)} <span className="text-sm font-semibold text-indigo-100">Ks</span>
                       </p>
                     </div>
                   </div>
                   <button
                     onClick={() => switchTab('orders')}
                     className={`px-5 py-3 flex items-center justify-between text-xs font-semibold transition-colors ${
-                      isDark ? 'bg-[#121821] hover:bg-[#19212D] text-slate-200' : 'bg-white hover:bg-[#F9FAFB] text-[#374151]'
+                      isDark ? 'bg-[#121726] hover:bg-[#192035] text-slate-200' : 'bg-white hover:bg-[#F9FAFB] text-[#374151]'
                     }`}
                   >
                     <span>See profit breakdown</span>
@@ -2171,17 +2345,18 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
+                {/* KPI 2 — Mascot #3 (Cheering Blob) */}
                 <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${isDark ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#0F7D4E]'}`}>📈</div>
+                        <MascotSticker id="cheering_blob" sizeClass="w-11 h-11" />
                         <div>
                           <p className={`text-sm font-bold ${t.textMain}`}>This Month Profit</p>
                           <p className={`text-[11px] ${t.textSub}`}>Sales: {stats.monthSales.toLocaleString()} Ks</p>
                         </div>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-[#ECFDF5] text-[#059669]'}`}>{stats.doneOrdersCount} done</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-[#ECFDF5] text-[#059669]'}`}>{stats.doneOrdersCount} done</span>
                     </div>
                     <div className="mt-5 flex items-baseline gap-2 flex-wrap">
                       <p className={`text-2xl lg:text-[28px] font-extrabold tracking-tight ${stats.monthProfit < 0 ? 'text-red-500' : t.textAccent}`}>
@@ -2198,17 +2373,18 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
+                {/* KPI 3 — Mascot #4 (Happy Bot) */}
                 <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${isDark ? 'bg-[#19212D] border-[#2A3647]' : 'bg-[#F3F4F6] border-[#E5E7EB]'}`}>🏦</div>
+                        <MascotSticker id="happy_bot" sizeClass="w-11 h-11" />
                         <div>
                           <p className={`text-sm font-bold ${t.textMain}`}>Wallet Deposits</p>
                           <p className={`text-[11px] ${t.textSub}`}>Top Profit: {stats.topGame}</p>
                         </div>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isDark ? 'bg-[#19212D] text-slate-300' : 'bg-[#F3F4F6] text-[#374151]'}`}>{usersList.length} users</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isDark ? 'bg-[#192035] text-slate-300' : 'bg-[#F3F4F8] text-[#374151]'}`}>{usersList.length} users</span>
                     </div>
                     <div className="mt-5 flex items-baseline gap-2 flex-wrap">
                       <p className={`text-2xl lg:text-[28px] font-extrabold tracking-tight ${t.textMain}`}>
@@ -2226,30 +2402,33 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* MIDDLE ROW: WALLETS + CASH FLOW */}
+              {/* MIDDLE ROW: WALLETS (Mascot #5) + CASH FLOW (Mascot #6) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className={`lg:col-span-5 p-5 ${t.card}`}>
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h2 className={`text-base font-bold ${t.textMain}`}>My Wallets &amp; APIs</h2>
-                      <p className={`text-[11px] mt-0.5 ${t.textSub}`}>Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
+                  <div className="flex items-start justify-between mb-4 gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <MascotSticker id="battery_blob" sizeClass="w-10 h-10" className="rounded-xl" />
+                      <div>
+                        <h2 className={`text-base font-bold ${t.textMain}`}>My Wallets &amp; APIs</h2>
+                        <p className={`text-[11px] mt-0.5 ${t.textSub}`}>Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
+                      </div>
                     </div>
-                    <button onClick={() => switchTab('mapping')} className={`px-3 py-1.5 rounded-full text-[11px] ${t.ghostBtn}`}>
-                      + Sync Prices
+                    <button onClick={() => switchTab('mapping')} className={`px-3 py-1.5 rounded-full text-[11px] shrink-0 ${t.ghostBtn}`}>
+                      + Sync
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <div onClick={() => switchTab('fzr')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
+                    <div onClick={() => switchTab('fzr')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-[#5364F7]/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-[10px]">⚡</span>
+                        <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-[10px]">⚡</span>
                         <span className={`text-xs font-bold ${t.textSub}`}>FZR USD</span>
                       </div>
                       <p className={`text-lg font-extrabold ${t.textMain}`}>{fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(2)}` : '---'}</p>
                       <p className="text-[10px] font-bold text-emerald-500 mt-1.5">Active</p>
                     </div>
 
-                    <div onClick={() => switchTab('jcplay')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
+                    <div onClick={() => switchTab('jcplay')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-[#5364F7]/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="w-5 h-5 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center text-[10px]">🎟</span>
                         <span className={`text-xs font-bold ${t.textSub}`}>JCPlay</span>
@@ -2258,7 +2437,7 @@ export default function AdminPanel() {
                       <p className="text-[10px] font-bold text-emerald-500 mt-1.5">Active</p>
                     </div>
 
-                    <div onClick={() => switchTab('orders')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
+                    <div onClick={() => switchTab('orders')} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-[#5364F7]/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-[10px]">₭</span>
                         <span className={`text-xs font-bold ${t.textSub}`}>Today Sales</span>
@@ -2267,7 +2446,7 @@ export default function AdminPanel() {
                       <p className="text-[10px] font-bold text-emerald-500 mt-1.5">{formatSignedMmk(stats.todayProfit)} profit</p>
                     </div>
 
-                    <div onClick={() => { setOrderStatusFilter('pending'); switchTab('orders'); }} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-emerald-500/50`}>
+                    <div onClick={() => { setOrderStatusFilter('pending'); switchTab('orders'); }} className={`${t.innerCard} p-3.5 cursor-pointer hover:border-[#5364F7]/50`}>
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="w-5 h-5 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center text-[10px]">⏳</span>
                         <span className={`text-xs font-bold ${t.textSub}`}>Pending</span>
@@ -2292,23 +2471,26 @@ export default function AdminPanel() {
                   )}
                 </div>
 
-                {/* Cash Flow + Profit Bar Chart */}
+                {/* Cash Flow + Profit Bar Chart with Mascot #6 (Music Blob) */}
                 <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${t.card}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
-                    <div>
-                      <p className={`text-xs font-semibold ${t.textSub}`}>Cash Flow &amp; Profit</p>
-                      <h2 className={`text-2xl lg:text-[28px] font-extrabold tracking-tight mt-0.5 ${t.textMain}`}>
-                        {cashFlowBars.reduce((s, b) => s + b.total, 0).toLocaleString()} <span className={`text-sm font-semibold ${t.textSub}`}>Ks</span>
-                      </h2>
-                      <p className={`text-xs font-bold mt-0.5 ${t.textAccent}`}>
-                        Est. Net Profit: {formatSignedMmk(cashFlowBars.reduce((s, b) => s + b.profit, 0))} Ks
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <MascotSticker id="music_blob" sizeClass="w-11 h-11" />
+                      <div>
+                        <p className={`text-xs font-semibold ${t.textSub}`}>Cash Flow &amp; Profit</p>
+                        <h2 className={`text-2xl lg:text-[28px] font-extrabold tracking-tight mt-0.5 ${t.textMain}`}>
+                          {cashFlowBars.reduce((s, b) => s + b.total, 0).toLocaleString()} <span className={`text-sm font-semibold ${t.textSub}`}>Ks</span>
+                        </h2>
+                        <p className={`text-xs font-bold mt-0.5 ${t.textAccent}`}>
+                          Est. Net Profit: {formatSignedMmk(cashFlowBars.reduce((s, b) => s + b.profit, 0))} Ks
+                        </p>
+                      </div>
                     </div>
-                    <div className={`flex items-center gap-1 p-1 rounded-full border ${isDark ? 'bg-[#19212D] border-[#263141]' : 'bg-[#F3F4F6] border-[#EAECEF]'}`}>
-                      <button onClick={() => { setChartMode('daily'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'daily' ? 'bg-[#0F7D4E] text-white' : t.textSub}`}>
+                    <div className={`flex items-center gap-1 p-1 rounded-full border shrink-0 ${isDark ? 'bg-[#192035] border-[#283350]' : 'bg-[#F3F4F8] border-[#EAECEF]'}`}>
+                      <button onClick={() => { setChartMode('daily'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'daily' ? 'bg-[#5364F7] text-white' : t.textSub}`}>
                         Daily
                       </button>
-                      <button onClick={() => { setChartMode('monthly'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'monthly' ? 'bg-[#0F7D4E] text-white' : t.textSub}`}>
+                      <button onClick={() => { setChartMode('monthly'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'monthly' ? 'bg-[#5364F7] text-white' : t.textSub}`}>
                         • Monthly
                       </button>
                     </div>
@@ -2334,7 +2516,7 @@ export default function AdminPanel() {
                             className="flex flex-col items-center justify-end h-full relative group cursor-pointer"
                           >
                             {isHighlighted && (
-                              <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] border border-slate-700 text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
+                              <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-20 bg-[#181A1F] border border-indigo-500/40 text-white rounded-xl px-3 py-2 shadow-lg whitespace-nowrap pointer-events-none">
                                 <p className="text-[9px] text-slate-400 font-medium">{bar.fullLabel}</p>
                                 <div className="flex justify-between gap-3 text-[11px] font-bold mt-0.5">
                                   <span className="text-slate-300">Sales</span>
@@ -2352,14 +2534,14 @@ export default function AdminPanel() {
                                 className={`w-full max-w-[48px] rounded-t-xl transition-all duration-300 relative ${
                                   isHighlighted
                                     ? isDark
-                                      ? 'bg-gradient-to-b from-emerald-400 via-emerald-600 to-emerald-950/60'
-                                      : 'bg-gradient-to-b from-[#0E7D4E] via-[#2B9A69] to-[#D1EFE0]'
+                                      ? 'bg-gradient-to-b from-[#6C7BFF] via-[#5364F7] to-[#1E2452]'
+                                      : 'bg-gradient-to-b from-[#5364F7] via-[#7A87FF] to-[#E0E4FF]'
                                     : isDark
-                                      ? 'bg-gradient-to-b from-[#263547] to-[#161F2B] group-hover:from-emerald-800'
-                                      : 'bg-gradient-to-b from-[#E3EBE6] to-[#F3F6F4] group-hover:from-[#C4E0D1]'
+                                      ? 'bg-gradient-to-b from-[#252E4A] to-[#151B2E] group-hover:from-[#3B4978]'
+                                      : 'bg-gradient-to-b from-[#E5E8F5] to-[#F4F5FA] group-hover:from-[#CBD2F6]'
                                 }`}
                               >
-                                {isHighlighted && <span className="w-3 h-3 rounded-full bg-[#10B981] border-2 border-white shadow-md absolute -top-1.5 left-1/2 -translate-x-1/2" />}
+                                {isHighlighted && <span className="w-3 h-3 rounded-full bg-[#5364F7] border-2 border-white shadow-md absolute -top-1.5 left-1/2 -translate-x-1/2" />}
                               </div>
                             </div>
                             <span className={`text-[11px] font-semibold ${isHighlighted ? `${t.textMain} font-bold` : t.textMuted}`}>{bar.label}</span>
@@ -2371,10 +2553,13 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* RECENT ACTIVITIES */}
+              {/* RECENT ACTIVITIES WITH MASCOT #7 (Gamer Bot) */}
               <div className={`${t.card} overflow-hidden`}>
                 <div className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b ${t.softDivider}`}>
-                  <h2 className={`text-base font-bold ${t.textMain}`}>Recent Activities</h2>
+                  <div className="flex items-center gap-2.5">
+                    <MascotSticker id="gamer_bot" sizeClass="w-9 h-9" className="rounded-xl" />
+                    <h2 className={`text-base font-bold ${t.textMain}`}>Recent Activities</h2>
+                  </div>
                   <div className="flex items-center gap-2">
                     <input type="text" placeholder="🔍 Search order, ID, game..." value={dashActivitySearch} onChange={(e) => setDashActivitySearch(e.target.value)} className={`px-3 py-2 text-xs sm:w-60 ${t.input}`} />
                     <button onClick={() => switchTab('orders')} className={`px-3.5 py-2 text-xs shrink-0 ${t.ghostBtn}`}>View All →</button>
@@ -2408,7 +2593,7 @@ export default function AdminPanel() {
                             </td>
                             <td className="py-3.5 px-4 font-mono text-[11px]">
                               <p className={t.textMain}>{order.player_id}</p>
-                              {order.zone_id && <p className={`text-[10px] truncate max-w-[140px] ${t.textAccent}`}>{order.zone_id}</p>}
+                              {order.zone_id && <p className={`text-[10px] truncate max-w-[140px] ${t.textBrand}`}>{order.zone_id}</p>}
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <p className={`font-bold ${t.textMain}`}>{Number(order.price).toLocaleString()} Ks</p>
@@ -2458,11 +2643,9 @@ export default function AdminPanel() {
                       onClick={() => { setOrderStatusFilter(st); setOrderPage(1); }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${
                         orderStatusFilter === st
-                          ? isDark
-                            ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
-                            : 'bg-[#181A1F] border-[#181A1F] text-white'
+                          ? 'bg-[#5364F7] border-[#5364F7] text-white'
                           : isDark
-                            ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                            ? 'bg-[#192035] border-[#283350] text-slate-300'
                             : 'bg-white border-[#E5E7EB] text-[#4B5563]'
                       }`}
                     >
@@ -2533,7 +2716,7 @@ export default function AdminPanel() {
                             )}
                             {order.status === 'pending' && (
                               <>
-                                <button onClick={() => approveOrderForBot(order)} className="px-2.5 py-1.5 rounded-lg bg-[#0F7D4E] text-white text-xs font-semibold">🤖 Auto</button>
+                                <button onClick={() => approveOrderForBot(order)} className="px-2.5 py-1.5 rounded-lg bg-[#5364F7] text-white text-xs font-semibold">🤖 Auto</button>
                                 <button onClick={() => markAsDone(order.id)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${t.noticeOk}`}>✓</button>
                               </>
                             )}
@@ -2569,11 +2752,9 @@ export default function AdminPanel() {
                       onClick={() => { setWalletStatusFilter(st); setWalletPage(1); }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border ${
                         walletStatusFilter === st
-                          ? isDark
-                            ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
-                            : 'bg-[#181A1F] border-[#181A1F] text-white'
+                          ? 'bg-[#5364F7] border-[#5364F7] text-white'
                           : isDark
-                            ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                            ? 'bg-[#192035] border-[#283350] text-slate-300'
                             : 'bg-white border-[#E5E7EB] text-[#4B5563]'
                       }`}
                     >
@@ -2679,7 +2860,7 @@ export default function AdminPanel() {
                     <p className={`text-xs mt-0.5 ${t.textSub}`}>Item တစ်ခုချင်းစီ ဈေးနှုန်းပြင်ခြင်းနှင့် In Stock / Out of Stock ပိတ်/ဖွင့်နိုင်ပါသည်</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={importAllFzrItems} disabled={isImportingAllFzr || isSyncingFzrPrices} className={`px-4 py-2.5 text-xs ${t.emeraldBtn}`}>{isImportingAllFzr ? 'Importing...' : '📥 Import All FZR'}</button>
+                    <button onClick={importAllFzrItems} disabled={isImportingAllFzr || isSyncingFzrPrices} className={`px-4 py-2.5 text-xs ${t.brandBtn}`}>{isImportingAllFzr ? 'Importing...' : '📥 Import All FZR'}</button>
                     <button onClick={syncLiveFzrPricesNow} disabled={isSyncingFzrPrices || isImportingAllFzr} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{isSyncingFzrPrices ? 'Syncing...' : '🔄 Sync Live'}</button>
                     <button onClick={handleSavePrices} disabled={isSaving} className={`px-5 py-2.5 text-xs ${t.darkBtn}`}>{isSaving ? 'Saving...' : '💾 Save Prices'}</button>
                   </div>
@@ -2717,11 +2898,9 @@ export default function AdminPanel() {
                         onClick={() => setPriceGroupFilter(pill.id as any)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                           priceGroupFilter === pill.id
-                            ? isDark
-                              ? 'bg-[#0F7D4E] border-[#0F7D4E] text-white'
-                              : 'bg-[#181A1F] border-[#181A1F] text-white'
+                            ? 'bg-[#5364F7] border-[#5364F7] text-white'
                             : isDark
-                              ? 'bg-[#19212D] border-[#263141] text-slate-300'
+                              ? 'bg-[#192035] border-[#283350] text-slate-300'
                               : 'bg-white border-[#E5E7EB] text-[#4B5563]'
                         }`}
                       >
@@ -2742,7 +2921,7 @@ export default function AdminPanel() {
 
                     return (
                       <div key={categoryKey} className={`border rounded-xl overflow-hidden ${t.surface}`}>
-                        <div className={`w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 ${isDark ? 'bg-[#161E29]' : 'bg-[#FAFBFD]'}`}>
+                        <div className={`w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 ${isDark ? 'bg-[#161D30]' : 'bg-[#FAFBFD]'}`}>
                           <button type="button" onClick={() => setExpandedCategory(isOpen ? null : categoryKey)} className="text-left flex-1">
                             <h3 className={`font-bold text-sm ${t.textMain}`}>{categoryNames[categoryKey] || formatCategoryDisplayName(categoryKey)}</h3>
                             <p className={`text-[11px] font-mono ${t.textSub}`}>{categoryKey}</p>
@@ -2869,7 +3048,7 @@ export default function AdminPanel() {
                     </div>
                   </div>
 
-                  <button onClick={() => saveStoreSettings()} disabled={savingSettings} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>
+                  <button onClick={() => saveStoreSettings()} disabled={savingSettings} className={`w-full py-3 text-xs ${t.brandBtn}`}>
                     {savingSettings ? 'Saving...' : '💾 Save Storefront Controls'}
                   </button>
                 </div>
@@ -3115,10 +3294,10 @@ export default function AdminPanel() {
                           <p className={`text-[11px] font-bold uppercase ${t.textSub}`}>Base Cost (အရင်း)</p>
                           <p className={`text-2xl font-extrabold mt-1 ${t.textMain}`}>{costMmk > 0 ? costMmk.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 0} Ks</p>
                         </div>
-                        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-md">
+                        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#5364F7] to-[#3730A3] text-white shadow-md">
                           <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-bold text-emerald-100 uppercase">Net Profit (အမြတ်ငွေ)</p>
-                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#0F7D4E]">{pct}%</span>
+                            <p className="text-[11px] font-bold text-indigo-100 uppercase">Net Profit (အမြတ်ငွေ)</p>
+                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-[#4F46E5]">{pct}%</span>
                           </div>
                           <p className="text-3xl font-extrabold mt-1.5">{formatSignedMmk(profit)} Ks</p>
                         </div>
@@ -3141,7 +3320,7 @@ export default function AdminPanel() {
                   <button type="button" onClick={() => setAnnType('system')} className={`py-2.5 rounded-xl border text-xs font-bold ${annType === 'system' ? t.noticeOk : t.ghostBtn}`}>ℹ️ System Update</button>
                 </div>
                 <textarea value={annMessage} onChange={(e) => setAnnMessage(e.target.value)} placeholder="Detailed Message..." rows={5} className={`w-full px-4 py-3 text-sm ${t.input}`} required />
-                <button type="submit" disabled={isSendingAnn} className={`w-full py-3 text-sm ${t.emeraldBtn}`}>{isSendingAnn ? 'Sending...' : '📢 Send Broadcast Now'}</button>
+                <button type="submit" disabled={isSendingAnn} className={`w-full py-3 text-sm ${t.brandBtn}`}>{isSendingAnn ? 'Sending...' : '📢 Send Broadcast Now'}</button>
               </form>
             </div>
           )}
@@ -3150,8 +3329,8 @@ export default function AdminPanel() {
           {activeTab === 'jcplay' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-sm">
-                  <p className="text-[11px] font-bold uppercase text-emerald-100">JCPlay Balance (USD)</p>
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#5364F7] to-[#3730A3] text-white shadow-sm">
+                  <p className="text-[11px] font-bold uppercase text-indigo-100">JCPlay Balance (USD)</p>
                   <p className="text-3xl font-extrabold mt-1.5">{jcBalanceUsd !== null ? `$${jcBalanceUsd.toFixed(3)}` : '---'}</p>
                 </div>
                 <div className={`p-5 ${t.card}`}>
@@ -3189,14 +3368,14 @@ export default function AdminPanel() {
                         className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                           selected
                             ? isDark
-                              ? 'bg-emerald-500/15 border-emerald-500'
-                              : 'bg-[#ECFDF5] border-[#0F7D4E]'
+                              ? 'bg-[#5364F7]/20 border-[#6374FF]'
+                              : 'bg-[#EEF0FF] border-[#5364F7]'
                             : t.innerCard
                         }`}
                       >
                         <div className={`flex justify-between text-xs font-bold ${t.textMain}`}>
                           <span>{p.spu}</span>
-                          <span className={`font-mono ${t.textAccent}`}>${costUsd.toFixed(3)}</span>
+                          <span className={`font-mono ${t.textBrand}`}>${costUsd.toFixed(3)}</span>
                         </div>
                         <div className={`mt-2 pt-2 border-t flex justify-between text-[11px] ${t.softDivider}`}>
                           <span className={t.textSub}>Sell: <strong className={t.textMain}>{sellMmk.toLocaleString()} Ks</strong></span>
@@ -3214,7 +3393,7 @@ export default function AdminPanel() {
                     {jcProducts.map((p: any) => <option key={p.id} value={String(p.id)}>{p.spu} (${Number(p.price || 0).toFixed(3)})</option>)}
                   </select>
                   <input type="text" value={jcAccountInfo} onChange={(e) => setJcAccountInfo(e.target.value)} className={`w-full px-3.5 py-2.5 text-xs font-semibold ${t.input}`} />
-                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>{jcOrdering ? 'Buying...' : 'Buy Now & Get Code'}</button>
+                  <button type="submit" disabled={jcOrdering || !jcSelectedPkgId} className={`w-full py-3 text-xs ${t.brandBtn}`}>{jcOrdering ? 'Buying...' : 'Buy Now & Get Code'}</button>
                   {jcIssuedCodes.length > 0 && (
                     <div className={`p-4 rounded-xl space-y-2 ${t.noticeOk}`}>
                       {jcIssuedCodes.map((code, i) => <div key={i} className={`p-2 rounded-lg font-mono text-xs font-extrabold select-all break-all ${t.preBox}`}>{code}</div>)}
@@ -3241,8 +3420,8 @@ export default function AdminPanel() {
           {activeTab === 'fzr' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#128A56] to-[#064328] text-white shadow-sm">
-                  <p className="text-[11px] font-bold uppercase text-emerald-100">FazerCards Balance (USD)</p>
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#5364F7] to-[#3730A3] text-white shadow-sm">
+                  <p className="text-[11px] font-bold uppercase text-indigo-100">FazerCards Balance (USD)</p>
                   <p className="text-3xl font-extrabold mt-1.5">{fzrBalanceUsd !== null ? `$${fzrBalanceUsd.toFixed(3)}` : '---'}</p>
                 </div>
                 <div className={`p-5 flex items-center justify-between gap-4 ${t.card}`}>
@@ -3276,7 +3455,7 @@ export default function AdminPanel() {
                     <input type="text" placeholder="Zone ID" value={fzrField2} onChange={(e) => setFzrField2(e.target.value)} className={`px-3 py-2 text-xs ${t.input}`} />
                     <input type="text" placeholder="Extra" value={fzrField3} onChange={(e) => setFzrField3(e.target.value)} className={`px-3 py-2 text-xs ${t.input}`} />
                   </div>
-                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${t.emeraldBtn}`}>{fzrOrdering ? 'Submitting...' : 'Submit Auto Top-up Order'}</button>
+                  <button type="submit" disabled={fzrOrdering} className={`w-full py-3 text-xs ${t.brandBtn}`}>{fzrOrdering ? 'Submitting...' : 'Submit Auto Top-up Order'}</button>
                   {fzrOrderResult && <pre className={`p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-56 ${t.preBox}`}>{JSON.stringify(fzrOrderResult, null, 2)}</pre>}
                 </form>
                 <div className={`p-5 space-y-4 ${t.card}`}>
@@ -3317,7 +3496,7 @@ export default function AdminPanel() {
                   </p>
                 ) : null}
 
-                <button onClick={() => runSlipCheck(false)} disabled={slipCheckLoading} className={`w-full py-2.5 text-xs ${t.emeraldBtn}`}>
+                <button onClick={() => runSlipCheck(false)} disabled={slipCheckLoading} className={`w-full py-2.5 text-xs ${t.brandBtn}`}>
                   {slipCheckLoading ? 'Scanning Receipt...' : '🤖 AI Auto-Scan Slip & Check Duplicate'}
                 </button>
 
