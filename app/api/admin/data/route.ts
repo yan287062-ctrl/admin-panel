@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdminSupabase, verifyAdminRequest } from '../../../lib/admin-auth';
+import { getAdminSupabase, verifyAdminRequest } from '../../../../lib/admin-auth';
 
 const ALLOWED_ORDER_STATUSES = new Set(['pending', 'approved', 'done', 'success', 'refunded', 'failed']);
 
