@@ -4,6 +4,15 @@ import { verifyAdminRequest } from '../../../../lib/admin-auth';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
+async function safeJson(res: Response) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { ok: false, error: text.slice(0, 300) || `HTTP ${res.status}` };
+  }
+}
+
 export async function GET(request: Request) {
   const session = await verifyAdminRequest(request);
   if (!session.valid) {
@@ -32,7 +41,7 @@ export async function GET(request: Request) {
         cache: 'no-store',
       }
     );
-    const data = await res.json();
+    const data = await safeJson(res);
     return NextResponse.json(data, { status: res.status });
   } catch (err: any) {
     return NextResponse.json({ ok: false, error: err?.message || 'Proxy error' }, { status: 500 });
@@ -61,7 +70,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify(body),
     });
-    const data = await res.json();
+    const data = await safeJson(res);
     return NextResponse.json(data, { status: res.status });
   } catch (err: any) {
     return NextResponse.json({ ok: false, error: err?.message || 'Proxy error' }, { status: 500 });

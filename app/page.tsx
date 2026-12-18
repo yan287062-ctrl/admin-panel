@@ -788,21 +788,42 @@ export default function AdminPanel() {
     } catch {}
   };
 
-  const fetchJcplayData = async (productCode = jcSelectedProduct) => {
+  const fetchJcplayData = async (productCode = jcSelectedProduct, forceRefresh = false) => {
     setJcLoadingPrices(true);
     setJcStatusMsg('');
     try {
-      const res = await fetch(`https://painggyishop.cyou/api/jcplay/prices?product=${encodeURIComponent(productCode)}`);
+      const refreshQuery = forceRefresh ? '&refresh=1' : '';
+      const res = await fetch(
+        `/api/admin/jcplay?product=${encodeURIComponent(productCode)}${refreshQuery}`,
+        { credentials: 'same-origin', cache: 'no-store' }
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setJcStatusMsg(data.error || 'JCPlay Live data ဆွဲယူ၍ မရပါ။');
         return;
       }
-      const points = Number(data?.pointsRes?.data?.smile_points ?? data?.pointsRes?.smile_points ?? 0);
-      setJcBalanceUsd(points);
-      const list = data?.listRes?.data?.product || [];
+
+      const rawPoints =
+        data?.pointsRes?.data?.smile_points ??
+        data?.balanceRes?.data?.smile_points ??
+        data?.pointsRes?.smile_points;
+      if (rawPoints !== undefined && rawPoints !== null && !Number.isNaN(Number(rawPoints))) {
+        setJcBalanceUsd(Number(rawPoints));
+      }
+
+      const rawListData = data?.listRes?.data;
+      const list = Array.isArray(rawListData?.data?.product)
+        ? rawListData.data.product
+        : Array.isArray(rawListData?.product)
+          ? rawListData.product
+          : [];
+
       setJcProducts(list);
       setJcSelectedPkgId(list.length > 0 ? String(list[0].id) : '');
+
+      if (data?.listRes?.status && data.listRes.status !== 200) {
+        setJcStatusMsg(`⚠️ JCPlay List Error (${data.listRes.status}): ${rawListData?.message || 'Unavailable'}`);
+      }
     } catch (err: any) {
       setJcStatusMsg('Error: ' + err.message);
     } finally {
@@ -1651,18 +1672,30 @@ export default function AdminPanel() {
         }),
       });
       const data = await res.json();
+
+      if (res.status === 202 || data?.pending) {
+        const pendingReqId = String(data?.requestId || data?.orderId || '');
+        if (pendingReqId) {
+          setJcLastOrderId(pendingReqId);
+          setJcQueryOrderId(pendingReqId);
+        }
+        setJcStatusMsg(`⏳ Order Processing ဖြစ်နေပါသည် (ReqID: ${pendingReqId}) — ညာဘက် Query ခလုတ်နှိပ်ပြီး ခဏအကြာ ပြန်စစ်ပါ။`);
+        return;
+      }
+
       if (!res.ok || !data.ok) {
         setJcStatusMsg('❌ ' + (data.error || 'Order မအောင်မြင်ပါ'));
         return;
       }
+
       setJcIssuedCodes(data.codes || []);
-      const oid = String(data.orderId || data.requestId || data.raw?.data?.order_id || '');
-      if (oid) {
-        setJcLastOrderId(oid);
-        setJcQueryOrderId(oid);
+      const reqId = String(data.requestId || data.orderId || data.raw?.data?.order_id || '');
+      if (reqId) {
+        setJcLastOrderId(reqId);
+        setJcQueryOrderId(reqId);
       }
       setJcStatusMsg('✅ JCPlay Order အောင်မြင်ပါပြီ!');
-      fetchJcplayData(jcSelectedProduct);
+      fetchJcplayData(jcSelectedProduct, true);
     } catch (err: any) {
       setJcStatusMsg('❌ Error: ' + err.message);
     } finally {
@@ -1682,7 +1715,17 @@ export default function AdminPanel() {
       });
       const data = await res.json();
       setJcQueryResult(data);
-      setJcStatusMsg(data.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ Query မအောင်မြင်ပါ။');
+      const foundCodes: string[] = Array.isArray(data?.data?.codes) ? data.data.codes : [];
+      if (foundCodes.length > 0) {
+        setJcIssuedCodes(foundCodes);
+        setJcStatusMsg(`✅ Order အောင်မြင်ပါပြီ! Code ${foundCodes.length} ခု ရရှိပါပြီ။`);
+      } else if (data?.status === 202) {
+        setJcStatusMsg('⏳ Supplier ဘက်တွင် Processing ဖြစ်နေဆဲပါ — စက္ကန့်အနည်းငယ်အကြာ ပြန်နှိပ်စစ်ပါ။');
+      } else {
+        setJcStatusMsg(
+          data.ok ? '✅ Order Status ရရှိပါပြီ။' : '❌ ' + (data?.data?.message || data?.error || 'Query မအောင်မြင်ပါ။')
+        );
+      }
     } catch (err: any) {
       setJcStatusMsg('❌ Error: ' + err.message);
     }
@@ -2539,7 +2582,7 @@ export default function AdminPanel() {
                         Daily
                       </button>
                       <button onClick={() => { setChartMode('monthly'); setHoveredBarIdx(null); }} className={`px-3 py-1 rounded-full text-[11px] font-bold ${chartMode === 'monthly' ? 'bg-[#5364F7] text-white' : t.textSub}`}>
-                        • Monthly
+                        Monthly
                       </button>
                     </div>
                   </div>
@@ -3393,15 +3436,17 @@ export default function AdminPanel() {
               {jcStatusMsg && <div className={`p-3.5 rounded-xl text-xs font-semibold ${t.noticeOk}`}>{jcStatusMsg}</div>}
               <div className={`p-5 space-y-4 ${t.card}`}>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <select value={jcSelectedProduct} onChange={(e) => { setJcSelectedProduct(e.target.value); fetchJcplayData(e.target.value); }} className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
-                    <option value="smileonecode">smileonecode (Smile One Code)</option>
+                  <select value={jcSelectedProduct} onChange={(e) => { setJcSelectedProduct(e.target.value); fetchJcplayData(e.target.value, false); }} className={`flex-1 px-3.5 py-2.5 text-xs font-semibold ${t.input}`}>
+                    <option value="smileonecode">smileonecode (Smile One Code BR)</option>
+                    <option value="smilecodeph">smilecodeph (Smile One Code PH)</option>
+                    <option value="smilecoderu">smilecoderu (Smile One Code RU)</option>
                     <option value="smilecoinbr">smilecoinbr (Smile Coin BR)</option>
                     <option value="smilecoinph">smilecoinph (Smile Coin PH)</option>
                     <option value="smilecoinru">smilecoinru (Smile Coin RU)</option>
                     <option value="hokbr">hokbr (Honor of Kings BR)</option>
                     <option value="pubgmobileph">pubgmobileph (PUBG Mobile PH)</option>
                   </select>
-                  <button onClick={() => fetchJcplayData()} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : '🔄 Refresh'}</button>
+                  <button onClick={() => fetchJcplayData(jcSelectedProduct, true)} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : '🔄 Refresh Live'}</button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {jcProducts.map((p: any) => {
