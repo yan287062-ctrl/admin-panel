@@ -526,12 +526,13 @@ export default function AdminPanel() {
   const [adjustAmount, setAdjustAmount] = useState('');
   const [isAdjustingWallet, setIsAdjustingWallet] = useState(false);
 
-  // JCPlay States
+  // JCPlay States (String inputs so user can clear & edit freely)
   const [jcSelectedProduct, setJcSelectedProduct] = useState('smileonecode');
   const [jcProducts, setJcProducts] = useState<any[]>([]);
   const [jcBalanceUsd, setJcBalanceUsd] = useState<number | null>(null);
-  const [jcRateMmk, setJcRateMmk] = useState(4500);
-  const [jcProfitPct, setJcProfitPct] = useState(3);
+  const [jcRateMmk, setJcRateMmk] = useState('4500');
+  const [jcProfitPct, setJcProfitPct] = useState('3');
+  const [jcSavingToSite, setJcSavingToSite] = useState(false);
   const [jcLoadingPrices, setJcLoadingPrices] = useState(false);
   const [jcSelectedPkgId, setJcSelectedPkgId] = useState('');
   const [jcAccountInfo, setJcAccountInfo] = useState('Admin Direct Order');
@@ -1646,6 +1647,46 @@ export default function AdminPanel() {
     }
   };
 
+  const handleSaveJcplayPricesToWebsite = async () => {
+    const rate = Number(jcRateMmk);
+    const margin = Number(jcProfitPct) || 0;
+    if (!rate || rate < 1000) {
+      return alert('Rate ကို မှန်ကန်စွာ ထည့်ပေးပါ (ဥပမာ 4500)');
+    }
+    if (jcSelectedProduct !== 'smileonecode' || jcProducts.length === 0) {
+      return alert('smileonecode Package စာရင်း အရင်တင်ထားပေးပါ။');
+    }
+    setJcSavingToSite(true);
+    setJcStatusMsg('');
+    try {
+      const mappedItems = jcProducts.map((p: any) => {
+        const costUsd = Number(p.price || 0);
+        const sellMmk = Math.ceil((costUsd * rate * (1 + margin / 100)) / 100) * 100;
+        return {
+          id: `smileCoin__${String(p.id)}`,
+          offer_id: String(p.id),
+          name: `${p.spu} Smile Coin Code`,
+          price: sellMmk,
+          bonus: 'Instant Auto Code',
+          base_usd: costUsd,
+        };
+      });
+      const updatedPrices = { ...gamePrices, smileCoin: mappedItems };
+      setGamePrices(updatedPrices);
+      await adminMutation({
+        action: 'save_prices',
+        items: buildDedupedItemsPayload(updatedPrices),
+      });
+      setJcStatusMsg(
+        `✅ Smile Coin ဈေး ${mappedItems.length} ခုကို Website ပေါ်သို့ တိုက်ရိုက်ပြောင်းသိမ်းပြီးပါပြီ! (Rate: ${rate} Ks, Margin: ${margin}%)`
+      );
+    } catch (err: any) {
+      setJcStatusMsg('❌ Save Error: ' + err.message);
+    } finally {
+      setJcSavingToSite(false);
+    }
+  };
+
   const handleJcplayDirectOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!jcSelectedPkgId) return alert('Package တစ်ခု ရွေးချယ်ပါ။');
@@ -1655,7 +1696,9 @@ export default function AdminPanel() {
     setJcIssuedCodes([]);
     setJcStatusMsg('');
     try {
-      const sellMmk = Math.ceil((Number(chosen.price || 0) * jcRateMmk * (1 + jcProfitPct / 100)) / 100) * 100;
+      const rateNum = Number(jcRateMmk) || 4500;
+      const profitNum = Number(jcProfitPct) || 0;
+      const sellMmk = Math.ceil((Number(chosen.price || 0) * rateNum * (1 + profitNum / 100)) / 100) * 100;
       const res = await fetch('/api/admin/jcplay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3426,11 +3469,25 @@ export default function AdminPanel() {
                 </div>
                 <div className={`p-5 ${t.card}`}>
                   <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Rate (MMK / USD)</label>
-                  <input type="number" value={jcRateMmk} onChange={(e) => setJcRateMmk(Number(e.target.value) || 4500)} className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`} />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="4500"
+                    value={jcRateMmk}
+                    onChange={(e) => setJcRateMmk(e.target.value.replace(/[^0-9]/g, ''))}
+                    className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`}
+                  />
                 </div>
                 <div className={`p-5 ${t.card}`}>
                   <label className={`block text-[11px] font-bold uppercase mb-1.5 ${t.textSub}`}>Profit Margin (%)</label>
-                  <input type="number" value={jcProfitPct} onChange={(e) => setJcProfitPct(Number(e.target.value) || 0)} className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`} />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="3"
+                    value={jcProfitPct}
+                    onChange={(e) => setJcProfitPct(e.target.value.replace(/[^0-9.]/g, ''))}
+                    className={`w-full px-3.5 py-2 text-sm font-bold ${t.input}`}
+                  />
                 </div>
               </div>
               {jcStatusMsg && <div className={`p-3.5 rounded-xl text-xs font-semibold ${t.noticeOk}`}>{jcStatusMsg}</div>}
@@ -3446,13 +3503,20 @@ export default function AdminPanel() {
                     <option value="hokbr">hokbr (Honor of Kings BR)</option>
                     <option value="pubgmobileph">pubgmobileph (PUBG Mobile PH)</option>
                   </select>
-                  <button onClick={() => fetchJcplayData(jcSelectedProduct, true)} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : '🔄 Refresh Live'}</button>
+                  <button type="button" onClick={() => fetchJcplayData(jcSelectedProduct, true)} disabled={jcLoadingPrices} className={`px-4 py-2.5 text-xs ${t.ghostBtn}`}>{jcLoadingPrices ? 'Loading...' : '🔄 Refresh Live'}</button>
+                  {jcSelectedProduct === 'smileonecode' && (
+                    <button type="button" onClick={handleSaveJcplayPricesToWebsite} disabled={jcSavingToSite || jcProducts.length === 0} className={`px-4 py-2.5 text-xs ${t.brandBtn}`}>
+                      {jcSavingToSite ? 'Saving...' : '💾 Save to Website'}
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {jcProducts.map((p: any) => {
+                    const rateNum = Number(jcRateMmk) || 0;
+                    const profitNum = Number(jcProfitPct) || 0;
                     const costUsd = Number(p.price || 0);
-                    const sellMmk = Math.ceil((costUsd * jcRateMmk * (1 + jcProfitPct / 100)) / 100) * 100;
-                    const profitMmk = sellMmk - Math.ceil(costUsd * jcRateMmk);
+                    const sellMmk = Math.ceil((costUsd * rateNum * (1 + profitNum / 100)) / 100) * 100;
+                    const profitMmk = sellMmk - Math.ceil(costUsd * rateNum);
                     const selected = String(p.id) === String(jcSelectedPkgId);
                     return (
                       <div
