@@ -16,49 +16,125 @@ type AdminTab =
   | 'jcplay'
   | 'fzr';
 
-type MascotId =
-  | 'star_singer'
-  | 'winking_bot'
-  | 'cheering_blob'
-  | 'happy_bot'
-  | 'battery_blob'
-  | 'music_blob'
-  | 'gamer_bot';
+type SectionIconId =
+  | 'store'
+  | 'overview'
+  | 'net_profit'
+  | 'month_profit'
+  | 'wallet_deposits'
+  | 'wallets_apis'
+  | 'cash_flow'
+  | 'recent_activities';
 
-const MASCOT_SPRITES: Record<
-  MascotId,
-  { sheet: string; bgSize: string; bgPos: string; label: string }
-> = {
-  star_singer: { sheet: '/mascots-1.jpg', bgSize: '330% auto', bgPos: '30.6% 75.9%', label: 'Star Mascot' },
-  music_blob: { sheet: '/mascots-1.jpg', bgSize: '350% auto', bgPos: '50% 46.2%', label: 'Music Mascot' },
-  cheering_blob: { sheet: '/mascots-1.jpg', bgSize: '420% auto', bgPos: '84.1% 47%', label: 'Cheer Mascot' },
-  battery_blob: { sheet: '/mascots-1.jpg', bgSize: '420% auto', bgPos: '15.9% 19.6%', label: 'Power Mascot' },
-  winking_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '17.9% 21.2%', label: 'Wink Bot' },
-  happy_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '82.1% 21.2%', label: 'Happy Bot' },
-  gamer_bot: { sheet: '/mascots-2.jpg', bgSize: '450% auto', bgPos: '50% 74.6%', label: 'Gamer Bot' },
-};
-
-function MascotSticker({
+function SectionIcon({
   id,
+  isDark,
   sizeClass = 'w-11 h-11',
   className = '',
 }: {
-  id: MascotId;
+  id: SectionIconId;
+  isDark: boolean;
   sizeClass?: string;
   className?: string;
 }) {
-  const m = MASCOT_SPRITES[id];
+  const styles: Record<SectionIconId, string> = {
+    store: isDark
+      ? 'bg-[#5364F7]/20 text-[#8B98FF] border border-[#5364F7]/30'
+      : 'bg-[#EEF0FF] text-[#5364F7] border border-[#5364F7]/20',
+    overview:
+      'bg-gradient-to-br from-[#5364F7] to-[#635BFF] text-white shadow-[0_6px_18px_rgba(83,100,247,0.32)]',
+    net_profit:
+      'bg-white/15 text-white border border-white/25 backdrop-blur-sm',
+    month_profit: isDark
+      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+      : 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]',
+    wallet_deposits: isDark
+      ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+      : 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]',
+    wallets_apis: isDark
+      ? 'bg-violet-500/15 text-violet-400 border border-violet-500/30'
+      : 'bg-[#F5F3FF] text-[#7C3AED] border border-[#DDD6FE]',
+    cash_flow: isDark
+      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+      : 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]',
+    recent_activities: isDark
+      ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
+      : 'bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE]',
+  };
+
+  const icons: Record<SectionIconId, React.ReactNode> = {
+    store: (
+      <>
+        <path d="M3 9l1.5-5h15L21 9" />
+        <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+        <path d="M10 21v-5a2 2 0 0 1 4 0v5" />
+      </>
+    ),
+    overview: (
+      <>
+        <path d="M3 3v18h18" />
+        <rect x="7" y="12" width="3" height="6" rx="1" />
+        <rect x="12" y="8" width="3" height="10" rx="1" />
+        <rect x="17" y="5" width="3" height="13" rx="1" />
+      </>
+    ),
+    net_profit: (
+      <>
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+        <polyline points="16 7 22 7 22 13" />
+      </>
+    ),
+    month_profit: (
+      <>
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+        <path d="M9 15l2 2 4-4" />
+      </>
+    ),
+    wallet_deposits: (
+      <>
+        <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+        <circle cx="16.5" cy="13.5" r="1.5" fill="currentColor" stroke="none" />
+      </>
+    ),
+    wallets_apis: (
+      <>
+        <rect x="2" y="3" width="20" height="8" rx="2" />
+        <rect x="2" y="13" width="20" height="8" rx="2" />
+        <line x1="6" y1="7" x2="6.01" y2="7" />
+        <line x1="6" y1="17" x2="6.01" y2="17" />
+        <line x1="10" y1="7" x2="18" y2="7" />
+        <line x1="10" y1="17" x2="14" y2="17" />
+      </>
+    ),
+    cash_flow: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+    recent_activities: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </>
+    ),
+  };
+
   return (
     <div
-      title={m.label}
-      aria-label={m.label}
-      className={`${sizeClass} rounded-2xl bg-[#F2F3FA] bg-no-repeat shrink-0 shadow-[0_4px_14px_rgba(83,100,247,0.22)] ring-2 ring-white/80 hover:scale-110 transition-transform duration-200 ${className}`}
-      style={{
-        backgroundImage: `url('${m.sheet}')`,
-        backgroundSize: m.bgSize,
-        backgroundPosition: m.bgPos,
-      }}
-    />
+      className={`${sizeClass} rounded-2xl flex items-center justify-center shrink-0 ${styles[id]} ${className}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-5 h-5"
+      >
+        {icons[id]}
+      </svg>
+    </div>
   );
 }
 
@@ -1881,7 +1957,7 @@ export default function AdminPanel() {
     );
   }
 
-  // ==================== SPLIT-CARD BLUEBERRY LOGIN PAGE (MATCHING DESIGN #1 + LOGO #2 + MASCOTS) ====================
+  // ==================== SPLIT-CARD BLUEBERRY LOGIN PAGE ====================
   if (!isLoggedIn) {
     return (
       <main className={`min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans transition-colors ${t.loginBg}`}>
@@ -1905,12 +1981,12 @@ export default function AdminPanel() {
               : 'bg-white border-white/80 shadow-[0_24px_70px_rgba(79,70,229,0.14)]'
           }`}
         >
-          {/* Ambient Top-Right Purple Glow (just like reference design) */}
+          {/* Ambient Top-Right Purple Glow */}
           <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#8B5CF6]/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#60A5FA]/20 blur-3xl" />
 
           <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-            {/* LEFT PANEL: Vibrant Blueberry Hero Card + Paing Gyi Logo + Floating Mascots */}
+            {/* LEFT PANEL: Vibrant Blueberry Hero Card + Paing Gyi Logo */}
             <div className="md:col-span-6 rounded-[26px] bg-gradient-to-br from-[#5364F7] via-[#4F5BF5] to-[#6348E8] p-6 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden min-h-[290px] md:min-h-[520px] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
               {/* Soft Decorative Swirls */}
               <div className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
@@ -1929,7 +2005,7 @@ export default function AdminPanel() {
                 </p>
               </div>
 
-              {/* Center/Bottom Paing Gyi Game Shop Logo Artwork + Floating Mascot Stickers */}
+              {/* Center/Bottom Paing Gyi Game Shop Logo Artwork */}
               <div className="relative z-10 mt-6 flex items-center justify-center">
                 <div className="relative w-full max-w-[260px]">
                   <div className="rounded-3xl overflow-hidden border-2 border-white/30 shadow-[0_18px_40px_rgba(18,16,74,0.38)] bg-[#4B3CC4]">
@@ -1939,17 +2015,6 @@ export default function AdminPanel() {
                       className="w-full aspect-square object-cover"
                     />
                   </div>
-                  {/* Floating Mascot Stickers around Logo */}
-                  <MascotSticker
-                    id="music_blob"
-                    sizeClass="w-12 h-12 sm:w-14 sm:h-14"
-                    className="absolute -top-4 -right-4 rotate-6"
-                  />
-                  <MascotSticker
-                    id="gamer_bot"
-                    sizeClass="w-11 h-11 sm:w-13 sm:h-13"
-                    className="absolute -bottom-3 -left-3 -rotate-6"
-                  />
                 </div>
               </div>
             </div>
@@ -2048,12 +2113,6 @@ export default function AdminPanel() {
                 <div className={`h-px flex-1 ${isDark ? 'bg-[#222B42]' : 'bg-[#EAECEF]'}`} />
                 <span className={`text-[11px] font-medium ${t.textMuted}`}>Secured Admin Access</span>
                 <div className={`h-px flex-1 ${isDark ? 'bg-[#222B42]' : 'bg-[#EAECEF]'}`} />
-              </div>
-
-              <div className="mt-4 flex items-center justify-center gap-2.5">
-                <MascotSticker id="winking_bot" sizeClass="w-8 h-8" className="rounded-xl" />
-                <MascotSticker id="star_singer" sizeClass="w-8 h-8" className="rounded-xl" />
-                <MascotSticker id="happy_bot" sizeClass="w-8 h-8" className="rounded-xl" />
               </div>
             </form>
           </div>
@@ -2157,11 +2216,11 @@ export default function AdminPanel() {
           </div>
         </nav>
 
-        {/* Sidebar Bottom Widget with Mascot #7 */}
+        {/* Sidebar Bottom Widget */}
         <div className="p-3.5">
           <div className={`p-3.5 ${t.innerCard}`}>
             <div className="flex items-center gap-2.5 mb-2">
-              <MascotSticker id="gamer_bot" sizeClass="w-10 h-10" className="rounded-xl" />
+              <SectionIcon id="store" isDark={isDark} sizeClass="w-10 h-10" className="rounded-xl" />
               <div className="min-w-0 flex-1">
                 <div className={`flex items-center justify-between text-xs font-bold ${t.textMain}`}>
                   <span>Store</span>
@@ -2280,13 +2339,13 @@ export default function AdminPanel() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 lg:p-7">
-          {/* ==================== 1. DASHBOARD + 7 MASCOTS + REAL NET PROFIT ==================== */}
+          {/* ==================== 1. DASHBOARD + REAL NET PROFIT ==================== */}
           {activeTab === 'dashboard' && (
             <div className="max-w-[1280px] mx-auto space-y-5">
-              {/* Header with Mascot #1 (Star Singer) */}
+              {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3.5">
-                  <MascotSticker id="star_singer" sizeClass="w-12 h-12 sm:w-14 sm:h-14" />
+                  <SectionIcon id="overview" isDark={isDark} sizeClass="w-11 h-11 sm:w-12 sm:h-12" />
                   <div>
                     <h1 className={`text-xl lg:text-2xl font-extrabold tracking-tight ${t.textMain}`}>Overview &amp; Net Profit</h1>
                     <p className={`text-xs mt-0.5 ${t.textSub}`}>Live revenue, cost-adjusted net profit &amp; store performance</p>
@@ -2302,14 +2361,14 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* TOP 3 KPI CARDS WITH MASCOTS #2, #3, #4 */}
+              {/* TOP 3 KPI CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* KPI 1 — Mascot #2 (Winking Bot) */}
+                {/* KPI 1 */}
                 <div className={`rounded-2xl overflow-hidden border border-[#4656E8] shadow-[0_10px_28px_rgba(83,100,247,0.22)] flex flex-col ${isDark ? 'bg-[#121726]' : 'bg-white'}`}>
                   <div className="p-5 bg-gradient-to-br from-[#5364F7] via-[#4F46E5] to-[#3730A3] text-white flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <MascotSticker id="winking_bot" sizeClass="w-11 h-11" />
+                        <SectionIcon id="net_profit" isDark={isDark} sizeClass="w-11 h-11" />
                         <div>
                           <p className="text-sm font-bold text-white">Net Profit (All-Time)</p>
                           <p className="text-[11px] text-indigo-100/85">Revenue: {stats.totalSales.toLocaleString()} Ks</p>
@@ -2334,12 +2393,12 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                {/* KPI 2 — Mascot #3 (Cheering Blob) */}
+                {/* KPI 2 */}
                 <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <MascotSticker id="cheering_blob" sizeClass="w-11 h-11" />
+                        <SectionIcon id="month_profit" isDark={isDark} sizeClass="w-11 h-11" />
                         <div>
                           <p className={`text-sm font-bold ${t.textMain}`}>This Month Profit</p>
                           <p className={`text-[11px] ${t.textSub}`}>Sales: {stats.monthSales.toLocaleString()} Ks</p>
@@ -2362,12 +2421,12 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                {/* KPI 3 — Mascot #4 (Happy Bot) */}
+                {/* KPI 3 */}
                 <div className={`${t.card} overflow-hidden flex flex-col`}>
                   <div className="p-5 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <MascotSticker id="happy_bot" sizeClass="w-11 h-11" />
+                        <SectionIcon id="wallet_deposits" isDark={isDark} sizeClass="w-11 h-11" />
                         <div>
                           <p className={`text-sm font-bold ${t.textMain}`}>Wallet Deposits</p>
                           <p className={`text-[11px] ${t.textSub}`}>Top Profit: {stats.topGame}</p>
@@ -2391,12 +2450,12 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* MIDDLE ROW: WALLETS (Mascot #5) + CASH FLOW (Mascot #6) */}
+              {/* MIDDLE ROW: WALLETS + CASH FLOW */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className={`lg:col-span-5 p-5 ${t.card}`}>
                   <div className="flex items-start justify-between mb-4 gap-2">
                     <div className="flex items-center gap-2.5">
-                      <MascotSticker id="battery_blob" sizeClass="w-10 h-10" className="rounded-xl" />
+                      <SectionIcon id="wallets_apis" isDark={isDark} sizeClass="w-10 h-10" className="rounded-xl" />
                       <div>
                         <h2 className={`text-base font-bold ${t.textMain}`}>My Wallets &amp; APIs</h2>
                         <p className={`text-[11px] mt-0.5 ${t.textSub}`}>Today 1 USD = {bulkRate.toLocaleString()} MMK</p>
@@ -2460,11 +2519,11 @@ export default function AdminPanel() {
                   )}
                 </div>
 
-                {/* Cash Flow + Profit Bar Chart with Mascot #6 (Music Blob) */}
+                {/* Cash Flow + Profit Bar Chart */}
                 <div className={`lg:col-span-7 p-5 flex flex-col justify-between ${t.card}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3">
-                      <MascotSticker id="music_blob" sizeClass="w-11 h-11" />
+                      <SectionIcon id="cash_flow" isDark={isDark} sizeClass="w-11 h-11" />
                       <div>
                         <p className={`text-xs font-semibold ${t.textSub}`}>Cash Flow &amp; Profit</p>
                         <h2 className={`text-2xl lg:text-[28px] font-extrabold tracking-tight mt-0.5 ${t.textMain}`}>
@@ -2542,11 +2601,11 @@ export default function AdminPanel() {
                 </div>
               </div>
 
-              {/* RECENT ACTIVITIES WITH MASCOT #7 (Gamer Bot) */}
+              {/* RECENT ACTIVITIES */}
               <div className={`${t.card} overflow-hidden`}>
                 <div className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b ${t.softDivider}`}>
                   <div className="flex items-center gap-2.5">
-                    <MascotSticker id="gamer_bot" sizeClass="w-9 h-9" className="rounded-xl" />
+                    <SectionIcon id="recent_activities" isDark={isDark} sizeClass="w-9 h-9" className="rounded-xl" />
                     <h2 className={`text-base font-bold ${t.textMain}`}>Recent Activities</h2>
                   </div>
                   <div className="flex items-center gap-2">
